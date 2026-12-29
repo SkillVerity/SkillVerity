@@ -11,9 +11,11 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Roles:** student, employer and admin, each with their own pages
 - **Student profile:** connect GitHub, upload a private CV, add a LeetCode username, choose a goal and who can see the scores
 - **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
+- **Jobs:** companies we have checked post jobs, and more come from Himalayas and Jobicy. Each job shows how well the student fits and why. Students can also check any job ad they paste
+- **Opportunities:** scholarships from the Erasmus Mundus catalogue, contests from CLIST once its key is set, and events an admin adds
 - **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction
 
-LeetCode points, job matching, roadmaps, interviews and the hiring portal are not built yet.
+LeetCode points, roadmaps, trends, interviews and the hiring portal are not built yet.
 
 ## How it is built
 
@@ -33,6 +35,17 @@ Supabase provides sign-in, the PostgreSQL database and private CV storage. The b
 - Only the student's own public repositories count, the 10 newest. Forks, library folders and repeated files earn nothing. Work added in only a few commits earns less.
 - The code is read in memory. It is never run or stored.
 - Text in a CV is only searched for skill names, so it cannot change a rule.
+
+## Where jobs come from
+
+The API collects by itself while it runs: jobs twice a day and scholarships once a day. We follow each site's rules, so please keep them when you change this part (`backend/app/job_sources.py`):
+
+- **Himalayas:** show its name, use its apply link unchanged, remove expired jobs, never pass its jobs to other sites.
+- **Jobicy:** show its name, keep its link, check at most once an hour.
+- **Erasmus Mundus:** credit the European Union.
+- **CLIST:** show its name. For personal, educational and community projects.
+
+Adzuna and Jooble are not used, because both need written permission first.
 
 ## Set up
 
