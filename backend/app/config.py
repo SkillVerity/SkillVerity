@@ -1,0 +1,41 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """Values come from the .env file in the project root, or from the environment."""
+
+    model_config = SettingsConfigDict(
+        env_file=ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    supabase_url: str = Field(min_length=1)
+    supabase_publishable_key: str = Field(min_length=1)
+    database_url: str = Field(min_length=1)
+
+    @field_validator("supabase_url")
+    @classmethod
+    def no_trailing_slash(cls, value: str) -> str:
+        return value.rstrip("/")
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, value: str) -> str:
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value.removeprefix(prefix)
+        return value
+
+    @property
+    def auth_issuer(self) -> str:
+        return f"{self.supabase_url}/auth/v1"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

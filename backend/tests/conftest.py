@@ -1,0 +1,132 @@
+import os
+import time
+import uuid
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import jwt
+import pixeltable_pgserver
+import pytest
+from alembic import command
+from alembic.config import Config
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+
+BACKEND = Path(__file__).resolve().parents[1]
+URL = "https://project.supabase.test"
+
+# Set before the app is imported, so a test can never reach the real project.
+os.environ.update(
+    SUPABASE_URL=URL,
+    SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
+    DATABASE_URL="postgresql://unset",
+)
+
+from app import auth, cv_files  # noqa: E402
+from app.config import get_settings  # noqa: E402
+from app.db import get_engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
+
+
+@pytest.fixture(scope="session")
+def engine(tmp_path_factory):
+    server = pixeltable_pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="stop")
+    os.environ["DATABASE_URL"] = server.get_uri()
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+    setup = create_engine(get_settings().database_url)
+    with setup.begin() as db:
+        db.exec_driver_sql((Path(__file__).parent / "supabase_stub.sql").read_text())
+    setup.dispose()
+    command.upgrade(Config(BACKEND / "alembic.ini"), "head")
+    yield get_engine()
+    get_engine().dispose()
+    server.cleanup()
+
+
+@pytest.fixture(autouse=True)
+def clean_tables(engine):
+    yield
+    with engine.begin() as db:
+        db.execute(text("truncate auth.users, app.audit_log, storage.objects cascade"))
+
+
+@pytest.fixture
+def storage(monkeypatch):
+    """Stands in for Supabase Storage and remembers what it was asked to do."""
+    state = SimpleNamespace(files={}, requests=[], fail=False)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        state.requests.append(request)
+        if state.fail:
+            return httpx.Response(500)
+        path = request.url.path.removeprefix("/storage/v1/object/cvs/")
+        if request.method == "POST":
+            state.files[path] = request.content
+        elif state.files.pop(path, None) is None:
+            return httpx.Response(404)
+        return httpx.Response(200, json={})
+
+    client = httpx.Client(transport=httpx.MockTransport(handle))
+    monkeypatch.setattr(cv_files, "get_http", lambda: client)
+    return state
+
+
+@pytest.fixture
+def client(engine, monkeypatch):
+    fake_jwks = SimpleNamespace(get_signing_key_from_jwt=lambda _: SIGNING_KEY.public_key())
+    monkeypatch.setattr(auth, "get_jwks_client", lambda: fake_jwks)
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def make_token(account_id, email, key=SIGNING_KEY, algorithm="ES256", **changes):
+    claims = {
+        "sub": str(account_id),
+        "email": email,
+        "aud": "authenticated",
+        "iss": f"{URL}/auth/v1",
+        "exp": int(time.time()) + 600,
+        **changes,
+    }
+    return jwt.encode(claims, key, algorithm=algorithm)
+
+
+@pytest.fixture
+def person(client, engine):
+    """Create a confirmed account, and a profile when a role is given."""
+
+    def create(role=None, email=None, name="Ayesha Khan", github=None):
+        account_id = uuid.uuid4()
+        email = email or f"{account_id.hex[:8]}@example.com"
+        headers = {"Authorization": f"Bearer {make_token(account_id, email)}"}
+        with engine.begin() as db:
+            db.execute(
+                text("insert into auth.users values (:id, :email, now())"),
+                {"id": account_id, "email": email},
+            )
+            if github:
+                db.execute(
+                    text(
+                        "insert into auth.identities values"
+                        " (:id, 'github', jsonb_build_object('user_name', cast(:name as text)))"
+                    ),
+                    {"id": account_id, "name": github},
+                )
+            if role == "admin":
+                db.execute(
+                    text(
+                        "insert into app.profiles (id, role, full_name) values (:id, 'admin', 'A')"
+                    ),
+                    {"id": account_id},
+                )
+        if role in ("student", "employer"):
+            response = client.post("/me", json={"role": role, "full_name": name}, headers=headers)
+            assert response.status_code == 200, response.text
+        return SimpleNamespace(id=account_id, email=email, headers=headers)
+
+    return create
