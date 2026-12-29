@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StatusIcon } from "@/components/icons";
 import { Panel, PanelTitle } from "@/components/app/ui";
 import type { Match } from "@/lib/api";
@@ -26,6 +27,15 @@ export function MatchSkills({ match }: { match: Match }) {
                 <span className="block text-xl leading-snug font-semibold tracking-[-0.01em]">{skill}</span>
                 <span className="block text-base text-mute">{required ? "Required" : "Preferred"}</span>
               </span>
+              {!proven && (
+                <Link
+                  href={`/roadmaps?skill=${encodeURIComponent(skill)}`}
+                  aria-label={`Roadmap for ${skill}`}
+                  className="ml-auto inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4"
+                >
+                  Roadmap
+                </Link>
+              )}
               <span
                 className={`inline-flex items-center gap-2 text-2xl leading-none font-semibold tracking-[-0.02em] ${proven ? "text-green" : "text-amber"}`}
               >

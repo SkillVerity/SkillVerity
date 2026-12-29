@@ -221,6 +221,35 @@ export type CompanyJob = {
   counts: Partial<Record<Stage, number>>;
 };
 
+export type RoadmapStep = {
+  id: string;
+  /** Needed before the skill, part of the skill, or proof of it. */
+  stage: "first" | "own" | "prove";
+  title: string;
+  goal: string;
+  why: string;
+  hours: number;
+  done: boolean;
+  links: { title: string; source: string; url: string; practise: boolean }[];
+};
+
+export type Roadmap = {
+  skill: string;
+  score: number;
+  for_myself: boolean;
+  hours_a_week: 3 | 6 | 10;
+  known: string[];
+  steps: RoadmapStep[];
+};
+
+export type Roadmaps = {
+  /** Skills that jobs ask for, with the best job for each. The job is empty when the goal asks for it. */
+  wanted: { skill: string; job: string }[];
+  others: string[];
+  roadmaps: Roadmap[];
+  links_checked_at: string | null;
+};
+
 export type Opportunity = {
   id: string;
   source: string;

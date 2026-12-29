@@ -551,3 +551,56 @@ class ApplicationsOut(BaseModel):
 
 class InterviewAnswer(BaseModel):
     answer: Literal["accepted", "declined", "another_time"]
+
+
+class RoadmapIn(BaseModel):
+    skill: str
+    for_myself: bool = False
+    hours_a_week: Literal[3, 6, 10] = 6
+
+
+class StepIn(BaseModel):
+    step: str = Field(max_length=80)
+    done: bool
+
+
+class LinkOut(BaseModel):
+    title: str
+    source: str
+    url: str
+    practise: bool
+
+
+class StepOut(BaseModel):
+    id: str
+    stage: Literal["first", "own", "prove"]
+    title: str
+    goal: str
+    why: str
+    hours: int
+    done: bool
+    links: list[LinkOut]
+
+
+class RoadmapOut(BaseModel):
+    skill: str
+    score: int
+    for_myself: bool
+    hours_a_week: int
+    # Skills it builds on that the student has proven already.
+    known: list[str]
+    steps: list[StepOut]
+
+
+class WantedSkill(BaseModel):
+    skill: str
+    # The best matching job that asks for it. Empty when it comes from the student's goal.
+    job: str
+
+
+class RoadmapsOut(BaseModel):
+    wanted: list[WantedSkill]
+    # Every other skill that is still to prove.
+    others: list[str]
+    roadmaps: list[RoadmapOut]
+    links_checked_at: datetime | None

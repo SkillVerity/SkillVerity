@@ -167,11 +167,11 @@ function NextSkill({ next, goal }: { next?: SkillLine; goal: string | null }) {
       <h2 className={big}>{next ? `Prove ${next.skill}` : goal ? "You reached your goal" : "Every skill here is proven"}</h2>
       <p className="mt-2.5 mb-5 text-pretty">
         {next
-          ? `You have ${next.total} of the ${PROVEN_FROM} points it needs. Put a project that uses ${next.skill} on GitHub, then check your work again.`
+          ? `You have ${next.total} of the ${PROVEN_FROM} points it needs. Your roadmap shows what to learn, and how to prove it.`
           : "Look for a job that asks for these skills."}
       </p>
-      <Link href={next ? "/profile" : "/jobs"} className={`${primaryButton} mt-auto`}>
-        {next ? "See my points" : "See my jobs"}
+      <Link href={next ? `/roadmaps?skill=${encodeURIComponent(next.skill)}` : "/jobs"} className={`${primaryButton} mt-auto`}>
+        {next ? "See the roadmap" : "See my jobs"}
       </Link>
     </div>
   );

@@ -13,11 +13,12 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **CV autofill:** reads an uploaded CV with fixed rules and fills in the details form. If the student agrees, an AI service fills in the rest. Nothing is saved until the student has checked it
 - **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
 - **Jobs:** companies we have checked post jobs, and more come from Himalayas and Jobicy. Each job shows how well the student fits and why. Students can also check any job ad they paste
+- **Roadmaps:** what to learn for each of the 32 skills we know, in order, with links to free official guides. A roadmap skips what the student has proven, remembers finished steps, and every link is checked once a week
 - **Opportunities:** scholarships from the Erasmus Mundus catalogue, contests from CLIST once its key is set, and events an admin adds
 - **Hiring:** students apply with their scores. Companies see candidates ranked by fixed rules, can hide names, compare people, find students who agreed to be found, plan interviews and work as a team. A person makes every decision, and the record of decisions cannot be changed
 - **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction
 
-LeetCode points, roadmaps, trends and practice interviews are not built yet.
+LeetCode points, trends and practice interviews are not built yet.
 
 ## How it is built
 

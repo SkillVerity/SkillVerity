@@ -27,8 +27,11 @@ from app.config import get_settings
 from app.db import get_engine
 from app.job_ads import fingerprint, plain_text, read_asks
 from app.models import Job, Opportunity, SourceRun
+from app.roadmaps import all_links
 
 log = logging.getLogger(__name__)
+
+LINKS = "links"
 
 MAX_DESCRIPTION = 12_000
 KEEP_WITHOUT_EXPIRY = timedelta(days=30)
@@ -359,12 +362,39 @@ def collect(name: str) -> None:
     except Exception:
         log.exception("Collecting from %s failed", name)
         problem = "The site sent something we could not read."
+    _finish(name, len(rows), problem)
+
+
+def _finish(name: str, found: int, problem: str | None, keep_found: bool = False) -> None:
     with Session(get_engine()) as db:
         changes = {"finished_at": datetime.now(UTC), "problem": problem}
-        if not problem:
-            changes["found"] = len(rows)
+        if not problem or keep_found:
+            changes["found"] = found
         db.execute(update(SourceRun).where(SourceRun.source == name).values(**changes))
         db.commit()
+
+
+def check_links() -> None:
+    """Once a week, see if every page our roadmaps link to is still there."""
+    with Session(get_engine()) as db:
+        if not _claim(db, LINKS, timedelta(days=7)):
+            return
+    links, gone = all_links(), []
+    with _client() as client:
+        for number, link in enumerate(links):
+            if number:
+                time.sleep(1)
+            try:
+                if client.get(link).status_code in (404, 410):
+                    gone.append(link)
+            except httpx.HTTPError:
+                log.info("A learning page did not answer: %s", link)
+    _finish(
+        LINKS,
+        len(links) - len(gone),
+        f"These pages are gone: {', '.join(gone)}." if gone else None,
+        keep_found=True,
+    )
 
 
 def tidy_up() -> None:
@@ -401,8 +431,9 @@ def keep_collecting(stop: threading.Event) -> None:
                 collect(name)
             except Exception:
                 log.exception("Collecting could not start for %s", name)
-        try:
-            tidy_up()
-        except Exception:
-            log.exception("Old jobs could not be removed")
+        for task in (tidy_up, check_links):
+            try:
+                task()
+            except Exception:
+                log.exception("%s failed", task.__name__)
         stop.wait(15 * 60)

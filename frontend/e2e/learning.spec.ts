@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+import { checkedCompany, postJob, studentWith } from "./helpers";
+
+test("a student follows a roadmap for a skill that a job asks for", async ({ browser }) => {
+  const company = await checkedCompany(browser, `Indus Cloud ${Date.now()}`);
+  await postJob(company.page, "Platform associate", "You need Python, Docker and Redis. Fresh graduates are welcome.");
+  const page = await studentWith(browser, "Ayesha Khan", { Python: 78, Linux: 20 });
+
+  await page.goto("/jobs");
+  await page.getByRole("link", { name: /Platform associate/ }).first().click();
+  await page.getByRole("link", { name: "Roadmap for Docker" }).click();
+  await expect(page.getByRole("heading", { name: "Roadmaps", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Docker" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "10", exact: true }).click();
+  await page.getByRole("button", { name: "Open roadmap" }).click();
+
+  await expect(page.getByRole("heading", { name: "Docker roadmap" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("0 of 5 steps done, 14 hours left. About 2 weeks at 10 hours a week.");
+  await expect(page.getByText("You have 20 of the 50 points for Linux")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Files and folders/ })).toHaveAttribute("href", /ubuntu\.com/);
+  await page.getByRole("button", { name: "Mark step 1 as done" }).click();
+  await expect(page.getByRole("status")).toContainText("1 of 5 steps done");
+  await expect(page.getByRole("heading", { name: "Images and containers" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // Still there after a new visit, and it can be taken back.
+  await page.reload();
+  await page.getByRole("button", { name: /Linux command line/ }).click();
+  await page.getByRole("button", { name: "Mark as not done" }).click();
+  await expect(page.getByRole("status")).toContainText("0 of 5 steps done");
+});
+
+test("a student can learn any skill we know, and remove the roadmap again", async ({ browser }) => {
+  const page = await studentWith(browser, "Bilal Raza", { Python: 78 });
+  await page.goto("/roadmaps");
+  await expect(page.getByRole("heading", { name: "No roadmap yet" })).toBeVisible();
+  await page.getByRole("button", { name: "For myself" }).click();
+  await page.getByLabel("Any skill you want to learn").fill("Knitting");
+  await page.getByRole("button", { name: "Open roadmap" }).click();
+  await expect(page.getByText("We have no checked learning links for this skill yet")).toBeVisible();
+  await page.getByLabel("Any skill you want to learn").fill("django");
+  await page.getByRole("button", { name: "Open roadmap" }).click();
+
+  await expect(page.getByRole("heading", { name: "Django roadmap" })).toBeVisible();
+  await page.getByRole("button", { name: /^Python/ }).click();
+  await expect(page.getByText("It is proven, so this roadmap skips it.")).toBeVisible();
+  await page.getByRole("button", { name: /proven from 50/ }).click();
+  await expect(page.getByText("Finishing the steps does not change your score.")).toBeVisible();
+  await page.getByRole("button", { name: "Remove this roadmap" }).click();
+  await expect(page.getByRole("heading", { name: "No roadmap yet" })).toBeVisible();
+});

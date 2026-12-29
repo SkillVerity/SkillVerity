@@ -4,6 +4,7 @@ const SOURCES: Record<string, string> = {
   jobicy: "Jobicy",
   erasmus: "European Union",
   clist: "CLIST",
+  links: "Learning links in roadmaps",
 };
 
 export const sourceName = (source: string) => SOURCES[source] ?? "SkillVerity";

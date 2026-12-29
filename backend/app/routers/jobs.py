@@ -10,7 +10,7 @@ from app.auth import Admin, Employer, Student
 from app.db import DbSession
 from app.hiring import approved_company, job_rows, not_found
 from app.job_ads import fingerprint, read_asks
-from app.job_sources import SITES
+from app.job_sources import LINKS, SITES
 from app.matching import match
 from app.models import (
     Application,
@@ -78,17 +78,15 @@ def job_summary(job: Job, fit: MatchOut) -> dict:
     }
 
 
-@router.get("/me/jobs")
-def read_jobs(student: Student, db: DbSession) -> JobsOut:
-    scores = latest_scores(db, student)
-    if not scores:
-        return JobsOut(has_scores=False, jobs=[])
+def matched_jobs(
+    db: Session, student: Profile, scores: dict[str, int]
+) -> list[tuple[Job, MatchOut]]:
+    """Open jobs that ask for something the student has shown, best match first."""
     known = list(scores)
     jobs = db.scalars(
         select(Job)
         .where(
             is_open(),
-            # Related jobs only: at least one skill the student has shown something for.
             or_(Job.required_skills.overlap(known), Job.preferred_skills.overlap(known)),
         )
         .order_by(Job.posted_at.desc())
@@ -103,9 +101,16 @@ def read_jobs(student: Student, db: DbSession) -> JobsOut:
             -pair[0].posted_at.timestamp(),
         )
     )
-    return JobsOut(
-        has_scores=True, jobs=[JobOut(**job_summary(job, fit)) for job, fit in found[:SHOWN]]
-    )
+    return found[:SHOWN]
+
+
+@router.get("/me/jobs")
+def read_jobs(student: Student, db: DbSession) -> JobsOut:
+    scores = latest_scores(db, student)
+    if not scores:
+        return JobsOut(has_scores=False, jobs=[])
+    found = matched_jobs(db, student, scores)
+    return JobsOut(has_scores=True, jobs=[JobOut(**job_summary(job, fit)) for job, fit in found])
 
 
 @router.get("/me/jobs/{job_id}")
@@ -241,15 +246,16 @@ def close_job(job_id: uuid.UUID, employer: Employer, db: DbSession) -> CompanyJo
 @router.get("/admin/sources")
 def read_sources(_: Admin, db: DbSession) -> list[SourceOut]:
     runs = {run.source: run for run in db.scalars(select(SourceRun))}
+    ready = {name: site.is_ready() for name, site in SITES.items()} | {LINKS: True}
     return [
         SourceOut(
             source=name,
-            ready=site.is_ready(),
+            ready=is_ready,
             finished_at=runs[name].finished_at if name in runs else None,
             found=runs[name].found if name in runs else 0,
             problem=runs[name].problem if name in runs else None,
         )
-        for name, site in SITES.items()
+        for name, is_ready in ready.items()
     ]
 
 

@@ -294,3 +294,27 @@ class JobInvite(Base):
     )
     dismissed: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Roadmap(Base):
+    __tablename__ = "roadmaps"
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Profile.id, ondelete="CASCADE"), primary_key=True
+    )
+    skill: Mapped[str] = mapped_column(primary_key=True)
+    # The student chose it, instead of a job that asks for it.
+    for_myself: Mapped[bool] = mapped_column(server_default=text("false"))
+    hours_a_week: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class FinishedStep(Base):
+    __tablename__ = "finished_steps"
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Profile.id, ondelete="CASCADE"), primary_key=True
+    )
+    # A topic, or "Docker/project" for a step that belongs to one roadmap.
+    step: Mapped[str] = mapped_column(primary_key=True)
+    finished_at: Mapped[datetime] = mapped_column(server_default=func.now())
