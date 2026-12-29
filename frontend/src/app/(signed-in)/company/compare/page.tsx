@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NextStep } from "@/components/app/decision-forms";
 import { ScoreBar, ScoreNumber } from "@/components/app/score-bar";
-import { AppPage, Panel } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel } from "@/components/app/ui";
 import { api, requireCompany, type Candidate } from "@/lib/api";
 import { STAGE_NAMES } from "@/lib/hiring";
 

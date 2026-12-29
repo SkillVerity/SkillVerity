@@ -16,6 +16,8 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Roadmaps:** what to learn for each of the 32 skills we know, in order, with links to free official guides. A roadmap skips what the student has proven, remembers finished steps, and every link is checked once a week
 - **Trends:** how many developers in Pakistan use each technology and how fast it grows, beside the student's scores and job matches. The figures are GitHub's open data
 - **Practice interviews:** three questions for every skill, by text or voice. With an AI service, students see which points they covered and get a follow-up question. Without one, they compare the answer with the points themselves. Practice never changes a score
+- **Updates:** what companies decided about an application, invitations to apply, and changed scores, with a count of what is new
+- **Shared profile:** a student can share one page with scores by a private link that ends when they choose, or save it as a PDF. The CV, email and phone number are never on it
 - **Opportunities:** scholarships from the Erasmus Mundus catalogue, contests from CLIST once its key is set, and events an admin adds
 - **Hiring:** students apply with their scores. Companies see candidates ranked by fixed rules, can hide names, compare people, find students who agreed to be found, plan interviews and work as a team. A person makes every decision, and the record of decisions cannot be changed
 - **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction

@@ -23,6 +23,7 @@ from app.schemas import (
     StudentUpdate,
 )
 from app.students import GITHUB_USERNAME, student_details
+from app.updates import NEW_UPDATES
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/me", tags=["me"])
@@ -32,7 +33,7 @@ def describe(db: Session, account: Account) -> MeOut:
     # One query, because this runs for every page and the database may be far away.
     member = aliased(TeamMember)
     row = db.execute(
-        select(Profile, Cv, Company, GITHUB_USERNAME)
+        select(Profile, Cv, Company, GITHUB_USERNAME, NEW_UPDATES)
         .outerjoin(Cv, Cv.profile_id == Profile.id)
         .outerjoin(member, member.profile_id == Profile.id)
         .outerjoin(Company, or_(Company.owner_id == Profile.id, Company.id == member.company_id))
@@ -40,10 +41,10 @@ def describe(db: Session, account: Account) -> MeOut:
     ).first()
     if row is None:
         return MeOut(email=account.email, role=None, full_name=None)
-    profile, cv, company, github = row
+    profile, cv, company, github, new_updates = row
     me = MeOut(email=account.email, role=profile.role, full_name=profile.full_name)
     if profile.role == "student":
-        me.student = student_details(profile, cv, github)
+        me.student = student_details(profile, cv, github, new_updates)
     elif company:
         me.company = CompanyOut.model_validate(company)
         me.owns_company = company.owner_id == profile.id

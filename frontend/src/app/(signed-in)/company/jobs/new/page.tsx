@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JobForm } from "@/components/app/job-form";
-import { AppPage } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
 import { requireCompany } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Post a job" };

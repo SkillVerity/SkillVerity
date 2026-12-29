@@ -31,8 +31,11 @@ export type Area = keyof typeof PAGES;
 /** Pages without a menu entry of their own, and the entry they belong to. */
 const BELONGS_TO: Record<string, string> = { "/company/compare": "/company/candidates" };
 
+const LINK =
+  "inline-flex min-h-11 items-center rounded-[10px] px-[13px] font-medium whitespace-nowrap hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold max-[1199px]:-mx-[13px]";
+
 /** The menu of the student or company area. It folds behind a button when there is no room. */
-export function AppNav({ area }: { area: Area }) {
+export function AppNav({ area, updates }: { area: Area; updates: number }) {
   const path = usePathname();
   // The page stored here is the one the menu was opened on, so it closes after a click on a link.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -63,11 +66,22 @@ export function AppNav({ area }: { area: Area }) {
             key={href}
             href={href}
             aria-current={href === current ? "page" : undefined}
-            className="inline-flex min-h-11 items-center rounded-[10px] px-[13px] font-medium whitespace-nowrap hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold max-[1199px]:-mx-[13px]"
+            className={LINK}
           >
             {label}
           </Link>
         ))}
+        {area === "student" && (
+          <Link href="/updates" aria-current={path === "/updates" ? "page" : undefined} className={`${LINK} gap-2`}>
+            Updates
+            {updates > 0 && (
+              <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-peach px-1.5 text-base font-semibold">
+                {updates}
+                <span className="sr-only"> new</span>
+              </span>
+            )}
+          </Link>
+        )}
       </nav>
     </>
   );

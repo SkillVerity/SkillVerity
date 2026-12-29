@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, ApiError, type PracticeAnswer } from "./api";
+import { api, ApiError, type PracticeAnswer, type Share, type ShareChoice } from "./api";
 
 export type LearningState = { error?: string };
 
@@ -68,4 +68,25 @@ export async function markCovered(id: string, covered: string[]): Promise<Answer
     if (error instanceof ApiError) return { error: error.message };
     throw error;
   }
+}
+
+export async function markUpdatesRead() {
+  await api("/me/updates/read", { method: "POST" });
+  revalidatePath("/", "layout");
+}
+
+export async function sharePage(choice: ShareChoice): Promise<{ share?: Share; error?: string }> {
+  try {
+    const share = await api<Share>("/me/share", { method: "PUT", json: choice });
+    revalidatePath("/profile/share");
+    return { share };
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    throw error;
+  }
+}
+
+export async function stopSharing() {
+  await api("/me/share", { method: "DELETE" });
+  revalidatePath("/profile/share");
 }

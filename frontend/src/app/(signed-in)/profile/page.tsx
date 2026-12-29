@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Activity } from "@/components/app/activity";
 import { StartButton } from "@/components/app/evaluation-forms";
 import { SkillRow } from "@/components/app/skill-row";
-import { AppPage, Notes, Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Notes, Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
 import { AlertIcon } from "@/components/icons";
 import { api, requireMe, type Evaluations } from "@/lib/api";
 import { GOAL_SKILLS, PROVEN_FROM, SOURCE_POINTS } from "@/lib/scoring";
@@ -36,6 +37,11 @@ export default async function ProfilePage() {
             <Link href="/profile/details" className={smallButton}>
               Your details
             </Link>
+            {scored && (
+              <Link href="/profile/share" className={smallButton}>
+                Share profile
+              </Link>
+            )}
             {scored && student.ready_for_evaluation && <StartButton quiet>Check my work again</StartButton>}
           </div>
         )

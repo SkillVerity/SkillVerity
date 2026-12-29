@@ -56,6 +56,8 @@ export type Student = {
   experience: WorkEntry[];
   profile_complete: boolean;
   ready_for_evaluation: boolean;
+  /** Decisions and invitations of companies since the student last looked. */
+  new_updates: number;
 };
 
 export type Source = "github" | "leetcode" | "cv";
@@ -286,6 +288,43 @@ export type Practice = {
   ai_service: string;
 };
 
+export type Update = {
+  kind: "decision" | "invite" | "scores";
+  at: string;
+  new: boolean;
+  decision: Stage | null;
+  company: string;
+  job_title: string;
+  place: string;
+  job_id: string | null;
+  first: boolean;
+  /** The biggest change first. */
+  changes: { skill: string; before: number; now: number }[];
+};
+
+export type ShareChoice = {
+  show_city: boolean;
+  show_unproven: boolean;
+  show_other_skills: boolean;
+  show_links: boolean;
+  /** Empty: until the student stops it. */
+  days: 7 | 30 | null;
+};
+
+/** The page with scores that a student can share. */
+export type Sheet = {
+  name: string;
+  goal: string | null;
+  city: string | null;
+  study: string;
+  overall: number | null;
+  skills: { skill: string; total: number; proven: boolean; in_goal: boolean; repositories: number; cv_lines: number }[];
+  links: string[];
+  scored_at: string;
+};
+
+export type Share = { sheet: Sheet | null; token: string | null; expires_at: string | null; chosen: ShareChoice | null };
+
 export type Opportunity = {
   id: string;
   source: string;
@@ -360,6 +399,17 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     typeof detail === "string" ? detail : "Something is not right. Check what you entered and try again.",
   );
 }
+
+/** The page behind a shared link. It is the only one that needs no sign-in. */
+export const getShared = cache(async (token: string): Promise<Sheet | null> => {
+  const response = await fetch(`${env.apiUrl}/shared/${encodeURIComponent(token)}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`The shared page could not be read: ${response.status}`);
+  return response.json() as Promise<Sheet>;
+});
 
 export const HOME: Record<Role, string> = { student: "/home", employer: "/company/home", admin: "/admin" };
 

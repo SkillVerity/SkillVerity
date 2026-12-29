@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApplyForm } from "@/components/app/application-forms";
 import { MatchSkills, MatchSum } from "@/components/app/match";
-import { AppPage, Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
 import { api, ApiError, requireMe, type JobDetail } from "@/lib/api";
 import { longDate, sourceName } from "@/lib/sources";
 

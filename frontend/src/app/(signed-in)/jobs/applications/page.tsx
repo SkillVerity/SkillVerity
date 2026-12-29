@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnswerForm, WithdrawForm } from "@/components/app/application-forms";
-import { AppPage, Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
 import { api, requireMe, type Applications, type Stage } from "@/lib/api";
 import { dayOf, jobTabs, momentOf, STAGE_NAMES } from "@/lib/hiring";
 import { dismissInvite } from "@/lib/hiring-actions";

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PracticeBoard } from "@/components/app/practice-board";
-import { AppPage, Panel } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel } from "@/components/app/ui";
 import { api, requireMe, type Practice, type PracticeAnswer } from "@/lib/api";
 import { dayAndMonth } from "@/lib/sources";
 

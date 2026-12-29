@@ -42,6 +42,7 @@ class Profile(Base):
         JSONB, server_default=text("'[]'::jsonb")
     )
     visible_to_companies: Mapped[bool] = mapped_column(server_default=text("false"))
+    updates_read_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
@@ -347,4 +348,22 @@ class PracticeAnswer(Base):
     covered: Mapped[list[str]]
     missed: Mapped[list[str]]
     follow_up: Mapped[str] = mapped_column(server_default="")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class SharedPage(Base):
+    """The page with scores that a student shares. Whoever has the link can read it."""
+
+    __tablename__ = "shared_pages"
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Profile.id, ondelete="CASCADE"), primary_key=True
+    )
+    token: Mapped[str] = mapped_column(unique=True)
+    show_city: Mapped[bool]
+    show_unproven: Mapped[bool]
+    show_other_skills: Mapped[bool]
+    show_links: Mapped[bool]
+    days: Mapped[int | None]
+    expires_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

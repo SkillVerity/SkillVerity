@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InterviewForm } from "@/components/app/interview-form";
-import { AppPage, Panel, smallButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, smallButton } from "@/components/app/ui";
 import { api, requireCompany, type Candidate, type Interview } from "@/lib/api";
 import { momentOf } from "@/lib/hiring";
 import { cancelInterview } from "@/lib/hiring-actions";

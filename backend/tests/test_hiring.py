@@ -376,3 +376,41 @@ def test_decisions_survive_and_cannot_be_rewritten(client, northline, student, s
     assert client.delete("/me", headers=user.headers).status_code == 204
     (row,) = northline.call("GET", "/reports")["decisions"]
     assert (row["name"], row["reason"]) == ("Deleted account", "Yes")
+
+
+def test_a_student_gets_updates_about_what_companies_decide(client, northline, student, engine):
+    job, other = northline.post_job(), northline.post_job("Other job")
+    user, stranger = student("Ayesha Khan", visible=True, Python=60), student("Else", Python=60)
+    apply(client, user, job)
+    application = northline.call("GET", "/candidates")[0]["id"]
+    path = f"/candidates/{application}/decision"
+    northline.call("POST", path, decision="shortlisted", reason="A private note")
+    northline.call("POST", "/invites", job_id=other, person_id=str(user.id))
+
+    def updates(who=user):
+        return client.get("/me/updates", headers=who.headers).json()
+
+    def new(who=user):
+        return client.get("/me", headers=who.headers).json()["student"]["new_updates"]
+
+    invited, shortlisted, scores = updates()
+    assert (invited["kind"], invited["job_title"], invited["new"]) == ("invite", "Other job", True)
+    assert (shortlisted["decision"], shortlisted["company"]) == ("shortlisted", "Northline")
+    assert "private" not in str(updates())
+    assert (scores["first"], scores["new"]) == (True, False)
+    assert scores["changes"] == [{"skill": "Python", "before": 0, "now": 60}]
+    assert (new(), new(stranger)) == (2, 0)
+    assert [row["kind"] for row in updates(stranger)] == ["scores"]
+
+    client.post("/me/updates/read", headers=user.headers)
+    assert new() == 0
+    assert not any(row["new"] for row in updates())
+    northline.call("POST", path, decision="not_selected", reason="No")
+    assert new() == 1
+
+    give_scores(engine, user, Python=50, Docker=70)
+    changes = updates()[0]["changes"]
+    assert [(row["skill"], row["before"], row["now"]) for row in changes] == [
+        ("Docker", 0, 70),
+        ("Python", 60, 50),
+    ]

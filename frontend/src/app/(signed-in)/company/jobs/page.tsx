@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppPage, Panel, primaryButton, secondaryButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, primaryButton, secondaryButton } from "@/components/app/ui";
 import { api, requireCompany, type CompanyJob, type Stage } from "@/lib/api";
 import { list, people, STAGE_NAMES } from "@/lib/hiring";
 import { closeJob } from "@/lib/profile-actions";

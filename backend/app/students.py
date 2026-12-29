@@ -25,7 +25,9 @@ GITHUB_USERNAME = (
 )
 
 
-def student_details(profile: Profile, cv: Cv | None, github: str | None) -> StudentOut:
+def student_details(
+    profile: Profile, cv: Cv | None, github: str | None, new_updates: int
+) -> StudentOut:
     complete = bool(github and cv)
     return StudentOut(
         goal=profile.goal,
@@ -44,4 +46,5 @@ def student_details(profile: Profile, cv: Cv | None, github: str | None) -> Stud
         # GitHub and a CV finish the profile. The evaluation also needs LeetCode.
         profile_complete=complete,
         ready_for_evaluation=complete and bool(profile.leetcode_username),
+        new_updates=new_updates,
     )

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdCheck } from "@/components/app/ad-check";
-import { AppPage } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
 import { requireMe } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Check a job ad" };

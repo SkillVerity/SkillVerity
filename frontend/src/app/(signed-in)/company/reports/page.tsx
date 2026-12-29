@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DecisionRecord } from "@/components/app/decision-record";
-import { AppPage, Panel, PanelTitle } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle } from "@/components/app/ui";
 import { api, requireCompany, type CompanyJob, type Report } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Reports" };

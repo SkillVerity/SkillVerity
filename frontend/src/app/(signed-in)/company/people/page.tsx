@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InviteButton } from "@/components/app/invite-button";
-import { AppPage, smallChoice, Panel, PanelTitle } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { smallChoice, Panel, PanelTitle } from "@/components/app/ui";
 import { StatusIcon } from "@/components/icons";
 import { api, requireCompany, type CompanyJob, type Person } from "@/lib/api";
 import { list, people as count } from "@/lib/hiring";

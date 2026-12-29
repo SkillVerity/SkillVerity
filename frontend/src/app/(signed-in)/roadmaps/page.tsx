@@ -3,7 +3,8 @@ import Link from "next/link";
 import { RoadmapMaker } from "@/components/app/roadmap-maker";
 import { RoadmapMap } from "@/components/app/roadmap-map";
 import { proofLine } from "@/components/app/skill-row";
-import { AppPage, Panel, PanelTitle, smallChoice } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle, smallChoice } from "@/components/app/ui";
 import { api, requireMe, type Evaluations, type Roadmap, type Roadmaps } from "@/lib/api";
 import { longDate } from "@/lib/sources";
 

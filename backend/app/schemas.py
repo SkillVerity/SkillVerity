@@ -167,6 +167,7 @@ class StudentOut(BaseModel):
     experience: list[WorkEntry]
     profile_complete: bool
     ready_for_evaluation: bool
+    new_updates: int
 
 
 class MeOut(BaseModel):
@@ -664,3 +665,60 @@ class PracticePage(BaseModel):
     past: list[PracticeOut]
     ai: bool
     ai_service: str
+
+
+class ScoreChange(BaseModel):
+    skill: str
+    before: int
+    now: int
+
+
+class UpdateOut(BaseModel):
+    kind: Literal["decision", "invite", "scores"]
+    at: datetime
+    new: bool = False
+    decision: Stage | None = None
+    company: str = ""
+    job_title: str = ""
+    place: str = ""
+    job_id: uuid.UUID | None = None
+    # The biggest change first. For the first check, every skill starts from 0.
+    first: bool = False
+    changes: list[ScoreChange] = []
+
+
+class ShareIn(BaseModel):
+    show_city: bool
+    show_unproven: bool
+    show_other_skills: bool
+    show_links: bool
+    # Empty: until the student stops it.
+    days: Literal[7, 30] | None
+
+
+class SheetSkill(BaseModel):
+    skill: str
+    total: int
+    proven: bool
+    in_goal: bool
+    repositories: int
+    cv_lines: int
+
+
+class SheetOut(BaseModel):
+    name: str
+    goal: str | None
+    city: str | None
+    study: str
+    overall: int | None
+    skills: list[SheetSkill]
+    links: list[str]
+    scored_at: datetime
+
+
+class ShareOut(BaseModel):
+    # Everything that can be shown. Empty until there are scores.
+    sheet: SheetOut | None
+    token: str | None
+    expires_at: datetime | None
+    chosen: ShareIn | None

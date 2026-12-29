@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DetailsForm } from "@/components/app/details-form";
-import { AppPage } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
 import { api, ApiError, requireMe, type CvDraft } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Your details" };

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { SOURCE_NAMES, SourceBody } from "@/components/app/first-day";
 import { DeleteAccount, DetailsForm, Setting } from "@/components/app/settings-forms";
-import { AppPage, Panel, secondaryButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, secondaryButton } from "@/components/app/ui";
 import { requireMe } from "@/lib/api";
 import { signOut } from "@/lib/auth-actions";
 import { PROFILE_STEPS } from "@/lib/profile-steps";

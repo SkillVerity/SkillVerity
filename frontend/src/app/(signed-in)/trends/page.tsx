@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TrendsBoard } from "@/components/app/trends-board";
-import { AppPage, Panel, PanelTitle } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle } from "@/components/app/ui";
 import { api, requireMe, type Trends } from "@/lib/api";
 import { longDate } from "@/lib/sources";
 

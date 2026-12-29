@@ -40,3 +40,19 @@
     }
   }
 }
+
+/* "Save as PDF" prints only the page with the scores. */
+@media print {
+  body:has(.score-sheet) * {
+    visibility: hidden;
+  }
+  body:has(.score-sheet) :is(.score-sheet, .score-sheet *) {
+    visibility: visible;
+  }
+  .score-sheet {
+    position: absolute;
+    inset: 0 0 auto;
+    border: 0;
+    padding: 0;
+  }
+}

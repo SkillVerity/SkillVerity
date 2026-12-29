@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { OpportunityList } from "@/components/app/opportunity-list";
-import { AppPage } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
 import { api, requireMe, type Opportunity } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Opportunities" };

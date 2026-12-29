@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { OpportunityForm } from "@/components/app/admin-forms";
 import { DecisionForm } from "@/components/app/company-forms";
-import { AppPage, Panel, PanelTitle, smallButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle, smallButton } from "@/components/app/ui";
 import { api, requireMe, type Company, type JobSource, type Opportunity } from "@/lib/api";
 import { removeOpportunity } from "@/lib/profile-actions";
 import { longDate, sourceName } from "@/lib/sources";

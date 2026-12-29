@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { QuickDecision } from "@/components/app/decision-forms";
-import { AppPage, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle, primaryButton } from "@/components/app/ui";
 import { api, requireCompany, type CompanyJob, type Overview, type Stage } from "@/lib/api";
 import { dayOf, people, provenLine, STAGE_NAMES, timeOf, weekdayOf } from "@/lib/hiring";
 

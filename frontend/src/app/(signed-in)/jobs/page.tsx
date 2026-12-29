@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppPage, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
+import { AppPage } from "@/components/app/app-page";
+import { Panel, PanelTitle, primaryButton } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
 import { api, requireMe, type Job } from "@/lib/api";
 import { jobTabs } from "@/lib/hiring";
