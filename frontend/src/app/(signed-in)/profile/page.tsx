@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CvForm, LeetCodeForm } from "@/components/app/profile-forms";
 import { AppPage, choiceClass, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
 import { AlertIcon, GitHubIcon, TickIcon } from "@/components/icons";
@@ -17,7 +18,7 @@ const NOTICES = new Map([
 const NAMES: Record<StepId, string> = { github: "GitHub", cv: "CV", leetcode: "LeetCode" };
 
 function heading(student: Student, firstName: string) {
-  if (student.ready_for_evaluation) return { title: `${firstName}, your profile is ready`, intro: "You have added everything we need to score your skills. Scoring opens soon, and your scores will show here." };
+  if (student.ready_for_evaluation) return { title: `${firstName}, your profile is ready`, intro: "You have added everything we need. Open Scores to have your skills evaluated." };
   if (student.profile_complete) return { title: "Your profile is complete", intro: "Add your LeetCode username when you want your skills evaluated." };
   return { title: `Hello, ${firstName}. Complete your profile`, intro: "Your scores come from work you have already done. Start with GitHub and your CV." };
 }
@@ -72,7 +73,12 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
   const notice = NOTICES.get(String((await searchParams).notice));
 
   return (
-    <AppPage name={me.full_name} title={title} intro={intro}>
+    <AppPage name={me.full_name} title={title} intro={intro} current="/profile">
+      {student.ready_for_evaluation && (
+        <Link href="/scores" className={`${primaryButton} mb-6`}>
+          Open my scores
+        </Link>
+      )}
       {notice && !student.github_username && (
         <p role="alert" className="mb-6 rounded-2xl bg-peach px-6 py-4">
           {notice}
@@ -105,14 +111,13 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
             {student.goal ? (
               <>
                 <ul className="mt-5 border-b border-line">
-                  {GOAL_SKILLS[student.goal].map((skill) => (
-                    <li key={skill} className="flex justify-between gap-4 border-t border-line py-3">
-                      <span className="font-semibold">{skill}</span>
-                      <span className="text-base text-mute">No score yet</span>
+                  {GOAL_SKILLS[student.goal]?.map((skill) => (
+                    <li key={skill} className="border-t border-line py-3 font-semibold">
+                      {skill}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-base text-mute">A skill counts as proven from {PROVEN_FROM} points.</p>
+                <p className="mt-3 text-base text-mute">This goal needs these skills. Each counts as proven from {PROVEN_FROM} points.</p>
               </>
             ) : (
               <p className="mt-3 text-base text-mute">Choose one to see the skills it needs. You can change it later.</p>

@@ -2,7 +2,6 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { env } from "./env";
-import type { Goal } from "./scoring";
 import { createSupabase } from "./supabase";
 
 export type Role = "student" | "employer" | "admin";
@@ -20,13 +19,36 @@ export type Company = {
 };
 
 export type Student = {
-  goal: Goal | null;
+  goal: string | null;
   github_username: string | null;
   leetcode_username: string | null;
   cv: { filename: string; size_bytes: number; uploaded_at: string } | null;
   visible_to_companies: boolean;
   profile_complete: boolean;
   ready_for_evaluation: boolean;
+};
+
+export type Source = "github" | "leetcode" | "cv";
+
+export type SkillScore = {
+  skill: string;
+  proven: boolean;
+  total: number;
+  evidence: { source: Source; title: string; detail: string; worked_at: string | null; points: number }[];
+} & Record<Source, number>;
+
+export type Evaluations = {
+  /** A check that is still open. The student decides which skills are theirs. */
+  pending: {
+    id: string;
+    status: "collecting" | "review" | "failed";
+    problem: string | null;
+    notes: string[];
+    skills: SkillScore[];
+    removed_skills: string[];
+  } | null;
+  /** The latest scores. They stay until newer ones are confirmed. */
+  scored: { scored_at: string; overall: number | null; notes: string[]; skills: SkillScore[] } | null;
 };
 
 export type Me = {

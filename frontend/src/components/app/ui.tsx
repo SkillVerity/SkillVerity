@@ -14,17 +14,43 @@ export const choiceClass =
 
 const WRAP = "mx-auto w-full max-w-[1416px] px-5 sm:px-10";
 
-type PageProps = { name: string; title: string; intro: string; children: React.ReactNode };
+const STUDENT_PAGES = [
+  { label: "Profile", href: "/profile" },
+  { label: "Scores", href: "/scores" },
+];
+
+type PageProps = {
+  name: string;
+  title: string;
+  intro: string;
+  /** The page that is open, for students, who have more than one. */
+  current?: "/profile" | "/scores";
+  children: React.ReactNode;
+};
 
 /** The frame around every signed-in page. */
-export function AppPage({ name, title, intro, children }: PageProps) {
+export function AppPage({ name, title, intro, current, children }: PageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-stone text-lg leading-normal text-ink">
       <header className="border-b border-line bg-white pb-8">
-        <div className={`${WRAP} flex items-center gap-5 py-3.5`}>
+        <div className={`${WRAP} flex flex-wrap items-center gap-x-5 gap-y-2 py-3.5`}>
           <Link href="/" className="mr-auto inline-flex min-h-11 items-center text-[22px]" aria-label="SkillVerity AI, home">
             <Brand />
           </Link>
+          {current && (
+            <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full">
+              {STUDENT_PAGES.map(({ label, href }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={href === current ? "page" : undefined}
+                  className="inline-flex min-h-11 items-center rounded-[10px] px-3 font-medium hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
           <span className="max-w-60 truncate font-medium max-sm:hidden">{name}</span>
           <form action={signOut}>
             <button className={smallButton}>Sign out</button>

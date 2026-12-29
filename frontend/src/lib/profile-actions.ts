@@ -90,3 +90,15 @@ export async function decideCompany(_: ActionState, form: FormData): Promise<Act
   const json = { decision: text(form, "decision"), note: text(form, "note") };
   return change("/admin", () => api(`/admin/companies/${id}/decision`, { method: "POST", json }));
 }
+
+export async function startEvaluation(): Promise<ActionState> {
+  return change("/scores", () => api("/me/evaluation", { method: "POST" }));
+}
+
+export async function confirmSkills(_: ActionState, form: FormData): Promise<ActionState> {
+  const json = {
+    evaluation_id: text(form, "evaluation_id"),
+    removed_skills: form.getAll("removed").filter((value) => typeof value === "string"),
+  };
+  return change("/scores", () => api("/me/evaluation/confirm", { method: "POST", json }));
+}
