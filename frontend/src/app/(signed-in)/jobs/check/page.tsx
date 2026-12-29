@@ -12,7 +12,7 @@ export default async function CheckAdPage() {
       name={me.full_name}
       title="Check a job ad"
       intro="Paste an ad from any site to see how you fit. We do not save it."
-      current="/jobs"
+      area="student"
       back={{ label: "All jobs", href: "/jobs" }}
     >
       <AdCheck />

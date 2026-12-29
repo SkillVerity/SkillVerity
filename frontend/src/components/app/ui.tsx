@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppNav, type Area } from "@/components/app/app-nav";
 import { Brand } from "@/components/brand";
 import { signOut } from "@/lib/auth-actions";
 
@@ -12,27 +13,14 @@ export const inputClass =
 export const choiceClass =
   "min-h-13 rounded-[10px] bg-white px-3 text-base leading-tight font-semibold inset-ring inset-ring-line enabled:hover:bg-stone aria-pressed:inset-ring-2 aria-pressed:inset-ring-ink";
 
-const WRAP = "mx-auto w-full max-w-[1416px] px-5 sm:px-10";
-
-const PAGES = {
-  student: [
-    { label: "Profile", href: "/profile" },
-    { label: "Scores", href: "/scores" },
-    { label: "Jobs", href: "/jobs" },
-    { label: "Opportunities", href: "/opportunities" },
-  ],
-  employer: [
-    { label: "Company", href: "/company" },
-    { label: "Jobs", href: "/company/jobs" },
-  ],
-};
+const WRAP = "mx-auto w-full max-w-[1920px] px-[clamp(20px,2.7vw,48px)]";
 
 type PageProps = {
   name: string;
   title: string;
   intro: string;
-  /** The page that is open. Leave it out for people who have only one page. */
-  current?: "/profile" | "/scores" | "/jobs" | "/opportunities" | "/company" | "/company/jobs";
+  /** Whose menu to show. Leave it out for people who have only one page. */
+  area?: Area;
   /** Where the link above the title goes back to. */
   back?: { label: string; href: string };
   /** Shown beside the title. */
@@ -40,43 +28,40 @@ type PageProps = {
   children: React.ReactNode;
 };
 
+const START: Record<Area, string> = { student: "/home", employer: "/company" };
+
 /** The frame around every signed-in page. */
-export function AppPage({ name, title, intro, current, back, aside, children }: PageProps) {
+export function AppPage({ name, title, intro, area, back, aside, children }: PageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-stone text-lg leading-normal text-ink">
       <header className="border-b border-line bg-white pb-8">
-        <div className={`${WRAP} flex flex-wrap items-center gap-x-5 gap-y-2 py-3.5`}>
-          <Link href="/" className="mr-auto inline-flex min-h-11 items-center text-[22px]" aria-label="SkillVerity AI, home">
+        <div className={`${WRAP} flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5`}>
+          <Link
+            href={area ? START[area] : "/"}
+            className="mr-auto inline-flex min-h-11 items-center text-[22px]"
+            aria-label="SkillVerity AI, home"
+          >
             <Brand />
           </Link>
-          {current && (
-            <nav aria-label="Main" className="flex flex-wrap gap-1 max-md:order-last max-md:-mx-3 max-md:w-full">
-              {PAGES[current.startsWith("/company") ? "employer" : "student"].map(({ label, href }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={href === current ? "page" : undefined}
-                  className="inline-flex min-h-11 items-center rounded-[10px] px-3 font-medium hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold"
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
+          {area && <AppNav area={area} />}
+          <span className="max-w-60 truncate border-line font-medium max-[1319px]:hidden min-[1320px]:border-l min-[1320px]:pl-5">
+            {name}
+          </span>
+          {area !== "student" && (
+            <form action={signOut}>
+              <button className={smallButton}>Sign out</button>
+            </form>
           )}
-          <span className="max-w-60 truncate font-medium max-sm:hidden">{name}</span>
-          <form action={signOut}>
-            <button className={smallButton}>Sign out</button>
-          </form>
         </div>
-        <div className={`${WRAP} flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-5`}>
+        <div className={`${WRAP} flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-[clamp(12px,1.6vw,24px)]`}>
           <div className="min-w-0 max-w-4xl">
             {back && (
-              <Link href={back.href} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold hover:underline">
+              <Link href={back.href} className="inline-flex min-h-11 items-center gap-2 font-semibold hover:underline">
                 <span aria-hidden="true">←</span>
                 {back.label}
               </Link>
             )}
-            <h1 className="text-[clamp(36px,3.6vw,52px)] leading-[1.1] font-semibold tracking-[-0.04em] text-balance [overflow-wrap:anywhere]">
+            <h1 className="text-[clamp(36px,3.6vw,52px)] leading-[1.06] font-semibold tracking-[-0.04em] text-balance [overflow-wrap:anywhere]">
               {title}
             </h1>
             <p className="mt-2 text-pretty text-mute">{intro}</p>
@@ -84,9 +69,9 @@ export function AppPage({ name, title, intro, current, back, aside, children }: 
           {aside}
         </div>
       </header>
-      <main className={`${WRAP} flex-1 py-6 pb-14`}>{children}</main>
+      <main className={`${WRAP} flex-1 py-6 pb-[clamp(40px,24px+3.2vw,80px)]`}>{children}</main>
       <footer className="border-t border-line bg-white text-base text-mute">
-        <div className={`${WRAP} py-5`}>© 2026 SkillVerity AI</div>
+        <div className={`${WRAP} py-[22px]`}>© 2026 SkillVerity AI</div>
       </footer>
     </div>
   );
@@ -106,4 +91,13 @@ export function ErrorText({ children }: { children?: React.ReactNode }) {
       {children}
     </p>
   );
+}
+
+/** Short facts about a check, such as what was left out of it. */
+export function Notes({ notes }: { notes: string[] }) {
+  return notes.map((note) => (
+    <p key={note} className="rounded-2xl border border-line bg-white px-[clamp(20px,2.8vw,40px)] py-4 text-base text-mute [overflow-wrap:anywhere]">
+      {note}
+    </p>
+  ));
 }

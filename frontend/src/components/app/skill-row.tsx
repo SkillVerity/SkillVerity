@@ -26,7 +26,7 @@ export function SkillRow({ score }: { score: SkillScore }) {
   const tone = score.proven ? "text-green" : "text-amber";
   return (
     <details className="group border-t border-line">
-      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-5 py-4 hover:bg-stone sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_96px] sm:px-8 [&::-webkit-details-marker]:hidden">
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-[clamp(20px,2.8vw,40px)] py-3.5 hover:bg-[#fafafb] sm:grid-cols-[minmax(0,7fr)_minmax(0,8fr)_96px] [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-xl leading-snug font-semibold tracking-[-0.01em]">{score.skill}</span>
           <span className="block text-base text-mute">{proofLine(score.evidence)}</span>
@@ -47,7 +47,7 @@ export function SkillRow({ score }: { score: SkillScore }) {
           {score.total}
         </span>
       </summary>
-      <div className="grid gap-5 bg-stone px-5 py-5 text-base sm:grid-cols-3 sm:px-8">
+      <div className="grid gap-5 bg-stone px-[clamp(20px,2.8vw,40px)] py-5 text-base sm:grid-cols-3">
         {SOURCES.map(({ id, name }) => {
           const items = score.evidence.filter((item) => item.source === id);
           return (

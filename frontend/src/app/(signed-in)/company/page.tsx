@@ -27,7 +27,7 @@ export default async function CompanyPage() {
   const canEdit = !company || company.status === "needs_correction";
 
   return (
-    <AppPage name={me.full_name} title={title} intro={intro} current={company?.status === "approved" ? "/company" : undefined}>
+    <AppPage name={me.full_name} title={title} intro={intro} area={company?.status === "approved" ? "employer" : undefined}>
       <div className="flex max-w-3xl flex-col gap-6">
         {company?.review_note && (
           <p className="rounded-2xl bg-peach px-5 py-4 [overflow-wrap:anywhere] sm:px-8">{company.review_note}</p>

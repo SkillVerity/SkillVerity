@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   // Someone who was only connecting GitHub is still signed in, so keep them there.
   const { data } = await supabase.auth.getClaims();
   if (data) {
-    redirect(params.get("error_code") === "identity_already_exists" ? "/profile?notice=github-taken" : "/profile?notice=github-failed");
+    redirect(params.get("error_code") === "identity_already_exists" ? "/home?notice=github-taken" : "/home?notice=github-failed");
   }
   await clearNote();
   redirect(params.get("error_code") === "otp_expired" ? "/sign-in?notice=expired" : "/sign-in?notice=failed");

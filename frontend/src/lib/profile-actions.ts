@@ -13,15 +13,17 @@ const text = (form: FormData, name: string) => {
   return typeof value === "string" ? value.trim() : "";
 };
 
-/** Runs one change, then shows the page again with fresh details. */
-async function change(path: string, run: () => Promise<unknown>, done?: string): Promise<ActionState> {
+/** Runs one change, then shows the area it belongs to again with fresh details. */
+async function change(path: "/home" | "/company" | "/company/jobs" | "/admin", run: () => Promise<unknown>, done?: string): Promise<ActionState> {
   try {
     await run();
   } catch (error) {
     if (error instanceof ApiError) return { error: error.message };
     throw error;
   }
-  revalidatePath(path);
+  // Every student page shows parts of the same profile, so they all start fresh.
+  if (path === "/home") revalidatePath("/", "layout");
+  else revalidatePath(path);
   return { done };
 }
 
@@ -39,7 +41,7 @@ export async function connectGitHub() {
   });
   if (error || !data.url) {
     console.error("GitHub could not be connected:", error);
-    redirect("/profile?notice=github-failed");
+    redirect("/home?notice=github-failed");
   }
   redirect(data.url);
 }
@@ -49,11 +51,11 @@ export async function uploadCv(_: ActionState, form: FormData): Promise<ActionSt
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or Word (.docx) file." };
   const body = new FormData();
   body.set("file", file);
-  return change("/profile", () => api("/me/cv", { method: "PUT", body }));
+  return change("/home", () => api("/me/cv", { method: "PUT", body }));
 }
 
 export async function removeCv(): Promise<ActionState> {
-  return change("/profile", () => api("/me/cv", { method: "DELETE" }));
+  return change("/home", () => api("/me/cv", { method: "DELETE" }));
 }
 
 export async function saveLeetCode(_: ActionState, form: FormData): Promise<ActionState> {
@@ -61,20 +63,13 @@ export async function saveLeetCode(_: ActionState, form: FormData): Promise<Acti
   if (username && !/^[A-Za-z0-9_-]{1,40}$/.test(username)) {
     return { error: "Enter only your username, not a link. It has letters, numbers, - or _." };
   }
-  return change("/profile", () =>
+  return change("/home", () =>
     api("/me/student", { method: "PATCH", json: { leetcode_username: username || null } }),
   );
 }
 
 export async function saveGoal(form: FormData) {
-  await change("/profile", () => api("/me/student", { method: "PATCH", json: { goal: text(form, "goal") } }));
-}
-
-export async function saveVisibility(form: FormData) {
-  const visible = text(form, "visible") === "yes";
-  await change("/profile", () =>
-    api("/me/student", { method: "PATCH", json: { visible_to_companies: visible } }),
-  );
+  await change("/home", () => api("/me/student", { method: "PATCH", json: { goal: text(form, "goal") } }));
 }
 
 export async function submitCompany(_: ActionState, form: FormData): Promise<ActionState> {
@@ -97,7 +92,9 @@ export async function decideCompany(_: ActionState, form: FormData): Promise<Act
 }
 
 export async function startEvaluation(): Promise<ActionState> {
-  return change("/scores", () => api("/me/evaluation", { method: "POST" }));
+  const result = await change("/home", () => api("/me/evaluation", { method: "POST" }));
+  if (result.error) return result;
+  redirect("/profile/check");
 }
 
 export async function confirmSkills(_: ActionState, form: FormData): Promise<ActionState> {
@@ -105,20 +102,46 @@ export async function confirmSkills(_: ActionState, form: FormData): Promise<Act
     evaluation_id: text(form, "evaluation_id"),
     removed_skills: form.getAll("removed").filter((value) => typeof value === "string"),
   };
-  return change("/scores", () => api("/me/evaluation/confirm", { method: "POST", json }));
+  const result = await change("/home", () => api("/me/evaluation/confirm", { method: "POST", json }));
+  if (result.error) return result;
+  redirect("/profile");
 }
 
-/** The details that job matching compares besides skills. */
-export async function saveAbout(_: ActionState, form: FormData): Promise<ActionState> {
+/** The Settings form: a name, a goal and what job matching compares besides skills. */
+export async function saveDetails(_: ActionState, form: FormData): Promise<ActionState> {
+  const fullName = text(form, "full_name");
   const degree = text(form, "has_degree");
   const years = Number(text(form, "years_experience") || "0");
+  if (!fullName || fullName.length > 120) return { error: "Enter your name." };
   if (!Number.isInteger(years) || years < 0 || years > 50) return { error: "Enter your years of experience, like 0 or 2." };
   const json = {
+    goal: text(form, "goal") || null,
     city: text(form, "city") || null,
     has_degree: degree === "yes" ? true : degree === "no" ? false : null,
     years_experience: years,
+    visible_to_companies: text(form, "visible") === "yes",
   };
-  return change("/profile", () => api("/me/student", { method: "PATCH", json }), "Saved.");
+  return change(
+    "/home",
+    async () => {
+      await api("/me", { method: "PATCH", json: { full_name: fullName } });
+      await api("/me/student", { method: "PATCH", json });
+    },
+    "Saved.",
+  );
+}
+
+export async function deleteAccount(_: ActionState, form: FormData): Promise<ActionState> {
+  if (text(form, "confirm").toLowerCase() !== "delete") return { error: "Type the word delete to go on." };
+  try {
+    await api("/me", { method: "DELETE" });
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    throw error;
+  }
+  const supabase = await createSupabase();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/");
 }
 
 export async function checkAd(_: { error?: string; match?: Match }, form: FormData): Promise<{ error?: string; match?: Match }> {

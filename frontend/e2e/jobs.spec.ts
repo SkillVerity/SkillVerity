@@ -55,11 +55,11 @@ test("a checked company posts a job and a student sees how it fits", async ({ pa
   await signUp(page, newEmail("jobs"));
   await completeProfile(page);
   await page.goto("/jobs");
-  await page.getByRole("link", { name: "Go to my scores" }).click();
+  await page.getByRole("link", { name: "Get my scores" }).click();
   await getScores(page);
-  await page.goto("/profile");
-  await page.getByLabel("Your city").fill("Lahore");
-  await page.getByRole("button", { name: "Save details" }).click();
+  await page.goto("/settings");
+  await page.getByLabel("City").fill("Lahore");
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 
   await page.getByRole("link", { name: "Jobs", exact: true }).click();
@@ -94,7 +94,7 @@ test("job pages are closed to people who should not see them", async ({ page }) 
   }
   await signUp(page, newEmail("student"));
   await page.goto("/company/jobs");
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
   await page.goto("/jobs/not-a-job");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });

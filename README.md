@@ -9,7 +9,7 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Homepage** with interactive samples
 - **Accounts:** sign-up, sign-in, email confirmation, password reset, GitHub and Google sign-in
 - **Roles:** student, employer and admin, each with their own pages
-- **Student profile:** connect GitHub, upload a private CV, add a LeetCode username, choose a goal and who can see the scores
+- **Student area:** Home, Profile with scores and GitHub activity, Settings. Students connect GitHub, upload a private CV, add a LeetCode username, choose a goal and who can see their scores, and can delete their account
 - **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
 - **Jobs:** companies we have checked post jobs, and more come from Himalayas and Jobicy. Each job shows how well the student fits and why. Students can also check any job ad they paste
 - **Opportunities:** scholarships from the Erasmus Mundus catalogue, contests from CLIST once its key is set, and events an admin adds
@@ -95,7 +95,7 @@ npm run test:e2e
 
 ## Changing the rules
 
-- Order of the student profile steps: `frontend/src/lib/profile-steps.ts`
+- Order of the student profile steps on Home and in Settings: `frontend/src/lib/profile-steps.ts`
 - When a profile is complete: `backend/app/students.py`
 - Every score rule (points for each source, proven mark, older work, depth of work, skills for each goal): `backend/app/scoring_rules.json`. Copy the file to `frontend/src/lib/scoring-rules.json` after a change. A test fails if the two differ.
 - Skills we know and how they are recognised: `backend/app/skills.py`

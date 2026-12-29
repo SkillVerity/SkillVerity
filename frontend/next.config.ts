@@ -19,6 +19,8 @@ const config: NextConfig = {
   turbopack: { root: import.meta.dirname },
   // A CV can be 5 MB, plus the rest of the form around it.
   experimental: { serverActions: { bodySizeLimit: "6mb" }, agentUpgrade: false },
+  // An address from an earlier version.
+  redirects: async () => [{ source: "/scores", destination: "/profile", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
 };
 

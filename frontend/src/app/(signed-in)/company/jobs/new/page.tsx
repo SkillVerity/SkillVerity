@@ -14,7 +14,7 @@ export default async function PostJobPage() {
       name={me.full_name}
       title="Post a job"
       intro="Paste your job ad. We find the skills, and you decide which ones count."
-      current="/company/jobs"
+      area="employer"
       back={{ label: "All jobs", href: "/company/jobs" }}
     >
       <JobForm city={me.company.city} />

@@ -5,7 +5,7 @@ const PDF = { name: "Ayesha Khan CV.pdf", mimeType: "application/pdf", buffer: B
 
 test("a student signs up and completes the profile", async ({ page }) => {
   await signUp(page, newEmail("ayesha"));
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
   await expect(page.getByRole("heading", { name: "Hello, Ayesha. Complete your profile" })).toBeVisible();
 
   await page.getByRole("button", { name: "Connect GitHub" }).click();
@@ -27,15 +27,48 @@ test("a student signs up and completes the profile", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ayesha, your profile is ready" })).toBeVisible();
 
   await page.getByRole("button", { name: "Data engineer" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "PostgreSQL" })).toBeVisible();
-  await page.getByRole("button", { name: "Verified companies" }).click();
-  await expect(page.getByRole("button", { name: "Verified companies" })).toHaveAttribute("aria-pressed", "true");
-
+  await expect(page.getByRole("heading", { name: "What a data engineer needs" })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("LeetCode username")).toHaveValue("ayesha_k");
-  await expect(page.getByRole("button", { name: "Data engineer" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "Hello, Ayesha. Complete your profile" })).toBeVisible();
+});
+
+test("a student changes the settings, signs out, and deletes the account", async ({ page }) => {
+  const email = newEmail("settings");
+  await signUp(page, email);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("");
+  await page.getByLabel("City").fill("Lahore");
+  await page.getByRole("button", { name: "Full stack developer" }).click();
+  await page.getByLabel("Years of work experience").fill("1");
+  await page.getByLabel("A computing degree, finished or in progress").selectOption("yes");
+  await page.getByRole("button", { name: "Verified companies" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Enter your name.")).toBeVisible();
+  await expect(page.getByLabel("City")).toHaveValue("Lahore");
+  await page.getByLabel("Name", { exact: true }).fill("Ayesha K.");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Ayesha K.");
+  await expect(page.getByLabel("A computing degree, finished or in progress")).toHaveValue("yes");
+  await expect(page.getByRole("button", { name: "Full stack developer" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Verified companies" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+  await signIn(page, email);
+  await expect(page).toHaveURL("/home");
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByText("Type the word delete to go on.")).toBeVisible();
+  await page.getByLabel(/This deletes your account/).fill("delete");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL("/");
+  await page.goto("/home");
+  await expect(page).toHaveURL("/sign-in");
 });
 
 test("sign-up goes straight to the profile while email confirmation is off", async ({ page }) => {
@@ -44,14 +77,14 @@ test("sign-up goes straight to the profile while email confirmation is off", asy
   await page.getByLabel("Email", { exact: true }).fill(newEmail("unconfirmed"));
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create my account" }).click();
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
   await expect(page.getByRole("heading", { name: "Hello, Bilal. Complete your profile" })).toBeVisible();
 });
 
 test("signing up with GitHub connects GitHub at the same time", async ({ page }) => {
   await page.goto("/sign-up");
   await page.getByRole("button", { name: "Continue with GitHub" }).click();
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
   await expect(page.getByText("Connected as hina-raza")).toBeVisible();
 });
 
@@ -104,7 +137,7 @@ test("a company is corrected, checked and approved", async ({ page, browser }) =
 test("a password can be reset, and only from the email", async ({ page }) => {
   const email = newEmail("reset");
   await signUp(page, email);
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
   await page.goto("/reset-password");
   await expect(page).toHaveURL("/forgot-password");
   await page.getByLabel("Email").fill(email);
@@ -113,26 +146,27 @@ test("a password can be reset, and only from the email", async ({ page }) => {
   await openEmailLink(page, email);
   await page.getByLabel("New password").fill("a different sentence");
   await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
 
+  await page.goto("/settings");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/sign-in");
   await signIn(page, email, PASSWORD);
   await expect(page.getByText("That email and password do not match.")).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveValue(email);
   await signIn(page, email, "a different sentence");
-  await expect(page).toHaveURL("/profile");
+  await expect(page).toHaveURL("/home");
 });
 
 test("signed-in pages are closed to others, and roles stay apart", async ({ page, context }) => {
-  for (const path of ["/profile", "/company", "/admin", "/welcome"]) {
+  for (const path of ["/home", "/profile", "/profile/check", "/settings", "/company", "/admin", "/welcome"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
   await signUp(page, newEmail("student"));
   for (const path of ["/company", "/admin", "/welcome", "/sign-in", "/sign-up"]) {
     await page.goto(path);
-    await expect(page).toHaveURL("/profile");
+    await expect(page).toHaveURL("/home");
   }
   const session = (await context.cookies()).filter((cookie) => cookie.name.startsWith("sb-"));
   expect(session.length).toBeGreaterThan(0);

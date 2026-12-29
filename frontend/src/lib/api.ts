@@ -51,7 +51,15 @@ export type Evaluations = {
     removed_skills: string[];
   } | null;
   /** The latest scores. They stay until newer ones are confirmed. */
-  scored: { scored_at: string; overall: number | null; notes: string[]; skills: SkillScore[] } | null;
+  scored: {
+    scored_at: string;
+    overall: number | null;
+    notes: string[];
+    /** What the student changed since, so the scores are out of date. */
+    changed: "github" | "cv" | null;
+    activity: { day: string; repository: string; commits: number }[];
+    skills: SkillScore[];
+  } | null;
 };
 
 export type Match = {
@@ -156,7 +164,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   );
 }
 
-export const HOME: Record<Role, string> = { student: "/profile", employer: "/company", admin: "/admin" };
+export const HOME: Record<Role, string> = { student: "/home", employer: "/company", admin: "/admin" };
 
 /** The signed-in person, or null. Asked once per page, however many parts need it. */
 export const getMe = cache(async (): Promise<Me | null> => {

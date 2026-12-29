@@ -21,7 +21,7 @@ export default async function JobsPage() {
       name={me.full_name}
       title="Jobs for you"
       intro={intro}
-      current="/jobs"
+      area="student"
       aside={
         has_scores && (
           <Link href="/jobs/check" className={primaryButton}>
@@ -33,9 +33,9 @@ export default async function JobsPage() {
       {!has_scores && (
         <Panel className="flex max-w-3xl flex-col items-start gap-4 px-5 py-6 sm:px-8">
           <PanelTitle>Get your scores first</PanelTitle>
-          <p>Then you will see the jobs that fit what you have proven, and what each one is missing.</p>
-          <Link href="/scores" className={primaryButton}>
-            Go to my scores
+          <p>Then you will see the jobs that fit what you have proven, and what is missing for each one.</p>
+          <Link href="/home" className={primaryButton}>
+            Get my scores
           </Link>
         </Panel>
       )}

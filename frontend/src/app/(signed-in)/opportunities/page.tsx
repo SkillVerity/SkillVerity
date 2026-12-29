@@ -17,7 +17,7 @@ export default async function OpportunitiesPage() {
           ? "Hackathons, contests and scholarships for students, closing soonest first."
           : "Nothing is open right now. New hackathons, contests and scholarships will show here."
       }
-      current="/opportunities"
+      area="student"
     >
       {items.length > 0 && <OpportunityList items={items} />}
     </AppPage>

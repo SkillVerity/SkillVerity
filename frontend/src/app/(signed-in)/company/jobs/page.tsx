@@ -18,7 +18,7 @@ export default async function CompanyJobsPage() {
       name={me.full_name}
       title="Your jobs"
       intro={jobs.length ? "Students see your open jobs, ranked by how well they fit." : "Post your first job. Students who fit it will see it."}
-      current="/company/jobs"
+      area="employer"
       aside={
         <Link href="/company/jobs/new" className={primaryButton}>
           Post a job

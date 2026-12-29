@@ -27,7 +27,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
       name={me.full_name}
       title={job.title}
       intro={details.filter(Boolean).join(". ")}
-      current="/jobs"
+      area="student"
       back={{ label: "All jobs", href: "/jobs" }}
       aside={
         <p className="flex items-end gap-3 font-semibold">
