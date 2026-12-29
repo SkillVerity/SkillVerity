@@ -144,7 +144,8 @@ def test_forks_and_empty_repositories_are_left_out(monkeypatch):
         repository("big"),
     ]
     fake_github(monkeypatch, repos)
-    evidence, notes = github.github_evidence("ayesha")
+    work = github.github_evidence("ayesha")
+    evidence, notes = work.evidence, work.notes
     assert {item.title for item in evidence} == {"mine"}
     assert notes == [
         "We read 1 public project on the GitHub account ayesha. Not counted: 1 fork of other"
@@ -154,13 +155,14 @@ def test_forks_and_empty_repositories_are_left_out(monkeypatch):
 
 def test_an_account_without_projects_is_explained(monkeypatch):
     fake_github(monkeypatch, [])
-    evidence, (note,) = github.github_evidence("ayesha")
+    work = github.github_evidence("ayesha")
+    evidence, (note,) = work.evidence, work.notes
     assert evidence == [] and "no public projects" in note and "another GitHub account" in note
 
 
 def test_only_the_newest_repositories_are_read(monkeypatch):
     asked = fake_github(monkeypatch, [repository(f"r{n}") for n in range(30)])
-    _, (note,) = github.github_evidence("ayesha")
+    (note,) = github.github_evidence("ayesha").notes
     assert "We read 10 public projects" in note and "20 older projects" in note
     assert len(asked) == 1 + github.MAX_REPOSITORIES
 
@@ -170,3 +172,20 @@ def test_github_problems_have_a_clear_message(monkeypatch, status):
     fake_github(monkeypatch, {}, status)
     with pytest.raises(github.GitHubUnavailable, match="Try again"):
         github.github_evidence("ayesha")
+
+
+def test_activity_counts_commits_on_pakistani_days():
+    def commit(when):
+        return {"commit": {"author": {"date": when}}}
+
+    since = datetime.now(github.PAKISTAN).date() - github.timedelta(days=27)
+    late = datetime.combine(since, datetime.min.time(), github.PAKISTAN).astimezone(UTC)
+    commits = [
+        commit(late.isoformat()),
+        commit((late + github.timedelta(hours=5)).isoformat()),
+        commit((late - github.timedelta(minutes=1)).isoformat()),
+        commit("2199-01-01T00:00:00Z"),
+        commit("nonsense"),
+        {},
+    ]
+    assert github._commits_by_day(commits, since) == {since: 2}

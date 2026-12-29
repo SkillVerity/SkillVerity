@@ -13,9 +13,10 @@ import time
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import PurePosixPath
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -29,6 +30,8 @@ MAX_UNPACKED_BYTES = 120 * 1024 * 1024
 MAX_FILES = 6_000
 MAX_FILE_BYTES = 400 * 1024
 MAX_SECONDS = 300
+ACTIVITY_DAYS = 28
+PAKISTAN = ZoneInfo("Asia/Karachi")
 
 SKIPPED_FOLDERS = {
     ".git", ".next", ".venv", "__pycache__", "bin", "bower_components", "build", "coverage",
@@ -270,6 +273,29 @@ def _download(full_name: str, branch: str, stop_at: float) -> bytes | None:
     return bytes(data)
 
 
+@dataclass
+class GitHubWork:
+    evidence: list[Evidence] = field(default_factory=list)
+    # For the student: what was read, and why anything was left out.
+    notes: list[str] = field(default_factory=list)
+    # Commits of the last four weeks: {day, repository, commits}, newest first.
+    activity: list[dict] = field(default_factory=list)
+
+
+def _commits_by_day(commits: list[dict], since: date) -> Counter[date]:
+    days: Counter[date] = Counter()
+    for commit in commits:
+        try:
+            when = datetime.fromisoformat(commit["commit"]["author"]["date"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        day = when.astimezone(PAKISTAN).date()
+        # A commit date is typed in by the author's own computer, so it can lie in the future.
+        if since <= day <= datetime.now(PAKISTAN).date():
+            days[day] += 1
+    return days
+
+
 def _report(username: str, listed: list[dict], own: list[dict], unread: list[str]) -> list[str]:
     """Tells the student what was read, and why anything was left out."""
     chosen = min(len(own), MAX_REPOSITORIES)
@@ -300,12 +326,12 @@ def _report(username: str, listed: list[dict], own: list[dict], unread: list[str
     return [" ".join(lines)]
 
 
-def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
-    """Returns the evidence, and notes for the student about what was read."""
+def github_evidence(username: str) -> GitHubWork:
     stop_at = time.monotonic() + MAX_SECONDS
-    evidence: list[Evidence] = []
+    work = GitHubWork()
     unread: list[str] = []
     seen: set[bytes] = set()
+    since = datetime.now(PAKISTAN).date() - timedelta(days=ACTIVITY_DAYS - 1)
     with _client() as client:
         response = _get(
             client, f"/users/{username}/repos", type="owner", sort="pushed", per_page=100
@@ -324,15 +350,20 @@ def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
         ]
         for repo in own[:MAX_REPOSITORIES]:
             full_name, name = repo["full_name"], repo["name"]
-            commits = _get(client, f"/repos/{full_name}/commits", author=username, per_page=100)
+            answer = _get(client, f"/repos/{full_name}/commits", author=username, per_page=100)
+            commits = [] if answer.is_error else answer.json()
+            for day, count in _commits_by_day(commits, since).items():
+                work.activity.append({"day": day.isoformat(), "repository": name, "commits": count})
             archive = _download(full_name, repo["default_branch"], stop_at)
             if archive is None:
                 unread.append(name)
                 continue
-            evidence += repository_evidence(
+            work.evidence += repository_evidence(
                 name,
                 inspect(unpack(archive), seen),
-                0 if commits.is_error else len(commits.json()),
+                len(commits),
                 datetime.fromisoformat(repo["pushed_at"]),
             )
-    return evidence, _report(username, listed, own, unread)
+    work.activity.sort(key=lambda item: (item["day"], item["commits"]), reverse=True)
+    work.notes = _report(username, listed, own, unread)
+    return work

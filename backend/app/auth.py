@@ -79,6 +79,7 @@ def require_role(role: str):
     return check
 
 
+CurrentProfile = Annotated[Profile, Depends(get_profile)]
 Student = Annotated[Profile, Depends(require_role("student"))]
 Employer = Annotated[Profile, Depends(require_role("employer"))]
 Admin = Annotated[Profile, Depends(require_role("admin"))]

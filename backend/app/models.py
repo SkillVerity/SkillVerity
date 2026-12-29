@@ -96,6 +96,11 @@ class Evaluation(Base):
     notes: Mapped[list[str]] = mapped_column(server_default=text("'{}'"))
     # Skills the student said they did not use themselves.
     removed_skills: Mapped[list[str]] = mapped_column(server_default=text("'{}'"))
+    # The GitHub account that was read, and its commits: [{day, repository, commits}].
+    github_username: Mapped[str | None]
+    activity: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     # The rules at the time, so an old score can always be explained.
     rules: Mapped[dict[str, Any] | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

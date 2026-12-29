@@ -37,6 +37,10 @@ class ProfileCreate(BaseModel):
     full_name: Annotated[str, _text(120)]
 
 
+class NameUpdate(BaseModel):
+    full_name: Annotated[str, _text(120)]
+
+
 class StudentUpdate(BaseModel):
     """Only the fields that are sent are changed."""
 
@@ -135,10 +139,19 @@ class PendingEvaluation(BaseModel):
     removed_skills: list[str]
 
 
+class ActivityOut(BaseModel):
+    day: date
+    repository: str
+    commits: int
+
+
 class ScoredEvaluation(BaseModel):
     scored_at: datetime
     overall: int | None
     notes: list[str]
+    # What the student changed since, so the scores are out of date.
+    changed: Literal["github", "cv"] | None
+    activity: list[ActivityOut]
     skills: list[SkillOut]
 
 

@@ -2,15 +2,16 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import cv_files
-from app.auth import Account, CurrentAccount, Student
+from app.auth import Account, CurrentAccount, CurrentProfile, Student
 from app.db import DbSession
 from app.models import AuditLog, Company, Cv, Profile
-from app.schemas import CompanyOut, MeOut, ProfileCreate, StudentUpdate
+from app.schemas import CompanyOut, MeOut, NameUpdate, ProfileCreate, StudentUpdate
 from app.students import GITHUB_USERNAME, student_details
 
 log = logging.getLogger(__name__)
@@ -44,12 +45,15 @@ def read_me(account: CurrentAccount, db: DbSession) -> MeOut:
 @router.post("")
 def create_me(body: ProfileCreate, account: CurrentAccount, db: DbSession) -> MeOut:
     """Create the profile. Safe to repeat, but a role cannot be switched later."""
-    created = db.scalar(
-        insert(Profile)
-        .values(id=account.id, role=body.role, full_name=body.full_name)
-        .on_conflict_do_nothing()
-        .returning(Profile.id)
-    )
+    try:
+        created = db.scalar(
+            insert(Profile)
+            .values(id=account.id, role=body.role, full_name=body.full_name)
+            .on_conflict_do_nothing()
+            .returning(Profile.id)
+        )
+    except IntegrityError as error:  # The account was deleted, but its sign-in is still fresh.
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.") from error
     if created:
         db.add(
             AuditLog(
@@ -66,6 +70,34 @@ def create_me(body: ProfileCreate, account: CurrentAccount, db: DbSession) -> Me
             status.HTTP_409_CONFLICT, f"This email already has a {me.role} account."
         )
     return me
+
+
+@router.patch("")
+def rename_me(
+    body: NameUpdate, profile: CurrentProfile, account: CurrentAccount, db: DbSession
+) -> MeOut:
+    profile.full_name = body.full_name
+    db.commit()
+    return describe(db, account)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(profile: CurrentProfile, account: CurrentAccount, db: DbSession) -> None:
+    """Deletes the account and everything in it. Decisions in the audit log stay, without a name."""
+    if profile.role == "admin":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "An admin account can only be removed on the server."
+        )
+    cv = db.get(Cv, profile.id)
+    # The file goes first, because nobody could remove it once the account is gone.
+    if cv and not cv_files.delete(account, cv.storage_path):
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Your CV could not be removed, so we kept your account. Try again in a moment.",
+        )
+    db.add(AuditLog(actor_id=None, action="account.deleted", details={"role": profile.role}))
+    db.execute(text("delete from auth.users where id = :id"), {"id": account.id})
+    db.commit()
 
 
 @router.patch("/student")

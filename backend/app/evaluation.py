@@ -11,8 +11,8 @@ from app import cv_files
 from app.auth import Account
 from app.cv_evidence import UnreadableCv, cv_evidence, read_text
 from app.db import get_engine
-from app.github_evidence import GitHubUnavailable, github_evidence
-from app.models import Evaluation, EvidenceItem, SkillScoreRow
+from app.github_evidence import GitHubUnavailable, GitHubWork, github_evidence
+from app.models import Cv, Evaluation, EvidenceItem, Profile, SkillScoreRow
 from app.schemas import (
     EvaluationsOut,
     EvidenceOut,
@@ -21,6 +21,7 @@ from app.schemas import (
     SkillOut,
 )
 from app.scoring import RULES, Evidence, overall_score, points, score_skills
+from app.students import GITHUB_USERNAME
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +35,10 @@ def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: st
     problem: str | None = None
     notes: list[str] = []
     evidence: list[Evidence] = []
+    work = GitHubWork()
     try:
-        evidence, notes = github_evidence(github)
+        work = github_evidence(github)
+        evidence, notes = list(work.evidence), list(work.notes)
         data = cv_files.load(account, cv_path)
         if data is None:
             problem = "We could not open your CV. Try again, or upload it again."
@@ -58,6 +61,7 @@ def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: st
             return
         evaluation.status, evaluation.problem = ("failed", problem) if problem else ("review", None)
         evaluation.notes = notes
+        evaluation.github_username, evaluation.activity = github, work.activity
         if not problem:
             db.add_all(
                 EvidenceItem(
@@ -149,6 +153,20 @@ def latest(db: Session, profile_id: uuid.UUID, *statuses: str) -> Evaluation | N
     return db.scalar(query)
 
 
+def _what_changed(db: Session, scored: Evaluation) -> str | None:
+    """Why the scores no longer describe the student's profile, if they do not."""
+    github, cv_at = db.execute(
+        select(GITHUB_USERNAME, Cv.uploaded_at)
+        .select_from(Profile)
+        .outerjoin(Cv, Cv.profile_id == Profile.id)
+        .where(Profile.id == scored.profile_id)
+    ).one()
+    if scored.github_username and github and github != scored.github_username:
+        return "github"
+    # An unfinished check may have started before a new CV, so compare with its start.
+    return "cv" if cv_at and cv_at > scored.created_at else None
+
+
 def describe(db: Session, profile_id: uuid.UUID, goal: str | None) -> EvaluationsOut:
     newest = latest(db, profile_id)
     scored = newest if newest and newest.status == "scored" else None
@@ -179,6 +197,8 @@ def describe(db: Session, profile_id: uuid.UUID, goal: str | None) -> Evaluation
             scored_at=scored.scored_at,
             overall=overall_score(goal, {row.skill: row.total for row in rows}),
             notes=scored.notes,
+            changed=_what_changed(db, scored),
+            activity=scored.activity,
             skills=_skills(scored, rows, scored.scored_at),
         ),
     )

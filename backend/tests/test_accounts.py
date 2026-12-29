@@ -103,6 +103,30 @@ def test_deleting_the_account_deletes_its_data(client, person, engine):
         assert db.scalar(text("select count(*) from app.audit_log")) == 1
 
 
+def test_people_can_change_their_name(client, person):
+    user = person("employer")
+    me = client.patch("/me", json={"full_name": " Sana M. "}, headers=user.headers).json()
+    assert me["full_name"] == "Sana M."
+    assert client.patch("/me", json={"full_name": " "}, headers=user.headers).status_code == 422
+
+
+def test_people_can_delete_their_account(client, person, storage, engine):
+    user, other = person("student"), person("student")
+    client.put("/me/cv", files={"file": ("cv.pdf", b"%PDF-1")}, headers=user.headers)
+    storage.fail = True
+    assert client.delete("/me", headers=user.headers).status_code == 502
+    storage.fail = False
+    assert client.delete("/me", headers=user.headers).status_code == 204
+    assert storage.files == {}
+    assert client.get("/me", headers=user.headers).json()["role"] is None
+    again = client.post("/me", json={"role": "employer", "full_name": "X"}, headers=user.headers)
+    assert again.status_code == 401
+    assert client.get("/me", headers=other.headers).json()["role"] == "student"
+    assert client.delete("/me", headers=person("admin").headers).status_code == 403
+    with engine.connect() as db:
+        assert db.scalar(text("select count(*) from auth.users")) == 2
+
+
 def test_make_admin(client, person, engine):
     user = person("employer", email="Boss@Example.com")
     with Session(engine) as db:

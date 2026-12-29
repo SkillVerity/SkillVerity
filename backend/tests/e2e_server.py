@@ -268,18 +268,30 @@ def stop():
 
 def sample_github_evidence(username: str):
     """What the GitHub reader would find, so the browser tests need no internet."""
+    from app.github_evidence import GitHubWork
     from app.scoring import Evidence
 
     time.sleep(1)
     now = datetime.now(UTC)
     old = now - timedelta(days=200)
-    return [
+    evidence = [
         Evidence("Python", "github", "hostel-booking", "64 KB of code", 0.4, now),
         Evidence("Python", "github", "attendance-api", "24 KB of code", 0.32, old),
         Evidence("REST APIs", "github", "hostel-booking", "14 endpoints", 0.56, now),
         Evidence("PostgreSQL", "github", "hostel-booking", "11 database files", 0.4, now),
         Evidence("JavaScript", "github", "attendance-api", "2 KB of code", 0.12, old),
-    ], [f"We read 3 public projects on the GitHub account {username}."]
+    ]
+    days = [(0, 2), (3, 5), (8, 1), (9, 4)]
+    activity = [
+        {
+            "day": (now - timedelta(days=ago)).date().isoformat(),
+            "repository": "hostel-booking",
+            "commits": commits,
+        }
+        for ago, commits in days
+    ]
+    note = f"We read 3 public projects on the GitHub account {username}."
+    return GitHubWork(evidence, [note], activity)
 
 
 def main() -> None:

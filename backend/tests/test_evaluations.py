@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import text
 
 from app import evaluation
-from app.github_evidence import GitHubUnavailable
+from app.github_evidence import GitHubUnavailable, GitHubWork
 from app.scoring import Evidence
 from tests.test_cv_evidence import LINES, docx
 
@@ -16,9 +16,12 @@ def github(monkeypatch):
         Evidence("Python", "github", "hostel", "64 KB of code", 0.4, now),
         Evidence("PHP", "github", "blog", "9 KB of code", 0.22, now),
     ]
-    monkeypatch.setattr(
-        evaluation, "github_evidence", lambda _: (result, ["We read 2 public projects."])
+    work = GitHubWork(
+        result,
+        ["We read 2 public projects."],
+        [{"day": now.date().isoformat(), "repository": "hostel", "commits": 3}],
     )
+    monkeypatch.setattr(evaluation, "github_evidence", lambda _: work)
 
 
 @pytest.fixture
@@ -72,6 +75,21 @@ def test_a_student_checks_the_skills_before_they_are_scored(client, student, eng
     assert confirm(client, student, state["pending"]["id"]).status_code == 409
     with engine.connect() as db:
         assert db.scalar(text("select rules->>'proven_from' from app.evaluations")) == "50"
+
+
+def test_changes_after_scoring_are_pointed_out(client, student, engine):
+    confirm(client, student, start(client, student)["pending"]["id"])
+    scored = read(client, student)["scored"]
+    assert scored["changed"] is None
+    assert scored["activity"][0]["repository"] == "hostel" and scored["activity"][0]["commits"] == 3
+    client.put("/me/cv", files={"file": ("new.docx", docx(*LINES))}, headers=student.headers)
+    assert read(client, student)["scored"]["changed"] == "cv"
+    with engine.begin() as db:
+        db.execute(
+            text("insert into auth.identities values (:id, 'github', :data)"),
+            {"id": student.id, "data": '{"user_name": "other"}'},
+        )
+    assert read(client, student)["scored"]["changed"] == "github"
 
 
 def test_old_scores_stay_until_new_ones_are_confirmed(client, student):
