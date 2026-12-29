@@ -1,0 +1,27 @@
+# Secret keys: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Builds, logs and system files
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
