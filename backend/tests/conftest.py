@@ -1,6 +1,7 @@
 import os
 import time
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,6 +14,7 @@ from alembic.config import Config
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
 BACKEND = Path(__file__).resolve().parents[1]
 URL = "https://project.supabase.test"
@@ -29,6 +31,7 @@ from app import auth, cv_files  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import get_engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Evaluation, EvidenceItem, SkillScoreRow  # noqa: E402
 
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 
@@ -140,3 +143,38 @@ def person(client, engine):
         return SimpleNamespace(id=account_id, email=email, headers=headers)
 
     return create
+
+
+def give_scores(engine, user, **totals):
+    """Save scores for a student without reading any real work."""
+    with Session(engine) as db:
+        evaluation = Evaluation(
+            profile_id=user.id, status="scored", scored_at=datetime.now(UTC), github_username="x"
+        )
+        db.add(evaluation)
+        db.flush()
+        for skill, total in totals.items():
+            name = skill.replace("_", " ")
+            github = min(total, 50)
+            db.add(
+                SkillScoreRow(
+                    evaluation_id=evaluation.id,
+                    skill=name,
+                    github=github,
+                    leetcode=0,
+                    cv=total - github,
+                    total=total,
+                )
+            )
+            db.add_all(
+                EvidenceItem(
+                    evaluation_id=evaluation.id,
+                    skill=name,
+                    source=source,
+                    title=title,
+                    detail="Proof",
+                    depth=0.5,
+                )
+                for source, title in (("github", "secret-repo"), ("cv", "“I am Ayesha”"))
+            )
+        db.commit()

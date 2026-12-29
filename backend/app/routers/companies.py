@@ -1,10 +1,12 @@
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
 from app.auth import Admin, CurrentAccount, Employer
 from app.db import DbSession
+from app.hiring import company_of
 from app.models import AuditLog, Company
 from app.schemas import CompanyDecision, CompanyDetails, CompanyOut, CompanyStatus
 
@@ -23,6 +25,8 @@ def submit_company(
     company = db.scalar(select(Company).where(Company.owner_id == profile.id).with_for_update())
     if company and company.status != "needs_correction":
         raise HTTPException(status.HTTP_409_CONFLICT, "Your company details were already sent.")
+    if company is None and company_of(db, profile):
+        raise HTTPException(status.HTTP_409_CONFLICT, "You already belong to a company.")
     if company is None:
         company = Company(owner_id=profile.id)
         db.add(company)
@@ -72,6 +76,8 @@ def decide_company(
         raise HTTPException(status.HTTP_409_CONFLICT, "This company was already decided.")
     company.status = body.decision
     company.review_note = body.note or None
+    if body.decision == "approved":
+        company.approved_at = datetime.now(UTC)
     db.add(
         AuditLog(
             actor_id=admin.id,

@@ -15,7 +15,6 @@ POST = {
     "title": "Junior backend developer",
     "city": "Lahore",
     "description": "Write Python and build REST APIs.",
-    "apply_url": "jobs@northline.example",
     "required_skills": ["Python", "REST APIs", "PostgreSQL", "Docker"],
     "preferred_skills": ["Redis", "Python"],
 }
@@ -164,7 +163,7 @@ def test_only_a_checked_company_can_post(client, employer, student):
     seen = client.get("/me/jobs", headers=student.headers).json()["jobs"]
     assert {row["source"] for row in seen} == {"skillverity"} and len(seen) == 2
     detail = client.get(f"/me/jobs/{job.json()['id']}", headers=student.headers).json()
-    assert detail["apply_url"] == "mailto:jobs@northline.example"
+    assert detail["apply_url"] is None and detail["can_apply"]
 
     closed = client.post(
         f"/me/company/jobs/{job.json()['id']}/close", headers=employer.headers
@@ -183,11 +182,6 @@ def test_a_company_cannot_close_the_job_of_another(client, employer, engine):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"apply_url": "javascript:alert(1)"},
-        {"apply_url": "data:text/html,x"},
-        {"apply_url": "https://user:pw@evil.example"},
-        {"apply_url": "a@b.example?bcc=c@d.example"},
-        {"apply_url": "northline"},
         {"required_skills": []},
         {"required_skills": ["Juggling"]},
         {"title": " "},

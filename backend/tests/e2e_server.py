@@ -266,6 +266,71 @@ def stop():
     return {}
 
 
+@fake.post("/test/student")
+async def add_student(request: Request):
+    """A student who already has scores. Body: email, password, name, city, visible, scores."""
+    from sqlalchemy.orm import Session
+
+    from app.models import Evaluation, EvidenceItem, Profile, SkillScoreRow
+
+    body = await request.json()
+    user = save_user(body["email"], body["password"], {}, True)
+    with Session(database) as db:
+        db.add(
+            Profile(
+                id=user["id"],
+                role="student",
+                full_name=body["name"],
+                city=body["city"],
+                has_degree=True,
+                goal="Backend developer",
+                leetcode_username="x",
+                visible_to_companies=body["visible"],
+            )
+        )
+        db.flush()
+        evaluation = Evaluation(profile_id=user["id"], status="scored", scored_at=datetime.now(UTC))
+        db.add(evaluation)
+        db.flush()
+        for skill, total in body["scores"].items():
+            github = min(50, total)
+            row = {"evaluation_id": evaluation.id, "skill": skill}
+            db.add(SkillScoreRow(**row, github=github, leetcode=0, cv=total - github, total=total))
+            db.add(
+                EvidenceItem(**row, source="github", title="hostel-booking", detail="x", depth=1)
+            )
+        db.commit()
+    return {}
+
+
+@fake.post("/test/company")
+async def add_company(request: Request):
+    """An employer with a checked company. Body: email, password, name, company."""
+    from sqlalchemy.orm import Session
+
+    from app.models import Company, Profile
+
+    body = await request.json()
+    user = save_user(body["email"], body["password"], {}, True)
+    with Session(database) as db:
+        db.add(Profile(id=user["id"], role="employer", full_name=body["name"]))
+        db.flush()
+        db.add(
+            Company(
+                owner_id=user["id"],
+                work_email=body["email"],
+                name=body["company"],
+                website=body["email"].split("@")[1],
+                secp_number="0162207",
+                city="Lahore",
+                status="approved",
+                approved_at=datetime.now(UTC),
+            )
+        )
+        db.commit()
+    return {}
+
+
 def sample_github_evidence(username: str):
     """What the GitHub reader would find, so the browser tests need no internet."""
     from app.github_evidence import GitHubWork

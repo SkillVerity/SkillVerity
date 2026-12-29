@@ -2,15 +2,15 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app import cv_files
 from app.auth import Account, CurrentAccount, CurrentProfile, Student
 from app.db import DbSession
-from app.models import AuditLog, Company, Cv, Profile
+from app.models import AuditLog, Company, Cv, Profile, TeamMember
 from app.schemas import CompanyOut, MeOut, NameUpdate, ProfileCreate, StudentUpdate
 from app.students import GITHUB_USERNAME, student_details
 
@@ -20,12 +20,14 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 def describe(db: Session, account: Account) -> MeOut:
     # One query, because this runs for every page and the database may be far away.
+    member = aliased(TeamMember)
     row = db.execute(
         select(Profile, Cv, Company, GITHUB_USERNAME)
         .outerjoin(Cv, Cv.profile_id == Profile.id)
-        .outerjoin(Company, Company.owner_id == Profile.id)
+        .outerjoin(member, member.profile_id == Profile.id)
+        .outerjoin(Company, or_(Company.owner_id == Profile.id, Company.id == member.company_id))
         .where(Profile.id == account.id)
-    ).one_or_none()
+    ).first()
     if row is None:
         return MeOut(email=account.email, role=None, full_name=None)
     profile, cv, company, github = row
@@ -34,6 +36,18 @@ def describe(db: Session, account: Account) -> MeOut:
         me.student = student_details(profile, cv, github)
     elif company:
         me.company = CompanyOut.model_validate(company)
+        me.owns_company = company.owner_id == profile.id
+    elif profile.role == "employer":
+        me.team_invite = db.scalar(
+            select(Company.name)
+            .join(TeamMember, TeamMember.company_id == Company.id)
+            .where(
+                TeamMember.email == account.email,
+                TeamMember.profile_id.is_(None),
+                Company.status == "approved",
+            )
+            .limit(1)
+        )
     return me
 
 

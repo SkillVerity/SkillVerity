@@ -8,10 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.auth import Admin, Employer, Student
 from app.db import DbSession
+from app.hiring import approved_company, job_rows, not_found
 from app.job_ads import fingerprint, read_asks
 from app.job_sources import SITES
 from app.matching import match
 from app.models import (
+    Application,
     AuditLog,
     Company,
     Evaluation,
@@ -63,7 +65,7 @@ def latest_scores(db: Session, student: Profile) -> dict[str, int]:
     return {skill: total for skill, total in rows}
 
 
-def _summary(job: Job, fit: MatchOut) -> dict:
+def job_summary(job: Job, fit: MatchOut) -> dict:
     return {
         "id": job.id,
         "source": job.source,
@@ -102,21 +104,34 @@ def read_jobs(student: Student, db: DbSession) -> JobsOut:
         )
     )
     return JobsOut(
-        has_scores=True, jobs=[JobOut(**_summary(job, fit)) for job, fit in found[:SHOWN]]
+        has_scores=True, jobs=[JobOut(**job_summary(job, fit)) for job, fit in found[:SHOWN]]
     )
 
 
 @router.get("/me/jobs/{job_id}")
 def read_job(job_id: uuid.UUID, student: Student, db: DbSession) -> JobDetail:
-    job = db.get(Job, job_id)
-    if job is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "This job was not found.")
+    row = db.execute(
+        select(Job, Company.about, Application.stage)
+        .outerjoin(Company, Company.id == Job.company_id)
+        .outerjoin(
+            Application, (Application.job_id == Job.id) & (Application.profile_id == student.id)
+        )
+        .where(Job.id == job_id)
+    ).one_or_none()
+    if row is None:
+        raise not_found("job")
+    job, about, stage = row
+    scores = latest_scores(db, student)
+    closed = job.closed_at is not None or job.expires_at <= datetime.now(UTC)
     return JobDetail(
-        **_summary(job, match(job, student, latest_scores(db, student))),
+        **job_summary(job, match(job, student, scores)),
         description=job.description,
         source_url=job.source_url,
         apply_url=job.apply_url,
-        closed=job.closed_at is not None or job.expires_at <= datetime.now(UTC),
+        about_company=about or "",
+        closed=closed,
+        can_apply=bool(job.company_id and scores and not closed and stage in (None, "withdrawn")),
+        stage=stage,
     )
 
 
@@ -153,22 +168,9 @@ def read_opportunities(_: Student, db: DbSession) -> list[OpportunityOut]:
     return [OpportunityOut.model_validate(row) for row in rows]
 
 
-def _approved_company(db: Session, employer: Profile) -> Company:
-    company = db.scalar(select(Company).where(Company.owner_id == employer.id))
-    if company is None or company.status != "approved":
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "You can post jobs once we have checked your company."
-        )
-    return company
-
-
 @router.get("/me/company/jobs")
 def read_company_jobs(employer: Employer, db: DbSession) -> list[CompanyJobOut]:
-    company = _approved_company(db, employer)
-    rows = db.scalars(
-        select(Job).where(Job.company_id == company.id).order_by(Job.posted_at.desc()).limit(200)
-    )
-    return [CompanyJobOut.model_validate(row) for row in rows]
+    return job_rows(db, approved_company(db, employer))
 
 
 @router.post("/me/company/jobs/skills")
@@ -184,7 +186,7 @@ def find_ad_skills(body: JobAd, _: Employer) -> FoundSkills:
 
 @router.post("/me/company/jobs", status_code=status.HTTP_201_CREATED)
 def post_job(body: JobPost, employer: Employer, db: DbSession) -> CompanyJobOut:
-    company = _approved_company(db, employer)
+    company = approved_company(db, employer)
     # Lock the company, so two posts at once cannot pass the limit or make a copy.
     db.scalar(select(Company.id).where(Company.id == company.id).with_for_update())
     mark = fingerprint(body.title, company.name)
@@ -208,11 +210,11 @@ def post_job(body: JobPost, employer: Employer, db: DbSession) -> CompanyJobOut:
         place=place,
         remote=body.remote,
         description=body.description,
-        apply_url=body.apply_url,
         required_skills=body.required_skills,
         preferred_skills=[s for s in body.preferred_skills if s not in body.required_skills],
         min_years=body.min_years,
         needs_degree=body.needs_degree,
+        hide_names=company.hide_names,
         expires_at=datetime.now(UTC) + OPEN_FOR,
     )
     db.add(job)
@@ -225,7 +227,7 @@ def post_job(body: JobPost, employer: Employer, db: DbSession) -> CompanyJobOut:
 
 @router.post("/me/company/jobs/{job_id}/close")
 def close_job(job_id: uuid.UUID, employer: Employer, db: DbSession) -> CompanyJobOut:
-    company = _approved_company(db, employer)
+    company = approved_company(db, employer)
     job = db.scalar(select(Job).where(Job.id == job_id, Job.company_id == company.id))
     if job is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This job was not found.")

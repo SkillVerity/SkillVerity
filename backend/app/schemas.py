@@ -3,7 +3,15 @@ import uuid
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    computed_field,
+)
 
 from app.scoring import GOALS
 from app.skills import NAMES
@@ -87,6 +95,10 @@ class CompanyOut(BaseModel):
     status: CompanyStatus
     review_note: str | None
     updated_at: datetime
+    about: str
+    hide_names: bool
+    ask_reason: bool
+    approved_at: datetime | None
 
 
 class StudentOut(BaseModel):
@@ -109,6 +121,10 @@ class MeOut(BaseModel):
     full_name: str | None
     student: StudentOut | None = None
     company: CompanyOut | None = None
+    # False for a teammate, who can decide but not change the company.
+    owns_company: bool = False
+    # The company that asked this person to join its team, if any.
+    team_invite: str | None = None
 
 
 class EvidenceOut(BaseModel):
@@ -173,16 +189,6 @@ def _skills(values: list[str]) -> list[str]:
     return list(dict.fromkeys(values))
 
 
-def _apply_link(value: str) -> str:
-    """A web page or an email address. Nothing else may end up behind the Apply button."""
-    value = value.strip()
-    if re.fullmatch(r"[^\s@:/?&]+@[^\s@:/?&]+\.[^\s@:/?&]+", value):
-        return f"mailto:{value}"
-    if re.fullmatch(r"https?://[^\s/@]+\.[^\s/@]+(?:[/?#]\S*)?", value):
-        return value
-    raise ValueError("Enter a full link that starts with https://, or an email address.")
-
-
 SkillList = Annotated[list[str], Field(max_length=30), AfterValidator(_skills)]
 
 
@@ -202,7 +208,6 @@ class JobPost(BaseModel):
     city: Annotated[str, _text(80)]
     remote: bool = False
     description: Annotated[str, _text(20_000)]
-    apply_url: Annotated[str, StringConstraints(max_length=500), AfterValidator(_apply_link)]
     required_skills: Annotated[SkillList, Field(min_length=1)]
     preferred_skills: SkillList = []
     min_years: Annotated[int, Field(ge=0, le=20)] = 0
@@ -219,6 +224,8 @@ class CompanyJobOut(BaseModel):
     posted_at: datetime
     expires_at: datetime
     closed_at: datetime | None
+    hide_names: bool
+    counts: dict[str, int] = {}
 
     @computed_field
     @property
@@ -257,11 +264,18 @@ class JobOut(BaseModel):
     match: MatchOut
 
 
+Stage = Literal["new", "shortlisted", "invited", "hired", "not_selected", "withdrawn"]
+
+
 class JobDetail(JobOut):
     description: str
     source_url: str | None
-    apply_url: str
+    # Empty for jobs posted here, where the student applies inside SkillVerity.
+    apply_url: str | None
+    about_company: str
     closed: bool
+    can_apply: bool
+    stage: Stage | None
 
 
 class JobsOut(BaseModel):
@@ -306,3 +320,173 @@ class SourceOut(BaseModel):
     finished_at: datetime | None
     found: int
     problem: str | None
+
+
+class CompanySettings(BaseModel):
+    """Only the fields that are sent are changed."""
+
+    about: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+    hide_names: bool = False
+    ask_reason: bool = True
+
+
+class TeamEmail(BaseModel):
+    email: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            to_lower=True,
+            max_length=254,
+            pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$",
+        ),
+    ]
+
+
+class TeamOut(BaseModel):
+    # None for the owner, who cannot be removed.
+    id: uuid.UUID | None
+    name: str | None
+    email: str
+    owner: bool
+    joined: bool
+
+
+class HideNames(BaseModel):
+    hide: bool
+
+
+class CandidateOut(BaseModel):
+    id: uuid.UUID
+    job_id: uuid.UUID
+    job_title: str
+    # "Candidate A" while names are hidden.
+    name: str
+    names_hidden: bool
+    study: str
+    experience: str
+    city: str
+    stage: Stage
+    applied_at: datetime
+    match: MatchOut
+
+
+class HistoryOut(BaseModel):
+    decision: str
+    by: str
+    reason: str
+    at: datetime
+
+
+class InterviewOut(BaseModel):
+    id: uuid.UUID
+    application_id: uuid.UUID
+    name: str
+    job_title: str
+    starts_at: datetime
+    place: Literal["online", "office"]
+    details: str
+    status: Literal["waiting", "accepted", "declined", "another_time", "cancelled"]
+
+
+class QuestionOut(BaseModel):
+    skill: str
+    text: str
+    covers: list[str]
+
+
+class CandidateDetail(CandidateOut):
+    proof: list[SkillOut]
+    history: list[HistoryOut]
+    interview: InterviewOut | None
+    question: QuestionOut | None
+
+
+class DecisionIn(BaseModel):
+    decision: Literal["shortlisted", "hired", "not_selected"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class InterviewIn(BaseModel):
+    application_id: uuid.UUID
+    starts_at: AwareDatetime
+    place: Literal["online", "office"]
+    details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class PersonOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    study: str
+    city: str
+    average: int
+    skills: list[SkillMatch]
+    state: Literal["invited", "applied"] | None
+
+
+class PeopleOut(BaseModel):
+    people: list[PersonOut]
+    cities: list[str]
+
+
+class JobInviteIn(BaseModel):
+    job_id: uuid.UUID
+    person_id: uuid.UUID
+
+
+class DecisionOut(BaseModel):
+    at: datetime
+    name: str
+    job_title: str
+    decision: str
+    by: str
+    names_hidden: bool
+    reason: str
+
+
+class MissingSkill(BaseModel):
+    skill: str
+    missing: int
+    people: int
+
+
+class ReportOut(BaseModel):
+    applied: int
+    shortlisted: int
+    invited: int
+    hired: int
+    missing: list[MissingSkill]
+    decisions: list[DecisionOut]
+
+
+class OverviewOut(BaseModel):
+    waiting: list[CandidateOut]
+    waiting_count: int
+    jobs: list[CompanyJobOut]
+    interviews_this_week: int
+    next_interview: InterviewOut | None
+    next_question: QuestionOut | None
+    decisions: list[DecisionOut]
+
+
+class ApplicationOut(BaseModel):
+    id: uuid.UUID
+    job: JobOut
+    stage: Stage
+    applied_at: datetime
+    history: list[HistoryOut]
+    interview: InterviewOut | None
+
+
+class InviteOut(BaseModel):
+    job: JobOut
+    invited_at: datetime
+
+
+class ApplicationsOut(BaseModel):
+    applications: list[ApplicationOut]
+    invites: list[InviteOut]
+
+
+class InterviewAnswer(BaseModel):
+    answer: Literal["accepted", "declined", "another_time"]

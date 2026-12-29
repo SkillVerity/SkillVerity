@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.job_sources import keep_collecting
-from app.routers import companies, evaluations, jobs, me
+from app.routers import applications, companies, evaluations, hiring, jobs, me
 
 
 @asynccontextmanager
@@ -22,6 +22,8 @@ app.include_router(me.router)
 app.include_router(companies.router)
 app.include_router(evaluations.router)
 app.include_router(jobs.router)
+app.include_router(hiring.router)
+app.include_router(applications.router)
 
 
 @app.get("/health", tags=["health"])

@@ -66,6 +66,11 @@ class Company(Base):
     city: Mapped[str]
     status: Mapped[str]
     review_note: Mapped[str | None]
+    about: Mapped[str] = mapped_column(server_default="")
+    # Fair hiring: what new jobs start with, and whether a refusal needs a reason.
+    hide_names: Mapped[bool] = mapped_column(server_default=text("false"))
+    ask_reason: Mapped[bool] = mapped_column(server_default=text("true"))
+    approved_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
@@ -157,11 +162,13 @@ class Job(Base):
     employment_type: Mapped[str | None]
     description: Mapped[str]
     source_url: Mapped[str | None]
-    apply_url: Mapped[str]
+    # Empty for jobs posted here: students apply inside SkillVerity.
+    apply_url: Mapped[str | None]
     required_skills: Mapped[list[str]]
     preferred_skills: Mapped[list[str]] = mapped_column(server_default=text("'{}'"))
     min_years: Mapped[int | None]
     needs_degree: Mapped[bool] = mapped_column(server_default=text("false"))
+    hide_names: Mapped[bool] = mapped_column(server_default=text("false"))
     posted_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime]
     closed_at: Mapped[datetime | None]
@@ -196,3 +203,86 @@ class SourceRun(Base):
     finished_at: Mapped[datetime | None]
     found: Mapped[int] = mapped_column(server_default=text("0"))
     problem: Mapped[str | None]
+
+
+class TeamMember(Base):
+    """Someone who decides together with the owner. No profile yet means not accepted."""
+
+    __tablename__ = "team_members"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Company.id, ondelete="CASCADE"))
+    email: Mapped[str]
+    profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(Profile.id, ondelete="CASCADE"), unique=True
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Application(Base):
+    __tablename__ = "applications"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Job.id, ondelete="CASCADE"))
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Profile.id, ondelete="CASCADE"))
+    number: Mapped[int]
+    stage: Mapped[str] = mapped_column(server_default="new")
+    applied_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Decision(Base):
+    """The record of who decided what. The database refuses to change a saved decision."""
+
+    __tablename__ = "decisions"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Company.id, ondelete="CASCADE"))
+    job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(Job.id, ondelete="SET NULL"))
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(Application.id, ondelete="SET NULL")
+    )
+    job_title: Mapped[str]
+    decision: Mapped[str]
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(Profile.id, ondelete="SET NULL")
+    )
+    decided_by_name: Mapped[str]
+    names_hidden: Mapped[bool]
+    reason: Mapped[str] = mapped_column(server_default="")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Interview(Base):
+    __tablename__ = "interviews"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Company.id, ondelete="CASCADE"))
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Application.id, ondelete="CASCADE")
+    )
+    starts_at: Mapped[datetime]
+    place: Mapped[str]
+    details: Mapped[str] = mapped_column(server_default="")
+    status: Mapped[str] = mapped_column(server_default="waiting")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class JobInvite(Base):
+    """A company asked a student who can be found to look at a job."""
+
+    __tablename__ = "job_invites"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Job.id, ondelete="CASCADE"), primary_key=True
+    )
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Profile.id, ondelete="CASCADE"), primary_key=True
+    )
+    dismissed: Mapped[bool] = mapped_column(server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
