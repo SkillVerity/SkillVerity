@@ -51,3 +51,57 @@ test("a student can learn any skill we know, and remove the roadmap again", asyn
   await page.getByRole("button", { name: "Remove this roadmap" }).click();
   await expect(page.getByRole("heading", { name: "No roadmap yet" })).toBeVisible();
 });
+
+test("a student sees which technologies are growing", async ({ browser }) => {
+  const page = await studentWith(browser, "Hira Shah", { Python: 78 });
+  await page.request.post("http://127.0.0.1:54329/test/trends");
+  await page.goto("/trends");
+  await expect(page.getByText("Rising fastest")).toBeVisible();
+  await expect(page.getByText("21,162 developers in Pakistan pushed Docker code from April to June 2026.")).toBeVisible();
+  await page.getByRole("button", { name: "4.3× Python" }).click();
+  await expect(page.getByText("You are following")).toBeVisible();
+  await expect(page.getByRole("link", { name: "See your jobs" })).toBeVisible();
+  await page.getByRole("button", { name: "4.4× Docker" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("link", { name: "Open Docker roadmap" }).click();
+  await expect(page.getByRole("button", { name: "Open roadmap" })).toBeVisible();
+});
+
+test("a student practises, and answers the follow-up question", async ({ browser }) => {
+  const page = await studentWith(browser, "Omar Farooq", { Docker: 12, Python: 78 });
+  await page.goto("/interviews?skill=Docker");
+  await expect(page.getByText("Question 1 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  await expect(page.getByText("Write a sentence or two first.")).toBeVisible();
+  await page.getByLabel("Your answer").fill("I would read the container logs first, then compare the settings.");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  await expect(page.getByText("of 3 points covered")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add next time" })).toBeVisible();
+  await expect(page.getByText("1 of 3 points")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  await page.getByRole("button", { name: "Answer the follow-up" }).click();
+  await expect(page.getByRole("heading", { name: "How would you check the port mapping?" })).toBeVisible();
+  await expect(page.getByLabel("Your answer")).toHaveValue("");
+  await page.getByLabel("Your answer").fill("I would run docker ps and look at the ports.");
+  await page.getByRole("button", { name: "Get feedback" }).click();
+  await expect(page.getByText("of 2 points covered")).toBeVisible();
+});
+
+test("without an AI service a student compares the answer", async ({ browser }) => {
+  const page = await studentWith(browser, "Sara Iqbal", { Docker: 12 });
+  await page.request.post("http://127.0.0.1:54329/test/ai?on=false");
+  try {
+    await page.goto("/interviews");
+    await page.getByLabel("Your answer").fill("I would read the container logs first.");
+    await page.getByRole("button", { name: "Compare my answer" }).click();
+    await page.getByLabel("Read the container logs").check();
+    await expect(page.getByText("1 of 3 points", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Answer this question" }).click();
+    await expect(page.getByText("Question 2 of 3")).toBeVisible();
+  } finally {
+    await page.request.post("http://127.0.0.1:54329/test/ai?on=true");
+  }
+});

@@ -604,3 +604,63 @@ class RoadmapsOut(BaseModel):
     others: list[str]
     roadmaps: list[RoadmapOut]
     links_checked_at: datetime | None
+
+
+class Quarter(BaseModel):
+    year: int
+    quarter: int
+
+
+class TrendOut(BaseModel):
+    skill: str
+    # One number for every quarter of the page.
+    developers: list[int]
+    score: int
+    # How many of the student's matched jobs name it.
+    jobs: int
+
+
+class TrendsOut(BaseModel):
+    quarters: list[Quarter]
+    trends: list[TrendOut]
+    matched_jobs: int
+    checked_at: datetime | None
+
+
+class PracticeIn(BaseModel):
+    skill: str = Field(default="", max_length=40)
+    question: int = Field(default=0, ge=0)
+    # Answer the follow-up question of an earlier answer instead.
+    follow_up_of: uuid.UUID | None = None
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=4000)]
+    by_voice: bool = False
+
+
+class CoveredIn(BaseModel):
+    covered: list[str]
+
+
+class PracticeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    skill: str
+    question: str
+    by_voice: bool
+    by_ai: bool
+    covered: list[str]
+    missed: list[str]
+    follow_up: str
+    created_at: datetime
+
+
+class PracticeSkill(BaseModel):
+    skill: str
+    questions: list[str]
+
+
+class PracticePage(BaseModel):
+    skills: list[PracticeSkill]
+    past: list[PracticeOut]
+    ai: bool
+    ai_service: str

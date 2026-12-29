@@ -247,6 +247,11 @@ function Step({ step, place, of, skill, checked, onDone }: StepProps) {
           ))}
         </ul>
       )}
+      {step.id.endsWith("/practice") && (
+        <Link href={`/interviews?skill=${encodeURIComponent(skill)}`} className={`${secondaryButton} mt-5`}>
+          Practise {skill} questions
+        </Link>
+      )}
       <form action={action} className="mt-5 flex flex-wrap items-center gap-3">
         <input type="hidden" name="step" value={step.id} />
         <input type="hidden" name="done" value={step.done ? "no" : "yes"} />

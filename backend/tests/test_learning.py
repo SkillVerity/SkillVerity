@@ -1,7 +1,11 @@
+from datetime import UTC, datetime, timedelta
+
 import httpx
 import pytest
+from sqlalchemy.orm import Session
 
 from app import job_sources
+from app.models import SourceRun
 from app.roadmaps import ROADS, TOPICS, all_links
 from app.skills import NAMES
 from tests.conftest import give_scores
@@ -112,7 +116,7 @@ def test_the_weekly_check_reports_pages_that_are_gone(client, person, monkeypatc
         return httpx.Response(404 if gone else 403 if "mozilla" in request.url.host else 200)
 
     transport = httpx.MockTransport(handle)
-    monkeypatch.setattr(job_sources, "_client", lambda: httpx.Client(transport=transport))
+    monkeypatch.setattr(job_sources, "open_client", lambda: httpx.Client(transport=transport))
     monkeypatch.setattr(job_sources.time, "sleep", lambda _: None)
     job_sources.check_links()
     job_sources.check_links()
@@ -121,3 +125,18 @@ def test_the_weekly_check_reports_pages_that_are_gone(client, person, monkeypatc
     links = next(row for row in rows if row["source"] == "links")
     assert "docs.docker.com" in links["problem"]
     assert "mozilla" not in links["problem"]
+
+
+def test_a_check_that_was_cut_off_starts_again_after_an_hour(engine):
+    now = datetime.now(UTC)
+    with Session(engine) as db:
+        db.add(SourceRun(source="cut-off", started_at=now - timedelta(minutes=50), found=0))
+        db.commit()
+        assert not job_sources.claim(db, "cut-off", timedelta(days=7))
+        db.get(SourceRun, "cut-off").started_at = now - timedelta(minutes=70)
+        db.commit()
+        assert job_sources.claim(db, "cut-off", timedelta(days=7))
+        job_sources.finish("cut-off", 1, None)
+        db.get(SourceRun, "cut-off").started_at = now - timedelta(minutes=70)
+        db.commit()
+        assert not job_sources.claim(db, "cut-off", timedelta(days=7))

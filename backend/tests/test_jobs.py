@@ -223,7 +223,7 @@ def sites(monkeypatch, **answers):
         return httpx.Response(200, json=answer)
 
     monkeypatch.setattr(
-        job_sources, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handle))
+        job_sources, "open_client", lambda: httpx.Client(transport=httpx.MockTransport(handle))
     )
     monkeypatch.setattr(job_sources.time, "sleep", lambda _: None)
     return asked

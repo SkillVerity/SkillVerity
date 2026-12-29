@@ -286,9 +286,46 @@ async def fake_ai(request: Request):
                 {"title": "Chief", "company": "Invented Ltd", "period": "", "summary": ""},
             ],
         },
+        "AiFeedback": {"covered": [1], "follow_up": "How would you check the port mapping?"},
     }
     name = body["response_format"]["json_schema"]["name"]
     return {"choices": [{"message": {"content": json.dumps(answers[name])}}]}
+
+
+@fake.post("/test/ai")
+def switch_ai(on: bool):
+    from app.config import get_settings
+
+    get_settings().ai_api_key = "test" if on else ""
+
+
+@fake.post("/test/trends")
+def add_trends():
+    """Two years of figures, close to the real ones."""
+    from sqlalchemy.orm import Session
+
+    from app.models import Trend
+
+    ends = {
+        "JavaScript": (45_804, 109_199),
+        "Python": (14_876, 64_292),
+        "TypeScript": (14_302, 52_227),
+        "Docker": (4_825, 21_162),
+        "C++": (7_346, 18_153),
+        "Kotlin": (5_187, 11_161),
+        "PHP": (5_674, 10_167),
+        "Java": (4_995, 9_472),
+        "Dart": (3_843, 8_122),
+        "C#": (2_994, 5_686),
+        "Go": (571, 1_657),
+    }
+    quarters = [(2024 + (1 + n) // 4, (1 + n) % 4 + 1) for n in range(9)]
+    with Session(database) as db:
+        for skill, (start, end) in ends.items():
+            for n, (year, quarter) in enumerate(quarters):
+                people = start + (end - start) * n // 8
+                db.merge(Trend(skill=skill, year=year, quarter=quarter, developers=people))
+        db.commit()
 
 
 @fake.post("/test/student")

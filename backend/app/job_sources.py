@@ -60,7 +60,7 @@ class SourceProblem(Exception):
     """A site could not be read. The message is shown to admins."""
 
 
-def _client() -> httpx.Client:
+def open_client() -> httpx.Client:
     return httpx.Client(headers={"User-Agent": "SkillVerity"}, timeout=30, follow_redirects=True)
 
 
@@ -324,7 +324,7 @@ def _close_ended_jobicy_jobs(client: httpx.Client, db: Session) -> None:
         )
 
 
-def _claim(db: Session, name: str, every: timedelta) -> bool:
+def claim(db: Session, name: str, every: timedelta) -> bool:
     """Only one server may collect from a site, and only when it is time again."""
     now = datetime.now(UTC)
     db.execute(insert(SourceRun).values(source=name).on_conflict_do_nothing())
@@ -332,7 +332,15 @@ def _claim(db: Session, name: str, every: timedelta) -> bool:
         update(SourceRun)
         .where(
             SourceRun.source == name,
-            or_(SourceRun.started_at.is_(None), SourceRun.started_at < now - every),
+            or_(
+                SourceRun.started_at.is_(None),
+                SourceRun.started_at < now - every,
+                # The server stopped in the middle, so nobody is working on it any more.
+                (SourceRun.started_at < now - timedelta(hours=1))
+                & (
+                    SourceRun.finished_at.is_(None) | (SourceRun.finished_at < SourceRun.started_at)
+                ),
+            ),
         )
         .values(started_at=now)
         .returning(SourceRun.source)
@@ -345,10 +353,10 @@ def collect(name: str) -> None:
     site = SITES[name]
     problem, rows = None, []
     with Session(get_engine()) as db:
-        if not site.is_ready() or not _claim(db, name, site.every):
+        if not site.is_ready() or not claim(db, name, site.every):
             return
     try:
-        with _client() as client:
+        with open_client() as client:
             rows = list(site.read(client))
             with Session(get_engine()) as db:
                 if site.table is Job:
@@ -362,10 +370,10 @@ def collect(name: str) -> None:
     except Exception:
         log.exception("Collecting from %s failed", name)
         problem = "The site sent something we could not read."
-    _finish(name, len(rows), problem)
+    finish(name, len(rows), problem)
 
 
-def _finish(name: str, found: int, problem: str | None, keep_found: bool = False) -> None:
+def finish(name: str, found: int, problem: str | None, keep_found: bool = False) -> None:
     with Session(get_engine()) as db:
         changes = {"finished_at": datetime.now(UTC), "problem": problem}
         if not problem or keep_found:
@@ -377,10 +385,10 @@ def _finish(name: str, found: int, problem: str | None, keep_found: bool = False
 def check_links() -> None:
     """Once a week, see if every page our roadmaps link to is still there."""
     with Session(get_engine()) as db:
-        if not _claim(db, LINKS, timedelta(days=7)):
+        if not claim(db, LINKS, timedelta(days=7)):
             return
     links, gone = all_links(), []
-    with _client() as client:
+    with open_client() as client:
         for number, link in enumerate(links):
             if number:
                 time.sleep(1)
@@ -389,7 +397,7 @@ def check_links() -> None:
                     gone.append(link)
             except httpx.HTTPError:
                 log.info("A learning page did not answer: %s", link)
-    _finish(
+    finish(
         LINKS,
         len(links) - len(gone),
         f"These pages are gone: {', '.join(gone)}." if gone else None,
@@ -420,7 +428,7 @@ def tidy_up() -> None:
         db.commit()
 
 
-def keep_collecting(stop: threading.Event) -> None:
+def keep_collecting(stop: threading.Event, more: list[Callable[[], None]]) -> None:
     """Runs beside the API. Each site is only asked when its own time has come."""
     stop.wait(5)
     while not stop.is_set():
@@ -431,7 +439,7 @@ def keep_collecting(stop: threading.Event) -> None:
                 collect(name)
             except Exception:
                 log.exception("Collecting could not start for %s", name)
-        for task in (tidy_up, check_links):
+        for task in (tidy_up, *more, check_links):
             try:
                 task()
             except Exception:

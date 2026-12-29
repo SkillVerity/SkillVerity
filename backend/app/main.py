@@ -5,14 +5,15 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.job_sources import keep_collecting
-from app.routers import applications, companies, evaluations, hiring, jobs, learning, me
+from app.routers import applications, companies, evaluations, hiring, jobs, learning, me, practice
+from app.trends import collect_trends
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     stop = threading.Event()
     if get_settings().collect_jobs:
-        threading.Thread(target=keep_collecting, args=(stop,), daemon=True).start()
+        threading.Thread(target=keep_collecting, args=(stop, [collect_trends]), daemon=True).start()
     yield
     stop.set()
 
@@ -25,6 +26,8 @@ app.include_router(jobs.router)
 app.include_router(hiring.router)
 app.include_router(applications.router)
 app.include_router(learning.router)
+app.include_router(learning.trends_router)
+app.include_router(practice.router)
 
 
 @app.get("/health", tags=["health"])

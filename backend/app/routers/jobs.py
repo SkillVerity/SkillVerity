@@ -36,6 +36,7 @@ from app.schemas import (
     OpportunityOut,
     SourceOut,
 )
+from app.trends import SOURCE as TRENDS
 
 router = APIRouter(tags=["jobs"])
 
@@ -246,7 +247,7 @@ def close_job(job_id: uuid.UUID, employer: Employer, db: DbSession) -> CompanyJo
 @router.get("/admin/sources")
 def read_sources(_: Admin, db: DbSession) -> list[SourceOut]:
     runs = {run.source: run for run in db.scalars(select(SourceRun))}
-    ready = {name: site.is_ready() for name, site in SITES.items()} | {LINKS: True}
+    ready = {name: site.is_ready() for name, site in SITES.items()} | {TRENDS: True, LINKS: True}
     return [
         SourceOut(
             source=name,

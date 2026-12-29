@@ -250,6 +250,42 @@ export type Roadmaps = {
   links_checked_at: string | null;
 };
 
+export type Trend = {
+  skill: string;
+  /** People in Pakistan who pushed code in it, for every quarter of the page. */
+  developers: number[];
+  score: number;
+  /** How many of the student's matched jobs name it. */
+  jobs: number;
+};
+
+export type Trends = {
+  quarters: { year: number; quarter: number }[];
+  trends: Trend[];
+  matched_jobs: number;
+  checked_at: string | null;
+};
+
+export type PracticeAnswer = {
+  id: string;
+  skill: string;
+  question: string;
+  by_voice: boolean;
+  /** False when the student compared the answer with the points. */
+  by_ai: boolean;
+  covered: string[];
+  missed: string[];
+  follow_up: string;
+  created_at: string;
+};
+
+export type Practice = {
+  skills: { skill: string; questions: string[] }[];
+  past: PracticeAnswer[];
+  ai: boolean;
+  ai_service: string;
+};
+
 export type Opportunity = {
   id: string;
   source: string;

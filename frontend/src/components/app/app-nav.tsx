@@ -10,7 +10,9 @@ const PAGES = {
     { label: "Profile", href: "/profile" },
     { label: "Jobs", href: "/jobs" },
     { label: "Opportunities", href: "/opportunities" },
+    { label: "Trends", href: "/trends" },
     { label: "Roadmaps", href: "/roadmaps" },
+    { label: "Interviews", href: "/interviews" },
     { label: "Settings", href: "/settings" },
   ],
   employer: [

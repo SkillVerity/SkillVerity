@@ -11,23 +11,30 @@ from sqlalchemy.orm import Session
 from app.auth import Student
 from app.db import DbSession
 from app.job_sources import LINKS
-from app.models import FinishedStep, Profile, Roadmap, SourceRun
+from app.models import FinishedStep, Profile, Roadmap, SourceRun, Trend
 from app.roadmaps import README_GUIDE, ROADS, TOPICS, Topic
 from app.routers.jobs import latest_scores, matched_jobs
 from app.schemas import (
     LinkOut,
+    Quarter,
     RoadmapIn,
     RoadmapOut,
     RoadmapsOut,
     StepIn,
     StepOut,
+    TrendOut,
+    TrendsOut,
     WantedSkill,
 )
 from app.scoring import PROVEN_FROM, RULES
+from app.trends import SOURCE
 
 router = APIRouter(prefix="/me/roadmaps", tags=["learning"])
+trends_router = APIRouter(tags=["learning"])
 
 WANTED = 6
+# Two years and the quarter they start from.
+QUARTERS = 9
 
 
 def _topic_step(topic: Topic, stage: str, done: set[str], has: int = 0, skill: str = "") -> StepOut:
@@ -177,3 +184,30 @@ def mark_step(body: StepIn, student: Student, db: DbSession) -> None:
             )
         )
     db.commit()
+
+
+@trends_router.get("/me/trends")
+def read_trends(student: Student, db: DbSession) -> TrendsOut:
+    found: dict[str, dict[tuple[int, int], int]] = {}
+    for row in db.scalars(select(Trend)):
+        found.setdefault(row.skill, {})[row.year, row.quarter] = row.developers
+    quarters = sorted({key for figures in found.values() for key in figures})[-QUARTERS:]
+    scores = latest_scores(db, student)
+    jobs = matched_jobs(db, student, scores) if scores else []
+    named = Counter(skill.skill for _, fit in jobs for skill in fit.skills)
+    return TrendsOut(
+        quarters=[Quarter(year=year, quarter=quarter) for year, quarter in quarters],
+        trends=[
+            TrendOut(
+                skill=skill,
+                developers=[figures[key] for key in quarters],
+                score=scores.get(skill, 0),
+                jobs=named[skill],
+            )
+            for skill, figures in sorted(found.items())
+            # A line with a gap could not be compared.
+            if all(key in figures for key in quarters)
+        ],
+        matched_jobs=len(jobs),
+        checked_at=db.scalar(select(SourceRun.finished_at).where(SourceRun.source == SOURCE)),
+    )

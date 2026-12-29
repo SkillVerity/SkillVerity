@@ -318,3 +318,33 @@ class FinishedStep(Base):
     # A topic, or "Docker/project" for a step that belongs to one roadmap.
     step: Mapped[str] = mapped_column(primary_key=True)
     finished_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Trend(Base):
+    """How many developers in Pakistan pushed code in a technology in one quarter."""
+
+    __tablename__ = "trends"
+
+    skill: Mapped[str] = mapped_column(primary_key=True)
+    year: Mapped[int] = mapped_column(primary_key=True)
+    quarter: Mapped[int] = mapped_column(primary_key=True)
+    developers: Mapped[int]
+
+
+class PracticeAnswer(Base):
+    __tablename__ = "practice_answers"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Profile.id, ondelete="CASCADE"))
+    skill: Mapped[str]
+    question: Mapped[str]
+    answer: Mapped[str]
+    by_voice: Mapped[bool] = mapped_column(server_default=text("false"))
+    # False when the student compared the answer with the points.
+    by_ai: Mapped[bool]
+    covered: Mapped[list[str]]
+    missed: Mapped[list[str]]
+    follow_up: Mapped[str] = mapped_column(server_default="")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
