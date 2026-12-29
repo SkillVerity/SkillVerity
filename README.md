@@ -10,9 +10,10 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Accounts:** sign-up, sign-in, email confirmation, password reset, GitHub and Google sign-in
 - **Roles:** student, employer and admin, each with their own pages
 - **Student profile:** connect GitHub, upload a private CV, add a LeetCode username, choose a goal and who can see the scores
+- **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
 - **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction
 
-Scoring, job matching, roadmaps, interviews and the hiring portal are not built yet.
+LeetCode points, job matching, roadmaps, interviews and the hiring portal are not built yet.
 
 ## How it is built
 
@@ -22,6 +23,16 @@ Scoring, job matching, roadmaps, interviews and the hiring portal are not built 
 | `backend` | API: Python, FastAPI, SQLAlchemy, Alembic |
 
 Supabase provides sign-in, the PostgreSQL database and private CV storage. The browser only talks to the website. The website calls the API, and the API checks the person and their role on every request.
+
+## How a skill is scored
+
+`points = points the source can give x depth of the work x how recent it is`
+
+- GitHub gives up to 50 points, LeetCode 30 and the CV 20. A skill is proven from 50.
+- Work from the last 30 days keeps all of its points. Older work keeps 90%, 75% or 50%.
+- Only the student's own public repositories count, the 10 newest. Forks, library folders and repeated files earn nothing. Work added in only a few commits earns less.
+- The code is read in memory. It is never run or stored.
+- Text in a CV is only searched for skill names, so it cannot change a rule.
 
 ## Set up
 
@@ -73,4 +84,5 @@ npm run test:e2e
 
 - Order of the student profile steps: `frontend/src/lib/profile-steps.ts`
 - When a profile is complete: `backend/app/students.py`
-- Points for each source and the proven mark: `frontend/src/lib/scoring.ts`
+- Every score rule (points for each source, proven mark, older work, depth of work, skills for each goal): `backend/app/scoring_rules.json`. Copy the file to `frontend/src/lib/scoring-rules.json` after a change. A test fails if the two differ.
+- Skills we know and how they are recognised: `backend/app/skills.py`
