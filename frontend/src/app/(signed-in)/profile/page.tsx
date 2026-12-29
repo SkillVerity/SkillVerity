@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CvForm, LeetCodeForm } from "@/components/app/profile-forms";
-import { AppPage, choiceClass, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
+import { AboutForm, CvForm, LeetCodeForm } from "@/components/app/profile-forms";
+import { AppPage, choiceClass, Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
 import { AlertIcon, GitHubIcon, TickIcon } from "@/components/icons";
 import { requireMe, type Student } from "@/lib/api";
 import { connectGitHub, saveGoal, saveVisibility } from "@/lib/profile-actions";
@@ -27,10 +27,13 @@ function StepBody({ id, student }: { id: StepId; student: Student }) {
   switch (id) {
     case "github":
       return student.github_username ? (
-        <p>
-          Connected as <b className="font-semibold">{student.github_username}</b>
-          <span className="block text-base text-mute">We read public work only.</span>
-        </p>
+        <form action={connectGitHub} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <p>
+            Connected as <b className="font-semibold">{student.github_username}</b>
+            <span className="block text-base text-mute">We read public work only.</span>
+          </p>
+          <button className={smallButton}>Use a different GitHub account</button>
+        </form>
       ) : (
         <form action={connectGitHub} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <p>Sign in to GitHub to show the work is yours.</p>
@@ -79,7 +82,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
           Open my scores
         </Link>
       )}
-      {notice && !student.github_username && (
+      {notice && (
         <p role="alert" className="mb-6 rounded-2xl bg-peach px-6 py-4">
           {notice}
         </p>
@@ -122,6 +125,12 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
             ) : (
               <p className="mt-3 text-base text-mute">Choose one to see the skills it needs. You can change it later.</p>
             )}
+          </Panel>
+
+          <Panel className="px-5 py-6 sm:px-8">
+            <PanelTitle>For job matching</PanelTitle>
+            <p className="mt-1 mb-4 text-base text-mute">Jobs compare these with what they ask for.</p>
+            <AboutForm city={student.city} hasDegree={student.has_degree} years={student.years_experience} />
           </Panel>
 
           <Panel className="px-5 py-6 sm:px-8">

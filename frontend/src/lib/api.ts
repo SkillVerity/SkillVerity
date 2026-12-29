@@ -24,6 +24,9 @@ export type Student = {
   leetcode_username: string | null;
   cv: { filename: string; size_bytes: number; uploaded_at: string } | null;
   visible_to_companies: boolean;
+  city: string | null;
+  has_degree: boolean | null;
+  years_experience: number | null;
   profile_complete: boolean;
   ready_for_evaluation: boolean;
 };
@@ -49,6 +52,59 @@ export type Evaluations = {
   } | null;
   /** The latest scores. They stay until newer ones are confirmed. */
   scored: { scored_at: string; overall: number | null; notes: string[]; skills: SkillScore[] } | null;
+};
+
+export type Match = {
+  percent: number;
+  skills: { skill: string; required: boolean; score: number; proven: boolean }[];
+  parts: { name: string; reason: string; points: number; max: number }[];
+};
+
+export type Job = {
+  id: string;
+  /** "skillverity", or the site the job came from. */
+  source: string;
+  title: string;
+  company_name: string;
+  place: string;
+  employment_type: string | null;
+  posted_at: string;
+  match: Match;
+};
+
+export type JobDetail = Job & { description: string; source_url: string | null; apply_url: string; closed: boolean };
+
+export type CompanyJob = {
+  id: string;
+  title: string;
+  place: string;
+  required_skills: string[];
+  preferred_skills: string[];
+  posted_at: string;
+  expires_at: string;
+  open: boolean;
+};
+
+export type Opportunity = {
+  id: string;
+  source: string;
+  kind: "hackathon" | "competition" | "workshop" | "scholarship" | "programme";
+  title: string;
+  organiser: string;
+  summary: string;
+  place: string;
+  url: string;
+  starts_at: string | null;
+  closes_at: string | null;
+};
+
+export type JobSource = {
+  source: string;
+  /** False while a site still needs its key. */
+  ready: boolean;
+  finished_at: string | null;
+  found: number;
+  problem: string | null;
 };
 
 export type Me = {
@@ -90,6 +146,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     cache: "no-store",
     signal: AbortSignal.timeout(40_000),
   });
+  if (response.status === 204) return undefined as T;
   if (response.ok) return response.json() as Promise<T>;
   const body: unknown = await response.json().catch(() => null);
   const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;

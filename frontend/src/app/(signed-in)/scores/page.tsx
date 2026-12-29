@@ -3,7 +3,9 @@ import Link from "next/link";
 import { ReviewForm, StartButton, WaitForResult } from "@/components/app/evaluation-forms";
 import { proofLine, SkillRow } from "@/components/app/skill-row";
 import { AppPage, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
-import { api, requireMe, type Evaluations } from "@/lib/api";
+import { AlertIcon } from "@/components/icons";
+import { api, requireMe, type Evaluations, type Student } from "@/lib/api";
+import { PROFILE_STEPS } from "@/lib/profile-steps";
 import { GOAL_SKILLS, PROVEN_FROM, SOURCE_POINTS } from "@/lib/scoring";
 
 export const metadata: Metadata = { title: "Your scores" };
@@ -15,7 +17,7 @@ function heading({ pending, scored }: Evaluations, ready: boolean) {
   if (pending?.status === "review") return { title: "Check the skills we found", intro: "Remove any skill you did not use yourself. We score the rest." };
   if (pending?.status === "collecting") return { title: "We are reading your work", intro: "This can take a few minutes. You can leave this page and come back." };
   if (scored) return { title: "Your scores", intro: `Scored on ${date.format(new Date(scored.scored_at))}. Open a skill to see where every point came from.` };
-  if (!ready) return { title: "Your scores", intro: "Finish your profile first, then we can evaluate your skills." };
+  if (!ready) return { title: "Your scores", intro: "A few things are missing before we can evaluate your skills." };
   return { title: "Your scores", intro: "We read your public GitHub projects and your CV, then show you what we found." };
 }
 
@@ -62,14 +64,34 @@ export default async function ScoresPage() {
           </Panel>
         )}
         {!student.ready_for_evaluation && !busy && !scored && (
-          <Link href="/profile" className={`${primaryButton} self-start`}>
-            Finish my profile
-          </Link>
+          <MissingSteps student={student} />
         )}
         {student.ready_for_evaluation && !pending && !scored && <StartButton>Evaluate my skills</StartButton>}
         {scored && !busy && <Scores scored={scored} goal={student.goal} canCheck={student.ready_for_evaluation && !pending} />}
       </div>
     </AppPage>
+  );
+}
+
+const STEP_NAMES = { github: "Connect GitHub", cv: "Upload your CV", leetcode: "Add your LeetCode username" };
+
+function MissingSteps({ student }: { student: Student }) {
+  const missing = PROFILE_STEPS.filter((step) => !step.isDone(student));
+  return (
+    <Panel className="flex max-w-3xl flex-col items-start gap-4 px-5 py-6 sm:px-8">
+      <PanelTitle>{missing.length === 1 ? "One step is left" : `${missing.length} steps are left`}</PanelTitle>
+      <ul className="w-full border-b border-line">
+        {missing.map(({ id }) => (
+          <li key={id} className="flex items-center gap-3 border-t border-line py-3 font-semibold">
+            <AlertIcon className="text-amber" />
+            {STEP_NAMES[id]}
+          </li>
+        ))}
+      </ul>
+      <Link href="/profile" className={primaryButton}>
+        {missing.length === 1 ? STEP_NAMES[missing[0]!.id] : "Finish my profile"}
+      </Link>
+    </Panel>
   );
 }
 

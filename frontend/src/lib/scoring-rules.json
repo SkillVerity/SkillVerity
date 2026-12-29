@@ -12,6 +12,15 @@
     "Data engineer": ["Python", "PostgreSQL"],
     "Full stack developer": ["REST APIs", "PostgreSQL", "JavaScript"]
   },
+  "match": {
+    "required": 55,
+    "preferred": 20,
+    "experience": 10,
+    "education": 10,
+    "location": 5,
+    "short_of_experience_share": 0.4,
+    "other_city_share": 0.4
+  },
   "github_depth": {
     "code_kb": [[1, 0.12], [5, 0.22], [20, 0.32], [60, 0.4]],
     "endpoints": [[1, 0.2], [5, 0.4], [10, 0.56]],

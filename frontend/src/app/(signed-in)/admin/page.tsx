@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
+import { OpportunityForm } from "@/components/app/admin-forms";
 import { DecisionForm } from "@/components/app/company-forms";
-import { AppPage, Panel, PanelTitle } from "@/components/app/ui";
-import { api, requireMe, type Company } from "@/lib/api";
+import { AppPage, Panel, PanelTitle, smallButton } from "@/components/app/ui";
+import { api, requireMe, type Company, type JobSource, type Opportunity } from "@/lib/api";
+import { removeOpportunity } from "@/lib/profile-actions";
+import { longDate, sourceName } from "@/lib/sources";
 
-export const metadata: Metadata = { title: "Check companies" };
+export const metadata: Metadata = { title: "Admin" };
 
 export default async function AdminPage() {
   const me = await requireMe("admin");
-  const companies = await api<Company[]>("/admin/companies?status=pending");
+  const [companies, sources, added] = await Promise.all([
+    api<Company[]>("/admin/companies?status=pending"),
+    api<JobSource[]>("/admin/sources"),
+    api<Opportunity[]>("/admin/opportunities"),
+  ]);
   const intro = companies.length
     ? `${companies.length} waiting, oldest first. Every decision is recorded.`
     : "No company is waiting right now.";
@@ -38,9 +45,53 @@ export default async function AdminPage() {
             </Panel>
           );
         })}
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Panel className="px-5 py-6 sm:px-8">
+            <PanelTitle>Add an opportunity</PanelTitle>
+            <p className="mt-1 mb-5 text-base text-mute">For hackathons and scholarships from sites that have no feed we may use.</p>
+            <OpportunityForm />
+            {added.length > 0 && (
+              <ul className="mt-6 border-b border-line">
+                {added.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-4 border-t border-line py-3">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="block font-semibold">{item.title}</span>
+                      {item.closes_at && (
+                        <span className="text-base text-mute">Closes {longDate.format(new Date(item.closes_at))}</span>
+                      )}
+                    </span>
+                    <form action={removeOpportunity}>
+                      <input type="hidden" name="opportunity_id" value={item.id} />
+                      <button className={smallButton} aria-label={`Remove ${item.title}`}>
+                        Remove
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel className="px-5 py-6 sm:px-8">
+            <PanelTitle>Where jobs come from</PanelTitle>
+            <ul className="mt-4 border-b border-line">
+              {sources.map((site) => (
+                <li key={site.source} className="border-t border-line py-3">
+                  <span className="font-semibold">{sourceName(site.source)}</span>
+                  <span className={`block text-base ${site.problem ? "text-red" : "text-mute"}`}>{sourceStatus(site)}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
       </div>
     </AppPage>
   );
+}
+
+function sourceStatus({ ready, finished_at, found, problem }: JobSource) {
+  if (!ready) return "Waiting for its key in the .env file";
+  if (!finished_at) return "Not checked yet";
+  return `${problem ?? `${found} found.`} Last checked ${longDate.format(new Date(finished_at))}`;
 }
 
 function Fact({ name, value }: { name: string; value: string }) {

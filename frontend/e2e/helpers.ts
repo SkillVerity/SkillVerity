@@ -52,3 +52,31 @@ export function cvFile(lines: string[]) {
   file += `xref\n0 6\n0000000000 65535 f \n${offsets.join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;
   return { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from(file) };
 }
+
+/** Connects GitHub, uploads a CV, picks a goal and adds LeetCode, starting from the profile page. */
+export async function completeProfile(page: Page, { leetcode = true } = {}) {
+  await page.getByRole("button", { name: "Connect GitHub" }).click();
+  await expect(page.getByText("Connected as ayesha-khan")).toBeVisible();
+  await page.getByLabel("Choose your CV").setInputFiles(
+    cvFile([
+      "Ayesha Khan, final year student of computer science in Lahore, Pakistan",
+      "Built a hostel booking system in Python for 240 residents",
+      "Built REST APIs for bookings and fines in the hostel project",
+      "Skills: Docker, PHP",
+    ]),
+  );
+  await expect(page.getByRole("heading", { name: "Your profile is complete" })).toBeVisible();
+  await page.getByRole("button", { name: "Backend developer" }).click();
+  await expect(page.getByRole("button", { name: "Backend developer" })).toHaveAttribute("aria-pressed", "true");
+  if (!leetcode) return;
+  await page.getByLabel("LeetCode username").fill("ayesha_k");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Open my scores" })).toBeVisible();
+}
+
+export async function getScores(page: Page) {
+  await page.goto("/scores");
+  await page.getByRole("button", { name: "Evaluate my skills" }).click();
+  await page.getByRole("button", { name: "Score my skills" }).click({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Skill scores" })).toBeVisible();
+}

@@ -14,22 +14,34 @@ export const choiceClass =
 
 const WRAP = "mx-auto w-full max-w-[1416px] px-5 sm:px-10";
 
-const STUDENT_PAGES = [
-  { label: "Profile", href: "/profile" },
-  { label: "Scores", href: "/scores" },
-];
+const PAGES = {
+  student: [
+    { label: "Profile", href: "/profile" },
+    { label: "Scores", href: "/scores" },
+    { label: "Jobs", href: "/jobs" },
+    { label: "Opportunities", href: "/opportunities" },
+  ],
+  employer: [
+    { label: "Company", href: "/company" },
+    { label: "Jobs", href: "/company/jobs" },
+  ],
+};
 
 type PageProps = {
   name: string;
   title: string;
   intro: string;
-  /** The page that is open, for students, who have more than one. */
-  current?: "/profile" | "/scores";
+  /** The page that is open. Leave it out for people who have only one page. */
+  current?: "/profile" | "/scores" | "/jobs" | "/opportunities" | "/company" | "/company/jobs";
+  /** Where the link above the title goes back to. */
+  back?: { label: string; href: string };
+  /** Shown beside the title. */
+  aside?: React.ReactNode;
   children: React.ReactNode;
 };
 
 /** The frame around every signed-in page. */
-export function AppPage({ name, title, intro, current, children }: PageProps) {
+export function AppPage({ name, title, intro, current, back, aside, children }: PageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-stone text-lg leading-normal text-ink">
       <header className="border-b border-line bg-white pb-8">
@@ -38,8 +50,8 @@ export function AppPage({ name, title, intro, current, children }: PageProps) {
             <Brand />
           </Link>
           {current && (
-            <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full">
-              {STUDENT_PAGES.map(({ label, href }) => (
+            <nav aria-label="Main" className="flex flex-wrap gap-1 max-md:order-last max-md:-mx-3 max-md:w-full">
+              {PAGES[current.startsWith("/company") ? "employer" : "student"].map(({ label, href }) => (
                 <Link
                   key={href}
                   href={href}
@@ -56,11 +68,20 @@ export function AppPage({ name, title, intro, current, children }: PageProps) {
             <button className={smallButton}>Sign out</button>
           </form>
         </div>
-        <div className={`${WRAP} pt-5`}>
-          <h1 className="text-[clamp(36px,3.6vw,52px)] leading-[1.1] font-semibold tracking-[-0.04em] text-balance [overflow-wrap:anywhere]">
-            {title}
-          </h1>
-          <p className="mt-2 text-pretty text-mute">{intro}</p>
+        <div className={`${WRAP} flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-5`}>
+          <div className="min-w-0 max-w-4xl">
+            {back && (
+              <Link href={back.href} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold hover:underline">
+                <span aria-hidden="true">←</span>
+                {back.label}
+              </Link>
+            )}
+            <h1 className="text-[clamp(36px,3.6vw,52px)] leading-[1.1] font-semibold tracking-[-0.04em] text-balance [overflow-wrap:anywhere]">
+              {title}
+            </h1>
+            <p className="mt-2 text-pretty text-mute">{intro}</p>
+          </div>
+          {aside}
         </div>
       </header>
       <main className={`${WRAP} flex-1 py-6 pb-14`}>{children}</main>

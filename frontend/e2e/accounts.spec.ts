@@ -10,6 +10,8 @@ test("a student signs up and completes the profile", async ({ page }) => {
 
   await page.getByRole("button", { name: "Connect GitHub" }).click();
   await expect(page.getByText("Connected as ayesha-khan")).toBeVisible();
+  await page.getByRole("button", { name: "Use a different GitHub account" }).click();
+  await expect(page.getByText("Connected as ayesha-second")).toBeVisible();
 
   await page.getByLabel("Choose your CV").setInputFiles({ ...PDF, buffer: Buffer.from("not a pdf") });
   await expect(page.getByText("Choose a PDF or Word (.docx) file.")).toBeVisible();
@@ -18,10 +20,10 @@ test("a student signs up and completes the profile", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Your profile is complete" })).toBeVisible();
 
   await page.getByLabel("LeetCode username").fill("https://leetcode.com/ayesha");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Enter only your username, not a link.")).toBeVisible();
   await page.getByLabel("LeetCode username").fill("ayesha_k");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Ayesha, your profile is ready" })).toBeVisible();
 
   await page.getByRole("button", { name: "Data engineer" }).click();

@@ -14,7 +14,7 @@ function heading(company: Company | null) {
     case "pending":
       return { title: `We are checking ${company!.name}`, intro: "A person makes the final check. The result will show on this page." };
     case "approved":
-      return { title: `${company!.name} is verified`, intro: "Posting jobs and seeing candidates opens soon." };
+      return { title: `${company!.name} is verified`, intro: "You can post jobs now. Seeing candidates opens soon." };
     case "rejected":
       return { title: `We could not verify ${company!.name}`, intro: "This company cannot post jobs or see students." };
   }
@@ -27,7 +27,7 @@ export default async function CompanyPage() {
   const canEdit = !company || company.status === "needs_correction";
 
   return (
-    <AppPage name={me.full_name} title={title} intro={intro}>
+    <AppPage name={me.full_name} title={title} intro={intro} current={company?.status === "approved" ? "/company" : undefined}>
       <div className="flex max-w-3xl flex-col gap-6">
         {company?.review_note && (
           <p className="rounded-2xl bg-peach px-5 py-4 [overflow-wrap:anywhere] sm:px-8">{company.review_note}</p>
