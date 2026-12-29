@@ -10,6 +10,7 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Accounts:** sign-up, sign-in, email confirmation, password reset, GitHub and Google sign-in
 - **Roles:** student, employer and admin, each with their own pages
 - **Student area:** Home, Profile with scores and GitHub activity, Settings. Students connect GitHub, upload a private CV, add a LeetCode username, choose a goal and who can see their scores, and can delete their account
+- **CV autofill:** reads an uploaded CV with fixed rules and fills in the details form. If the student agrees, an AI service fills in the rest. Nothing is saved until the student has checked it
 - **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
 - **Jobs:** companies we have checked post jobs, and more come from Himalayas and Jobicy. Each job shows how well the student fits and why. Students can also check any job ad they paste
 - **Opportunities:** scholarships from the Erasmus Mundus catalogue, contests from CLIST once its key is set, and events an admin adds
@@ -36,6 +37,10 @@ Supabase provides sign-in, the PostgreSQL database and private CV storage. The b
 - Only the student's own public repositories count, the 10 newest. Forks, library folders and repeated files earn nothing. Work added in only a few commits earns less.
 - The code is read in memory. It is never run or stored.
 - Text in a CV is only searched for skill names, so it cannot change a rule.
+
+## Where AI is used
+
+Only in `backend/app/ai.py`, which works with any service that offers the "chat completions" format (`AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY` in `.env`). AI suggests text that a person checks. It never sets a score, a match or a decision. Without a key, everything else still works.
 
 ## Where jobs come from
 

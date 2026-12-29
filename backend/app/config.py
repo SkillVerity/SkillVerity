@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     database_url: str = Field(min_length=1)
     # Optional. Without it GitHub allows 60 questions an hour for everyone together.
     github_token: str = ""
+    # Optional. Without a key, everything that needs AI falls back to fixed rules.
+    ai_base_url: str = "https://api.groq.com/openai/v1"
+    ai_model: str = "openai/gpt-oss-120b"
+    ai_api_key: str = ""
     # Optional. Contests are only collected when both are filled in.
     clist_username: str = ""
     clist_api_key: str = ""

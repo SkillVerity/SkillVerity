@@ -97,6 +97,8 @@ export async function completeProfile(page: Page, { leetcode = true } = {}) {
       "Skills: Docker, PHP",
     ]),
   );
+  await expect(page.getByRole("heading", { name: "Check your details" })).toBeVisible();
+  await page.goto("/home");
   await expect(page.getByRole("heading", { name: "Your profile is complete" })).toBeVisible();
   await page.getByRole("button", { name: "Backend developer" }).click();
   await expect(page.getByRole("button", { name: "Backend developer" })).toHaveAttribute("aria-pressed", "true");

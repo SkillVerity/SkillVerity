@@ -32,7 +32,12 @@ export default async function ProfilePage() {
             {pending.status === "review" ? "Check what we found" : "See progress"}
           </Link>
         ) : (
-          scored && student.ready_for_evaluation && <StartButton quiet>Check my work again</StartButton>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/profile/details" className={smallButton}>
+              Your details
+            </Link>
+            {scored && student.ready_for_evaluation && <StartButton quiet>Check my work again</StartButton>}
+          </div>
         )
       }
     >

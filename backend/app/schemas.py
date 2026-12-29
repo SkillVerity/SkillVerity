@@ -49,6 +49,40 @@ class NameUpdate(BaseModel):
     full_name: Annotated[str, _text(120)]
 
 
+class WorkEntry(BaseModel):
+    title: Annotated[str, _text(120)]
+    company: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    period: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class CvDraft(BaseModel):
+    """What we read from a CV. The student checks it before anything is saved."""
+
+    full_name: str
+    contact_email: str
+    phone: str
+    city: str
+    goal: str | None
+    has_degree: bool | None
+    education: str
+    years_experience: int | None
+    about: str
+    experience: list[WorkEntry]
+    skills: list[str]
+    by_ai: bool
+
+
+class CvRead(BaseModel):
+    use_ai: bool = False
+
+
+class AiOut(BaseModel):
+    ready: bool
+    # Who receives the text.
+    service: str
+
+
 class StudentUpdate(BaseModel):
     """Only the fields that are sent are changed."""
 
@@ -61,6 +95,22 @@ class StudentUpdate(BaseModel):
     city: Annotated[str, _text(80)] | None = None
     has_degree: bool | None = None
     years_experience: Annotated[int, Field(ge=0, le=50)] | None = None
+    contact_email: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
+            ),
+        ]
+        | None
+    ) = None
+    phone: (
+        Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[\d\s()-]{7,25}$")]
+        | None
+    ) = None
+    about: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
+    education: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    experience: Annotated[list[WorkEntry], Field(max_length=8)] = []
 
 
 class CompanyDetails(BaseModel):
@@ -110,6 +160,11 @@ class StudentOut(BaseModel):
     city: str | None
     has_degree: bool | None
     years_experience: int | None
+    contact_email: str | None
+    phone: str | None
+    about: str
+    education: str
+    experience: list[WorkEntry]
     profile_complete: bool
     ready_for_evaluation: bool
 
@@ -395,6 +450,12 @@ class QuestionOut(BaseModel):
 
 
 class CandidateDetail(CandidateOut):
+    # Left out while names are hidden, because these can give the person away.
+    about: str
+    education: str
+    work: list[WorkEntry]
+    # Only after the company has invited the person.
+    contact: list[str]
     proof: list[SkillOut]
     history: list[HistoryOut]
     interview: InterviewOut | None

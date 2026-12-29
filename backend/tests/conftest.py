@@ -22,6 +22,7 @@ URL = "https://project.supabase.test"
 # Set before the app is imported, so a test can never reach the real project.
 os.environ.update(
     COLLECT_JOBS="false",
+    AI_API_KEY="",
     SUPABASE_URL=URL,
     SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
     DATABASE_URL="postgresql://unset",

@@ -14,7 +14,8 @@ export function ApplyForm({ jobId, company }: { jobId: string; company: string }
       </button>
       <ErrorText>{state.error}</ErrorText>
       <p className="text-base text-mute">
-        {company} will see your name, city, study, scores and the proof behind them. They cannot open your CV file.
+        {company} will see your details, scores and the proof behind them. It sees your email and phone only after inviting you, and it cannot open your CV
+        file.
       </p>
     </form>
   );

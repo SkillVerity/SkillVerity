@@ -7,11 +7,21 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
-from app import cv_files
+from app import ai, cv_details, cv_files
 from app.auth import Account, CurrentAccount, CurrentProfile, Student
+from app.cv_evidence import UnreadableCv, read_text
 from app.db import DbSession
 from app.models import AuditLog, Company, Cv, Profile, TeamMember
-from app.schemas import CompanyOut, MeOut, NameUpdate, ProfileCreate, StudentUpdate
+from app.schemas import (
+    AiOut,
+    CompanyOut,
+    CvDraft,
+    CvRead,
+    MeOut,
+    NameUpdate,
+    ProfileCreate,
+    StudentUpdate,
+)
 from app.students import GITHUB_USERNAME, student_details
 
 log = logging.getLogger(__name__)
@@ -164,6 +174,40 @@ def upload_cv(
     if old_path and not cv_files.delete(account, old_path):
         log.warning("An old CV file could not be removed from storage: %s", old_path)
     return describe(db, account)
+
+
+@router.get("/ai")
+def read_ai(_: Student) -> AiOut:
+    return AiOut(ready=ai.is_ready(), service=ai.service_name())
+
+
+@router.post("/cv/read")
+def read_cv(body: CvRead, profile: Student, account: CurrentAccount, db: DbSession) -> CvDraft:
+    """Suggest profile details from the saved CV. The text only goes to the AI service when the
+    student asked for that."""
+    cv = db.get(Cv, profile.id)
+    if cv is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Upload your CV first.")
+    data = cv_files.load(account, cv.storage_path)
+    if data is None:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "We could not open your CV. Try again in a moment."
+        )
+    try:
+        text = read_text(data)
+    except UnreadableCv as error:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "We could not read any text in your CV. It may be a scanned picture, so please fill in"
+            " the form yourself.",
+        ) from error
+    if not body.use_ai:
+        return cv_details.by_rules(text)
+    try:
+        ai.count_use(db, profile.id, "cv.read_by_ai", a_day=5)
+        return cv_details.by_ai(text)
+    except ai.AiUnavailable as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from error
 
 
 @router.delete("/cv")

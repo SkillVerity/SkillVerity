@@ -61,6 +61,7 @@ export default async function CandidatePage({ params }: PageProps<"/company/cand
           </div>
           <Decision person={person} askReason={me.company.ask_reason} />
         </Panel>
+        <About person={person} />
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Panel className={`${PAD} py-6`}>
             <MatchSum match={person.match} />
@@ -81,6 +82,45 @@ export default async function CandidatePage({ params }: PageProps<"/company/cand
         </div>
       </div>
     </AppPage>
+  );
+}
+
+/** What the person wrote about themselves. Empty while names are hidden. */
+function About({ person }: { person: CandidateDetail }) {
+  if (!person.about && !person.education && !person.work.length && !person.contact.length) return null;
+  return (
+    <Panel className={`${PAD} grid gap-x-10 gap-y-5 py-6 lg:grid-cols-2`}>
+      <div className="flex flex-col gap-4 [overflow-wrap:anywhere]">
+        <PanelTitle>In their own words</PanelTitle>
+        {person.about && <p className="whitespace-pre-line">{person.about}</p>}
+        {person.education && (
+          <p>
+            <b className="block font-semibold">Education</b>
+            {person.education}
+          </p>
+        )}
+        {person.contact.length > 0 && (
+          <p>
+            <b className="block font-semibold">Contact</b>
+            {person.contact.join(", ")}
+          </p>
+        )}
+      </div>
+      {person.work.length > 0 && (
+        <div className="[overflow-wrap:anywhere]">
+          <h3 className="text-xl font-semibold tracking-[-0.01em]">Experience</h3>
+          <ul className="mt-2">
+            {person.work.map((work, index) => (
+              <li key={index} className="border-t border-line py-3">
+                <b className="font-semibold">{[work.title, work.company].filter(Boolean).join(", ")}</b>
+                <span className="block text-base text-mute">{[work.period, work.summary].filter(Boolean).join(". ")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-base text-mute lg:col-span-2">Written by the person. Only the proof above is checked.</p>
+    </Panel>
   );
 }
 

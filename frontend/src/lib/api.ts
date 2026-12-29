@@ -22,6 +22,24 @@ export type Company = {
   approved_at: string | null;
 };
 
+export type WorkEntry = { title: string; company: string; period: string; summary: string };
+
+/** What was read from a CV. The student checks it before anything is saved. */
+export type CvDraft = {
+  full_name: string;
+  contact_email: string;
+  phone: string;
+  city: string;
+  goal: string | null;
+  has_degree: boolean | null;
+  education: string;
+  years_experience: number | null;
+  about: string;
+  experience: WorkEntry[];
+  skills: string[];
+  by_ai: boolean;
+};
+
 export type Student = {
   goal: string | null;
   github_username: string | null;
@@ -31,6 +49,11 @@ export type Student = {
   city: string | null;
   has_degree: boolean | null;
   years_experience: number | null;
+  contact_email: string | null;
+  phone: string | null;
+  about: string;
+  education: string;
+  experience: WorkEntry[];
   profile_complete: boolean;
   ready_for_evaluation: boolean;
 };
@@ -128,6 +151,11 @@ export type Candidate = {
 };
 
 export type CandidateDetail = Candidate & {
+  about: string;
+  education: string;
+  work: WorkEntry[];
+  /** Only after the company has invited the person. */
+  contact: string[];
   proof: SkillScore[];
   history: Decided[];
   interview: Interview | null;

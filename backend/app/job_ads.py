@@ -18,8 +18,8 @@ _YEARS = re.compile(
     re.IGNORECASE,
 )
 _DEGREE = re.compile(
-    r"\b(?:bachelor(?:['’]?s)?|bscs|bs(?:c)? in|bs degree|degree in|university degree|"
-    r"computer science degree)\b",
+    r"\b(?:bachelor(?:['’]?s)?|bscs|bsse|bs degree|degree in|university degree|"
+    r"bs(?:c)? (?:in|computer|software|information|data)|computer science degree)\b",
     re.IGNORECASE,
 )
 _NO_DEGREE = re.compile(r"\b(?:no degree|or equivalent|degree (?:is )?not)\b", re.IGNORECASE)
@@ -32,6 +32,10 @@ class Asks:
     preferred: list[str]
     min_years: int | None
     needs_degree: bool
+
+
+def mentions_degree(text: str) -> bool:
+    return bool(_DEGREE.search(text))
 
 
 class _Text(HTMLParser):

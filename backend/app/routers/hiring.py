@@ -124,8 +124,14 @@ def read_candidate(application_id: uuid.UUID, employer: Employer, db: DbSession)
     company = hiring.approved_company(db, employer)
     person = hiring.find_candidate(db, company, application_id)
     interview = hiring.latest_interview(db, application_id)
+    who, hidden = person.profile, person.names_hidden
+    invited = person.application.stage in hiring.KNOWN_STAGES
     return CandidateDetail(
         **person.summary().model_dump(),
+        about="" if hidden else who.about,
+        education="" if hidden else who.education,
+        work=[] if hidden else who.experience,
+        contact=[item for item in (who.contact_email, who.phone) if item] if invited else [],
         proof=hiring.proof(person),
         history=hiring.history(db, application_id),
         interview=hiring.interview_out(interview, person) if interview else None,

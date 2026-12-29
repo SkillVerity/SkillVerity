@@ -36,6 +36,11 @@ def student_details(profile: Profile, cv: Cv | None, github: str | None) -> Stud
         city=profile.city,
         has_degree=profile.has_degree,
         years_experience=profile.years_experience,
+        contact_email=profile.contact_email,
+        phone=profile.phone,
+        about=profile.about,
+        education=profile.education,
+        experience=profile.experience,
         # GitHub and a CV finish the profile. The evaluation also needs LeetCode.
         profile_complete=complete,
         ready_for_evaluation=complete and bool(profile.leetcode_username),

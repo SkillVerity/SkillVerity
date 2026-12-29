@@ -16,6 +16,8 @@ test("a student signs up and completes the profile", async ({ page }) => {
   await page.getByLabel("Choose your CV").setInputFiles({ ...PDF, buffer: Buffer.from("not a pdf") });
   await expect(page.getByText("Choose a PDF or Word (.docx) file.")).toBeVisible();
   await page.getByLabel("Choose your CV").setInputFiles(PDF);
+  await expect(page.getByText("We could not read any text in your CV.")).toBeVisible();
+  await page.getByRole("link", { name: "Not now" }).click();
   await expect(page.getByText(PDF.name)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your profile is complete" })).toBeVisible();
 

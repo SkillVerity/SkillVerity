@@ -266,6 +266,31 @@ def stop():
     return {}
 
 
+@fake.post("/ai/chat/completions")
+async def fake_ai(request: Request):
+    """Answers in the form each feature asks for."""
+    body = await request.json()
+    answers = {
+        "AiCv": {
+            "full_name": "Ayesha Khan",
+            "contact_email": "",
+            "phone": "",
+            "city": "Lahore",
+            "goal": "Backend developer",
+            "computing_degree": True,
+            "education": "BSCS, final year",
+            "years_of_paid_work": 1,
+            "about": "I build booking systems.",
+            "experience": [
+                {"title": "Intern", "company": "Ravi Tech", "period": "2026", "summary": "APIs."},
+                {"title": "Chief", "company": "Invented Ltd", "period": "", "summary": ""},
+            ],
+        },
+    }
+    name = body["response_format"]["json_schema"]["name"]
+    return {"choices": [{"message": {"content": json.dumps(answers[name])}}]}
+
+
 @fake.post("/test/student")
 async def add_student(request: Request):
     """A student who already has scores. Body: email, password, name, city, visible, scores."""
@@ -366,6 +391,8 @@ def main() -> None:
         stop_postgres = server.cleanup
         os.environ.update(
             COLLECT_JOBS="false",
+            AI_BASE_URL=f"{URL}/ai",
+            AI_API_KEY="test",
             SUPABASE_URL=URL,
             SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
             DATABASE_URL=server.get_uri(),

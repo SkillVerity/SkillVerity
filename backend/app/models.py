@@ -33,6 +33,14 @@ class Profile(Base):
     city: Mapped[str | None]
     has_degree: Mapped[bool | None]
     years_experience: Mapped[int | None]
+    contact_email: Mapped[str | None]
+    phone: Mapped[str | None]
+    about: Mapped[str] = mapped_column(server_default="")
+    education: Mapped[str] = mapped_column(server_default="")
+    # [{title, company, period, summary}], newest first.
+    experience: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     visible_to_companies: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, ApiError, requireMe, type Match } from "./api";
+import { api, ApiError, requireMe, type CvDraft, type Match, type WorkEntry } from "./api";
 import { env } from "./env";
 import { createSupabase } from "./supabase";
 
@@ -50,7 +50,9 @@ export async function uploadCv(_: ActionState, form: FormData): Promise<ActionSt
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or Word (.docx) file." };
   const body = new FormData();
   body.set("file", file);
-  return change("/home", () => api("/me/cv", { method: "PUT", body }));
+  const result = await change("/home", () => api("/me/cv", { method: "PUT", body }));
+  if (result.error) return result;
+  redirect("/profile/details?from=cv");
 }
 
 export async function removeCv(): Promise<ActionState> {
@@ -204,4 +206,50 @@ export async function addOpportunity(_: ActionState, form: FormData): Promise<Ac
 export async function removeOpportunity(form: FormData) {
   const id = encodeURIComponent(text(form, "opportunity_id"));
   await change("/admin", () => api(`/admin/opportunities/${id}`, { method: "DELETE" }));
+}
+
+/** Sends the CV text to the AI service. Only called when the student presses the button that says so. */
+export async function readCvWithAi(): Promise<{ draft?: CvDraft; error?: string }> {
+  try {
+    return { draft: await api<CvDraft>("/me/cv/read", { method: "POST", json: { use_ai: true } }) };
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    throw error;
+  }
+}
+
+export type Details = {
+  full_name: string;
+  contact_email: string;
+  phone: string;
+  city: string;
+  goal: string | null;
+  has_degree: boolean | null;
+  education: string;
+  years_experience: string;
+  about: string;
+  experience: WorkEntry[];
+};
+
+export async function saveCvDetails(details: Details): Promise<ActionState> {
+  const { full_name, years_experience, contact_email, phone, city, ...rest } = details;
+  const years = Number(years_experience || "0");
+  if (!full_name.trim()) return { error: "Enter your name." };
+  if (contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email.trim())) return { error: "Check your contact email." };
+  if (phone && !/^\+?[\d\s()-]{7,25}$/.test(phone.trim())) return { error: "Check your phone number. It can have digits, spaces and +." };
+  if (!Number.isInteger(years) || years < 0 || years > 50) return { error: "Enter your years of experience, like 0 or 2." };
+  if (rest.experience.some((work) => !work.title.trim())) return { error: "Give each job a title, or remove it." };
+  const json = {
+    ...rest,
+    years_experience: years,
+    contact_email: contact_email.trim() || null,
+    phone: phone.trim() || null,
+    city: city.trim() || null,
+  };
+  const result = await change("/home", async () => {
+    await api("/me", { method: "PATCH", json: { full_name: full_name.trim() } });
+    await api("/me/student", { method: "PATCH", json });
+  });
+  if (result.error) return result;
+  redirect("/home");
 }
