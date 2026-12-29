@@ -1,26 +1,28 @@
-import uuid
-
-from sqlalchemy import text
-from sqlalchemy.orm import Session
+from sqlalchemy import column, select, table
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.models import Cv, Profile
 from app.schemas import CvOut, StudentOut
 
+_identities = table(
+    "identities",
+    column("user_id"),
+    column("provider"),
+    column("identity_data", JSONB),
+    schema="auth",
+)
 
-def github_username(db: Session, account_id: uuid.UUID) -> str | None:
-    """The GitHub account this person proved is theirs by signing in to it."""
-    return db.scalar(
-        text(
-            "select identity_data->>'user_name' from auth.identities"
-            " where user_id = :id and provider = 'github' limit 1"
-        ),
-        {"id": account_id},
-    )
+# The GitHub account this person proved is theirs by signing in to it.
+GITHUB_USERNAME = (
+    select(_identities.c.identity_data["user_name"].astext)
+    .where(_identities.c.user_id == Profile.id, _identities.c.provider == "github")
+    .limit(1)
+    .correlate(Profile)
+    .scalar_subquery()
+)
 
 
-def student_details(db: Session, profile: Profile) -> StudentOut:
-    github = github_username(db, profile.id)
-    cv = db.get(Cv, profile.id)
+def student_details(profile: Profile, cv: Cv | None, github: str | None) -> StudentOut:
     complete = bool(github and cv)
     return StudentOut(
         goal=profile.goal,

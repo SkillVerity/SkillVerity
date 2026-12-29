@@ -24,7 +24,8 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import create_engine, text
 
 SUPABASE_PORT, API_PORT = 54329, 8009
-URL = f"http://localhost:{SUPABASE_PORT}"
+# Not "localhost": Windows can lose two seconds trying IPv6 for that name first.
+URL = f"http://127.0.0.1:{SUPABASE_PORT}"
 
 fake = FastAPI()
 key = ec.generate_private_key(ec.SECP256R1())
@@ -34,6 +35,7 @@ refresh_tokens: dict[str, str] = {}
 links: dict[str, str] = {}  # the last link emailed to each address
 files: dict[str, bytes] = {}
 database = None
+stop_postgres = None
 
 
 def problem(status: int, code: str) -> JSONResponse:
@@ -247,10 +249,19 @@ def add_admin(email: str, password: str):
     return {}
 
 
+@fake.post("/test/stop")
+def stop():
+    """Windows would keep Postgres running after the tests end, so they ask it to stop."""
+    database.dispose()
+    stop_postgres()
+    return {}
+
+
 def main() -> None:
-    global database
+    global database, stop_postgres
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         server = pixeltable_pgserver.get_server(Path(folder) / "pg", cleanup_mode="stop")
+        stop_postgres = server.cleanup
         os.environ.update(
             SUPABASE_URL=URL,
             SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",

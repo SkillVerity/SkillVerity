@@ -19,6 +19,7 @@ export function CvForm({ filename }: { filename: string | null }) {
     }
     const form = new FormData();
     form.set("file", file);
+    setState({});
     start(async () => setState(await uploadCv({}, form)));
   }
 

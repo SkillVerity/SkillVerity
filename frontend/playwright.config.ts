@@ -7,6 +7,7 @@ const python = process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/
 /** Build first (npm run build). Everything runs locally against a stand-in for Supabase. */
 export default defineConfig({
   testDir: "e2e",
+  globalTeardown: "./e2e/stop.ts",
   workers: 2,
   fullyParallel: true,
   timeout: 30_000,
@@ -15,7 +16,7 @@ export default defineConfig({
     {
       command: `${python} -m tests.e2e_server`,
       cwd: backend,
-      url: "http://localhost:8009/health",
+      url: "http://127.0.0.1:8009/health",
       timeout: 60_000,
     },
     {
@@ -23,10 +24,10 @@ export default defineConfig({
       url: "http://localhost:3009",
       timeout: 60_000,
       env: {
-        SUPABASE_URL: "http://localhost:54329",
+        SUPABASE_URL: "http://127.0.0.1:54329",
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
         SITE_URL: "http://localhost:3009",
-        API_URL: "http://localhost:8009",
+        API_URL: "http://127.0.0.1:8009",
         AUTH_EMAIL_MODE: "link",
       },
     },

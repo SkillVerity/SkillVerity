@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-const SUPABASE = "http://localhost:54329";
+const SUPABASE = "http://127.0.0.1:54329";
 export const PASSWORD = "a short sentence";
 
 let count = 0;

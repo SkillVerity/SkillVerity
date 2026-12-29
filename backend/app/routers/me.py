@@ -11,22 +11,28 @@ from app.auth import Account, CurrentAccount, Student
 from app.db import DbSession
 from app.models import AuditLog, Company, Cv, Profile
 from app.schemas import CompanyOut, MeOut, ProfileCreate, StudentUpdate
-from app.students import student_details
+from app.students import GITHUB_USERNAME, student_details
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/me", tags=["me"])
 
 
 def describe(db: Session, account: Account) -> MeOut:
-    profile = db.get(Profile, account.id)
-    if profile is None:
+    # One query, because this runs for every page and the database may be far away.
+    row = db.execute(
+        select(Profile, Cv, Company, GITHUB_USERNAME)
+        .outerjoin(Cv, Cv.profile_id == Profile.id)
+        .outerjoin(Company, Company.owner_id == Profile.id)
+        .where(Profile.id == account.id)
+    ).one_or_none()
+    if row is None:
         return MeOut(email=account.email, role=None, full_name=None)
+    profile, cv, company, github = row
     me = MeOut(email=account.email, role=profile.role, full_name=profile.full_name)
     if profile.role == "student":
-        me.student = student_details(db, profile)
-    elif profile.role == "employer":
-        company = db.scalar(select(Company).where(Company.owner_id == profile.id))
-        me.company = CompanyOut.model_validate(company) if company else None
+        me.student = student_details(profile, cv, github)
+    elif company:
+        me.company = CompanyOut.model_validate(company)
     return me
 
 
