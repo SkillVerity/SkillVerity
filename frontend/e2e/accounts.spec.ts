@@ -131,7 +131,8 @@ test("a company is corrected, checked and approved", async ({ page, browser }) =
   await expect(decision).toBeHidden();
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: `${name} is verified` })).toBeVisible();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByText(/Verified company since/)).toBeVisible();
 });
 
 test("a password can be reset, and only from the email", async ({ page }) => {

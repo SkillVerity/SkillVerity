@@ -1,10 +1,42 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 
+const BASE = "http://localhost:3009";
 const SUPABASE = "http://127.0.0.1:54329";
 export const PASSWORD = "a short sentence";
 
 let count = 0;
 export const newEmail = (start: string, domain = "example.com") => `${start}-${Date.now()}-${process.pid}-${count++}@${domain}`;
+
+/** A new browser that is signed in as a student who already has scores. */
+export async function studentWith(browser: Browser, name: string, scores: Record<string, number>, { visible = true, city = "Lahore" } = {}) {
+  const page = await (await browser.newContext({ baseURL: BASE })).newPage();
+  const email = newEmail("student");
+  await page.request.post(`${SUPABASE}/test/student`, { data: { email, password: PASSWORD, name, city, visible, scores } });
+  await signIn(page, email);
+  await expect(page).toHaveURL("/home");
+  return page;
+}
+
+/** A new browser that is signed in as the owner of a checked company. */
+export async function checkedCompany(browser: Browser, company: string) {
+  const page = await (await browser.newContext({ baseURL: BASE })).newPage();
+  const domain = `${company.toLowerCase().replaceAll(" ", "-")}.example`;
+  const email = newEmail("sana", domain);
+  await page.request.post(`${SUPABASE}/test/company`, { data: { email, password: PASSWORD, name: "Sana Malik", company } });
+  await signIn(page, email);
+  await expect(page).toHaveURL("/company/home");
+  return { page, domain };
+}
+
+export async function postJob(page: Page, title: string, ad: string) {
+  await page.goto("/company/jobs/new");
+  await page.getByLabel("Job title").fill(title);
+  await page.getByRole("textbox", { name: "Job ad" }).fill(ad);
+  await page.getByRole("button", { name: "Find skills" }).click();
+  await expect(page.getByText("Check each one")).toBeVisible();
+  await page.getByRole("button", { name: "Publish job" }).click();
+  await expect(page).toHaveURL("/company/jobs");
+}
 
 export async function openEmailLink(page: Page, email: string) {
   const response = await page.request.get(`${SUPABASE}/test/link`, { params: { email } });

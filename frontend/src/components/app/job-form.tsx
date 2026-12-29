@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { choiceClass, ErrorText, inputClass, Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
+import { smallChoice, ErrorText, inputClass, Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
 import { findAdSkills, postJob } from "@/lib/profile-actions";
 import rules from "@/lib/scoring-rules.json";
 
@@ -85,15 +85,6 @@ export function JobForm({ city }: { city: string }) {
           <button type="button" onClick={find} disabled={pending} className={`${secondaryButton} self-start`}>
             {skills ? "Find skills again" : "Find skills"}
           </button>
-          <div className="flex flex-col gap-2">
-            <label htmlFor={`${id}-apply`} className={label}>
-              Where to apply
-            </label>
-            <input id={`${id}-apply`} name="apply_url" maxLength={500} aria-describedby={`${id}-apply-hint`} className={inputClass} />
-            <p id={`${id}-apply-hint`} className="text-base text-mute">
-              A link, or an email address. Students will see it.
-            </p>
-          </div>
         </div>
         <div className="flex flex-col border-line max-lg:border-t lg:border-l">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-5 py-5 sm:px-8">
@@ -115,7 +106,7 @@ export function JobForm({ city }: { city: string }) {
                     type="button"
                     aria-pressed={choice === option.id}
                     onClick={() => setSkills(skills.map((skill) => (skill.name === name ? { name, choice: option.id } : skill)))}
-                    className={`${choiceClass} min-h-11`}
+                    className={`${smallChoice}`}
                   >
                     {option.label}
                   </button>

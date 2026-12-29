@@ -117,7 +117,7 @@ export function DetailsForm({ name, student }: { name: string; student: Student 
   );
 }
 
-export function DeleteAccount() {
+export function DeleteAccount({ what = "your account, CV and scores" }: { what?: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<ActionState, FormData>(deleteAccount, {});
@@ -131,7 +131,7 @@ export function DeleteAccount() {
   return (
     <form action={action} className="mt-2 flex w-full flex-col gap-3 rounded-2xl bg-stone p-5">
       <label htmlFor={id}>
-        This deletes your account, CV and scores for good. Type <b className="font-semibold">delete</b> to go on.
+        This deletes {what} for good. Type <b className="font-semibold">delete</b> to go on.
       </label>
       <input id={id} name="confirm" autoComplete="off" autoCapitalize="none" className={`${inputClass} max-w-xs`} />
       <ErrorText>{state.error}</ErrorText>

@@ -14,16 +14,15 @@ const text = (form: FormData, name: string) => {
 };
 
 /** Runs one change, then shows the area it belongs to again with fresh details. */
-async function change(path: "/home" | "/company" | "/company/jobs" | "/admin", run: () => Promise<unknown>, done?: string): Promise<ActionState> {
+async function change(path: "/home" | "/company" | "/admin", run: () => Promise<unknown>, done?: string): Promise<ActionState> {
   try {
     await run();
   } catch (error) {
     if (error instanceof ApiError) return { error: error.message };
     throw error;
   }
-  // Every student page shows parts of the same profile, so they all start fresh.
-  if (path === "/home") revalidatePath("/", "layout");
-  else revalidatePath(path);
+  // The pages of one area show parts of the same data, so they all start fresh.
+  revalidatePath(path === "/admin" ? path : "/", path === "/admin" ? "page" : "layout");
   return { done };
 }
 
@@ -173,7 +172,6 @@ export async function postJob(_: ActionState, form: FormData): Promise<ActionSta
     title: text(form, "title"),
     city: text(form, "city"),
     description: text(form, "description"),
-    apply_url: text(form, "apply_url"),
     remote: form.get("remote") === "on",
     needs_degree: form.get("needs_degree") === "on",
     min_years: Number(text(form, "min_years") || "0"),
@@ -181,21 +179,18 @@ export async function postJob(_: ActionState, form: FormData): Promise<ActionSta
     preferred_skills: form.getAll("preferred"),
   };
   if (!json.title || !json.city || !json.description) return { error: "Fill in the job title, city and job ad." };
-  if (!/^(https?:\/\/\S+\.\S+|[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(json.apply_url)) {
-    return { error: "Say where to apply: a link that starts with https://, or an email address." };
-  }
   if (!json.required_skills.length) return { error: "Mark at least one skill as required." };
   if (!Number.isInteger(json.min_years) || json.min_years < 0 || json.min_years > 20) {
     return { error: "Enter the years of experience as a number from 0 to 20." };
   }
-  const result = await change("/company/jobs", () => api("/me/company/jobs", { method: "POST", json }));
+  const result = await change("/company", () => api("/me/company/jobs", { method: "POST", json }));
   if (result.error) return result;
   redirect("/company/jobs");
 }
 
 export async function closeJob(form: FormData) {
   const id = encodeURIComponent(text(form, "job_id"));
-  await change("/company/jobs", () => api(`/me/company/jobs/${id}/close`, { method: "POST" }));
+  await change("/company", () => api(`/me/company/jobs/${id}/close`, { method: "POST" }));
 }
 
 export async function addOpportunity(_: ActionState, form: FormData): Promise<ActionState> {

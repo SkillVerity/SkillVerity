@@ -13,12 +13,20 @@ const PAGES = {
     { label: "Settings", href: "/settings" },
   ],
   employer: [
+    { label: "Home", href: "/company/home" },
     { label: "Jobs", href: "/company/jobs" },
+    { label: "Candidates", href: "/company/candidates" },
+    { label: "Find people", href: "/company/people" },
+    { label: "Interviews", href: "/company/interviews" },
+    { label: "Reports", href: "/company/reports" },
     { label: "Company", href: "/company" },
   ],
 };
 
 export type Area = keyof typeof PAGES;
+
+/** Pages without a menu entry of their own, and the entry they belong to. */
+const BELONGS_TO: Record<string, string> = { "/company/compare": "/company/candidates" };
 
 /** The menu of the student or company area. It folds behind a button when there is no room. */
 export function AppNav({ area }: { area: Area }) {
@@ -27,9 +35,10 @@ export function AppNav({ area }: { area: Area }) {
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === path;
   // The longest matching address wins, so /company/jobs does not also mark /company.
+  const shown = BELONGS_TO[path] ?? path;
   const current = PAGES[area]
     .map((page) => page.href)
-    .filter((href) => path === href || path.startsWith(`${href}/`))
+    .filter((href) => shown === href || shown.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
 
   return (

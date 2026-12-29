@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { JobForm } from "@/components/app/job-form";
 import { AppPage } from "@/components/app/ui";
-import { requireMe } from "@/lib/api";
+import { requireCompany } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Post a job" };
 
 export default async function PostJobPage() {
-  const me = await requireMe("employer");
-  if (me.company?.status !== "approved") redirect("/company");
+  const me = await requireCompany();
   return (
     <AppPage
       name={me.full_name}

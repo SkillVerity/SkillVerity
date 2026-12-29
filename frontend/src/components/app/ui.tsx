@@ -10,8 +10,10 @@ export const secondaryButton = `${BUTTON} min-h-13 border-edge bg-white text-ink
 export const smallButton = `${BUTTON} min-h-11 border-edge bg-white px-4 text-base text-ink enabled:hover:bg-stone`;
 export const inputClass =
   "min-h-13 w-full rounded-[10px] border border-edge bg-white px-4 aria-invalid:border-2 aria-invalid:border-red";
-export const choiceClass =
-  "min-h-13 rounded-[10px] bg-white px-3 text-base leading-tight font-semibold inset-ring inset-ring-line enabled:hover:bg-stone aria-pressed:inset-ring-2 aria-pressed:inset-ring-ink";
+const CHOICE =
+  "rounded-[10px] bg-white px-3 text-base leading-tight font-semibold inset-ring inset-ring-line enabled:hover:bg-stone aria-pressed:inset-ring-2 aria-pressed:inset-ring-ink";
+export const choiceClass = `${CHOICE} min-h-13`;
+export const smallChoice = `${CHOICE} min-h-11`;
 
 const WRAP = "mx-auto w-full max-w-[1920px] px-[clamp(20px,2.7vw,48px)]";
 
@@ -25,16 +27,18 @@ type PageProps = {
   back?: { label: string; href: string };
   /** Shown beside the title. */
   aside?: React.ReactNode;
+  /** Links to related views, under the title. */
+  tabs?: { label: string; href: string; current: boolean }[];
   children: React.ReactNode;
 };
 
-const START: Record<Area, string> = { student: "/home", employer: "/company" };
+const START: Record<Area, string> = { student: "/home", employer: "/company/home" };
 
 /** The frame around every signed-in page. */
-export function AppPage({ name, title, intro, area, back, aside, children }: PageProps) {
+export function AppPage({ name, title, intro, area, back, aside, tabs, children }: PageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-stone text-lg leading-normal text-ink">
-      <header className="border-b border-line bg-white pb-8">
+      <header className={`border-b border-line bg-white ${tabs ? "" : "pb-8"}`}>
         <div className={`${WRAP} flex flex-wrap items-center gap-x-5 gap-y-3 py-3.5`}>
           <Link
             href={area ? START[area] : "/"}
@@ -47,7 +51,7 @@ export function AppPage({ name, title, intro, area, back, aside, children }: Pag
           <span className="max-w-60 truncate border-line font-medium max-[1319px]:hidden min-[1320px]:border-l min-[1320px]:pl-5">
             {name}
           </span>
-          {area !== "student" && (
+          {!area && (
             <form action={signOut}>
               <button className={smallButton}>Sign out</button>
             </form>
@@ -68,6 +72,20 @@ export function AppPage({ name, title, intro, area, back, aside, children }: Pag
           </div>
           {aside}
         </div>
+        {tabs && (
+          <nav aria-label="Views" className={`${WRAP} mt-3 flex flex-wrap gap-x-7`}>
+            {tabs.map((tab) => (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                aria-current={tab.current ? "page" : undefined}
+                className="inline-flex min-h-12 items-center font-medium text-mute hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_-3px_0_var(--color-ink)]"
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </header>
       <main className={`${WRAP} flex-1 py-6 pb-[clamp(40px,24px+3.2vw,80px)]`}>{children}</main>
       <footer className="border-t border-line bg-white text-base text-mute">

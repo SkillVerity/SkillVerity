@@ -4,7 +4,7 @@ import { FirstDay } from "@/components/app/first-day";
 import { StartButton } from "@/components/app/evaluation-forms";
 import { AppPage, Panel, PanelTitle, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
 import { StatusIcon } from "@/components/icons";
-import { api, requireMe, type Evaluations, type Job, type Opportunity, type Student } from "@/lib/api";
+import { api, requireMe, type Applications, type Evaluations, type Job, type Opportunity, type Student } from "@/lib/api";
 import { GOAL_SKILLS, PROVEN_FROM } from "@/lib/scoring";
 import { shortDate } from "@/lib/sources";
 
@@ -53,10 +53,13 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     );
   }
 
-  const [{ jobs }, opportunities] = await Promise.all([
+  const [{ jobs }, opportunities, { applications, invites }] = await Promise.all([
     api<{ jobs: Job[] }>("/me/jobs"),
     api<Opportunity[]>("/me/opportunities"),
+    api<Applications>("/me/applications"),
   ]);
+  const meeting = applications.find((item) => item.stage === "invited" && item.interview?.status === "waiting");
+  const invite = invites[0];
   const { intro, skills, next } = standing(scored, student.goal);
   return (
     <AppPage name={me.full_name} title={`Hello, ${firstName}`} intro={intro} area="student">
@@ -68,6 +71,19 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             <Skills skills={skills} />
             <NextSkill next={next} goal={student.goal} />
           </div>
+          {(meeting || invite) && (
+            <div className={BAR}>
+              <p className="flex-[1_1_300px] [overflow-wrap:anywhere]">
+                <b className="font-semibold">
+                  {meeting ? `${meeting.job.company_name} invites you to an interview.` : `${invite!.job.company_name} found you.`}
+                </b>{" "}
+                {meeting ? `For ${meeting.job.title}. Answer when you can.` : `They ask you to apply for ${invite!.job.title}.`}
+              </p>
+              <Link href="/jobs/applications" className={smallButton}>
+                {meeting ? "Answer" : "See the job"}
+              </Link>
+            </div>
+          )}
           {open || (scored.changed && <ChangedBar changed={scored.changed} canCheck={student.ready_for_evaluation} />)}
         </Panel>
         <Panel className="grid overflow-hidden lg:grid-cols-2">

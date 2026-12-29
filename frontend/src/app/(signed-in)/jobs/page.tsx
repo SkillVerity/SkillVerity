@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppPage, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
 import { api, requireMe, type Job } from "@/lib/api";
+import { jobTabs } from "@/lib/hiring";
 import { sourceName } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Jobs for you" };
@@ -22,6 +23,7 @@ export default async function JobsPage() {
       title="Jobs for you"
       intro={intro}
       area="student"
+      tabs={jobTabs("jobs")}
       aside={
         has_scores && (
           <Link href="/jobs/check" className={primaryButton}>

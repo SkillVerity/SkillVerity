@@ -16,6 +16,10 @@ export type Company = {
   status: "pending" | "needs_correction" | "approved" | "rejected";
   review_note: string | null;
   updated_at: string;
+  about: string;
+  hide_names: boolean;
+  ask_reason: boolean;
+  approved_at: string | null;
 };
 
 export type Student = {
@@ -80,7 +84,101 @@ export type Job = {
   match: Match;
 };
 
-export type JobDetail = Job & { description: string; source_url: string | null; apply_url: string; closed: boolean };
+export type Stage = "new" | "shortlisted" | "invited" | "hired" | "not_selected" | "withdrawn";
+
+export type JobDetail = Job & {
+  description: string;
+  source_url: string | null;
+  /** Empty for jobs posted here, where students apply inside SkillVerity. */
+  apply_url: string | null;
+  about_company: string;
+  closed: boolean;
+  can_apply: boolean;
+  stage: Stage | null;
+};
+
+export type Decided = { decision: Stage; by: string; reason: string; at: string };
+
+export type Interview = {
+  id: string;
+  application_id: string;
+  name: string;
+  job_title: string;
+  starts_at: string;
+  place: "online" | "office";
+  details: string;
+  status: "waiting" | "accepted" | "declined" | "another_time" | "cancelled";
+};
+
+export type Question = { skill: string; text: string; covers: string[] };
+
+export type Candidate = {
+  id: string;
+  job_id: string;
+  job_title: string;
+  /** "Candidate A" while names are hidden. */
+  name: string;
+  names_hidden: boolean;
+  study: string;
+  experience: string;
+  city: string;
+  stage: Stage;
+  applied_at: string;
+  match: Match;
+};
+
+export type CandidateDetail = Candidate & {
+  proof: SkillScore[];
+  history: Decided[];
+  interview: Interview | null;
+  question: Question | null;
+};
+
+export type RecordedDecision = {
+  at: string;
+  name: string;
+  job_title: string;
+  decision: Stage;
+  by: string;
+  names_hidden: boolean;
+  reason: string;
+};
+
+export type Overview = {
+  waiting: Candidate[];
+  waiting_count: number;
+  jobs: CompanyJob[];
+  interviews_this_week: number;
+  next_interview: Interview | null;
+  next_question: Question | null;
+  decisions: RecordedDecision[];
+};
+
+export type Person = {
+  id: string;
+  name: string;
+  study: string;
+  city: string;
+  average: number;
+  skills: Match["skills"];
+  state: "invited" | "applied" | null;
+};
+
+export type Report = {
+  applied: number;
+  shortlisted: number;
+  invited: number;
+  hired: number;
+  missing: { skill: string; missing: number; people: number }[];
+  decisions: RecordedDecision[];
+};
+
+export type TeamMember = { id: string | null; name: string | null; email: string; owner: boolean; joined: boolean };
+
+export type Applications = {
+  applications: { id: string; job: Job; stage: Stage; applied_at: string; history: Decided[]; interview: Interview | null }[];
+  invites: { job: Job; invited_at: string }[];
+};
 
 export type CompanyJob = {
   id: string;
@@ -91,6 +189,8 @@ export type CompanyJob = {
   posted_at: string;
   expires_at: string;
   open: boolean;
+  hide_names: boolean;
+  counts: Partial<Record<Stage, number>>;
 };
 
 export type Opportunity = {
@@ -121,6 +221,10 @@ export type Me = {
   full_name: string | null;
   student: Student | null;
   company: Company | null;
+  /** False for a teammate, who can decide but not change the company. */
+  owns_company: boolean;
+  /** The company that asked this person to join its team. */
+  team_invite: string | null;
 };
 
 /** An answer from the API that is safe to show to the person. */
@@ -164,7 +268,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   );
 }
 
-export const HOME: Record<Role, string> = { student: "/home", employer: "/company", admin: "/admin" };
+export const HOME: Record<Role, string> = { student: "/home", employer: "/company/home", admin: "/admin" };
 
 /** The signed-in person, or null. Asked once per page, however many parts need it. */
 export const getMe = cache(async (): Promise<Me | null> => {
@@ -184,6 +288,13 @@ export async function requireMe<R extends Role>(role: R): Promise<Me & { role: R
   if (!me.role) redirect("/welcome");
   if (me.role !== role) redirect(HOME[me.role]);
   return me as Me & { role: R; full_name: string };
+}
+
+/** Use at the top of every company page that opens only after the company was checked. */
+export async function requireCompany() {
+  const me = await requireMe("employer");
+  if (me.company?.status !== "approved") redirect("/company");
+  return { ...me, company: me.company };
 }
 
 export async function redirectIfSignedIn() {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ApplyForm } from "@/components/app/application-forms";
 import { MatchSkills, MatchSum } from "@/components/app/match";
-import { AppPage, Panel, PanelTitle, primaryButton } from "@/components/app/ui";
+import { AppPage, Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
 import { api, ApiError, requireMe, type JobDetail } from "@/lib/api";
 import { longDate, sourceName } from "@/lib/sources";
 
@@ -20,7 +22,6 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const me = await requireMe("student");
   const job = await loadJob((await params).id);
   const details = [`${job.company_name}, ${job.place}`, job.employment_type, `Posted ${longDate.format(new Date(job.posted_at))}`];
-  const byEmail = job.apply_url.startsWith("mailto:");
 
   return (
     <AppPage
@@ -43,14 +44,29 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           <div className="min-w-0">
             <PanelTitle>About the job</PanelTitle>
             <p className="mt-3 text-base whitespace-pre-line [overflow-wrap:anywhere]">{job.description}</p>
+            {job.about_company && (
+              <>
+                <h3 className="mt-6 text-xl font-semibold tracking-[-0.01em]">About {job.company_name}</h3>
+                <p className="mt-2 text-base whitespace-pre-line [overflow-wrap:anywhere]">{job.about_company}</p>
+              </>
+            )}
           </div>
           <div className="flex flex-col gap-6">
             <MatchSum match={job.match} />
             <div className="flex flex-col items-start gap-3 border-t border-line pt-6">
-              {!job.closed && (
-                <a href={job.apply_url} className={primaryButton} {...(byEmail ? {} : { target: "_blank", rel: "noopener" })}>
-                  {byEmail ? "Apply by email" : job.source === "skillverity" ? "Apply" : `Apply on ${sourceName(job.source)}`}
+              {!job.closed && job.apply_url && (
+                <a href={job.apply_url} className={primaryButton} target="_blank" rel="noopener">
+                  Apply on {sourceName(job.source)}
                 </a>
+              )}
+              {job.can_apply && <ApplyForm jobId={job.id} company={job.company_name} />}
+              {job.stage && job.stage !== "withdrawn" && (
+                <>
+                  <p className="font-semibold">You applied for this job.</p>
+                  <Link href="/jobs/applications" className={secondaryButton}>
+                    Follow your application
+                  </Link>
+                </>
               )}
               <p className="text-base text-mute">
                 {job.source_url ? (
