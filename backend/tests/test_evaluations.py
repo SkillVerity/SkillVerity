@@ -16,7 +16,9 @@ def github(monkeypatch):
         Evidence("Python", "github", "hostel", "64 KB of code", 0.4, now),
         Evidence("PHP", "github", "blog", "9 KB of code", 0.22, now),
     ]
-    monkeypatch.setattr(evaluation, "github_evidence", lambda _: (result, ["big"]))
+    monkeypatch.setattr(
+        evaluation, "github_evidence", lambda _: (result, ["We read 2 public projects."])
+    )
 
 
 @pytest.fixture
@@ -54,7 +56,7 @@ def test_a_student_checks_the_skills_before_they_are_scored(client, student, eng
     assert read(client, student) == {"pending": None, "scored": None}
     state = start(client, student)
     assert state["scored"] is None and state["pending"]["status"] == "review"
-    assert "big" in state["pending"]["notes"][0]
+    assert state["pending"]["notes"] == ["We read 2 public projects."]
     assert {s["skill"] for s in state["pending"]["skills"]} == {
         "Python", "PHP", "PostgreSQL", "Docker", "Git",
     }  # fmt: skip
@@ -109,6 +111,16 @@ def test_an_unreadable_cv_still_lets_github_count(client, student, storage):
     client.put("/me/cv", files={"file": ("cv.pdf", b"%PDF-1.7 scan")}, headers=student.headers)
     state = start(client, student)["pending"]
     assert state["status"] == "review" and any("CV" in note for note in state["notes"])
+
+
+def test_the_newest_github_account_is_used(client, student, engine):
+    with engine.begin() as db:
+        db.execute(
+            text("insert into auth.identities values (:id, 'github', :data)"),
+            {"id": student.id, "data": '{"user_name": "second-account"}'},
+        )
+    me = client.get("/me", headers=student.headers).json()
+    assert me["student"]["github_username"] == "second-account"
 
 
 def test_a_check_that_stopped_can_be_started_again(client, student, engine):

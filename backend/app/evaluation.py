@@ -35,9 +35,7 @@ def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: st
     notes: list[str] = []
     evidence: list[Evidence] = []
     try:
-        evidence, skipped = github_evidence(github)
-        if skipped:
-            notes.append(f"Too large or not readable, so not counted: {', '.join(skipped)}.")
+        evidence, notes = github_evidence(github)
         data = cv_files.load(account, cv_path)
         if data is None:
             problem = "We could not open your CV. Try again, or upload it again."

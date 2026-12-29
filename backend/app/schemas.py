@@ -1,11 +1,12 @@
 import re
 import uuid
-from datetime import datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
 from app.scoring import GOALS
+from app.skills import NAMES
 
 
 def _known_goal(value: str) -> str:
@@ -45,6 +46,9 @@ class StudentUpdate(BaseModel):
         | None
     ) = None
     visible_to_companies: bool = False
+    city: Annotated[str, _text(80)] | None = None
+    has_degree: bool | None = None
+    years_experience: Annotated[int, Field(ge=0, le=50)] | None = None
 
 
 class CompanyDetails(BaseModel):
@@ -87,6 +91,9 @@ class StudentOut(BaseModel):
     leetcode_username: str | None
     cv: CvOut | None
     visible_to_companies: bool
+    city: str | None
+    has_degree: bool | None
+    years_experience: int | None
     profile_complete: bool
     ready_for_evaluation: bool
 
@@ -145,3 +152,144 @@ class EvaluationsOut(BaseModel):
 class EvaluationConfirm(BaseModel):
     evaluation_id: uuid.UUID
     removed_skills: Annotated[list[Annotated[str, _text(60)]], Field(max_length=100)] = []
+
+
+def _skills(values: list[str]) -> list[str]:
+    if unknown := [value for value in values if value not in NAMES]:
+        raise ValueError(f"We do not know this skill: {unknown[0]}")
+    return list(dict.fromkeys(values))
+
+
+def _apply_link(value: str) -> str:
+    """A web page or an email address. Nothing else may end up behind the Apply button."""
+    value = value.strip()
+    if re.fullmatch(r"[^\s@:/?&]+@[^\s@:/?&]+\.[^\s@:/?&]+", value):
+        return f"mailto:{value}"
+    if re.fullmatch(r"https?://[^\s/@]+\.[^\s/@]+(?:[/?#]\S*)?", value):
+        return value
+    raise ValueError("Enter a full link that starts with https://, or an email address.")
+
+
+SkillList = Annotated[list[str], Field(max_length=30), AfterValidator(_skills)]
+
+
+class JobAd(BaseModel):
+    text: Annotated[str, _text(20_000)]
+
+
+class FoundSkills(BaseModel):
+    required: list[str]
+    preferred: list[str]
+    min_years: int | None
+    needs_degree: bool
+
+
+class JobPost(BaseModel):
+    title: Annotated[str, _text(160)]
+    city: Annotated[str, _text(80)]
+    remote: bool = False
+    description: Annotated[str, _text(20_000)]
+    apply_url: Annotated[str, StringConstraints(max_length=500), AfterValidator(_apply_link)]
+    required_skills: Annotated[SkillList, Field(min_length=1)]
+    preferred_skills: SkillList = []
+    min_years: Annotated[int, Field(ge=0, le=20)] = 0
+    needs_degree: bool = False
+
+
+class CompanyJobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    title: str
+    place: str
+    required_skills: list[str]
+    preferred_skills: list[str]
+    posted_at: datetime
+    expires_at: datetime
+    closed_at: datetime | None
+
+    @computed_field
+    @property
+    def open(self) -> bool:
+        return self.closed_at is None and self.expires_at > datetime.now(UTC)
+
+
+class SkillMatch(BaseModel):
+    skill: str
+    required: bool
+    score: int
+    proven: bool
+
+
+class MatchPart(BaseModel):
+    name: str
+    reason: str
+    points: int
+    max: int
+
+
+class MatchOut(BaseModel):
+    percent: int
+    skills: list[SkillMatch]
+    parts: list[MatchPart]
+
+
+class JobOut(BaseModel):
+    id: uuid.UUID
+    source: str
+    title: str
+    company_name: str
+    place: str
+    employment_type: str | None
+    posted_at: datetime
+    match: MatchOut
+
+
+class JobDetail(JobOut):
+    description: str
+    source_url: str | None
+    apply_url: str
+    closed: bool
+
+
+class JobsOut(BaseModel):
+    # False until the student has scores to compare with.
+    has_scores: bool
+    jobs: list[JobOut]
+
+
+OpportunityKind = Literal["hackathon", "competition", "workshop", "scholarship", "programme"]
+
+
+class OpportunityIn(BaseModel):
+    kind: OpportunityKind
+    title: Annotated[str, _text(200)]
+    organiser: Annotated[str, _text(160)]
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
+    place: Annotated[str, _text(120)]
+    url: Annotated[
+        str,
+        StringConstraints(max_length=500, pattern=r"^https?://[^\s/@]+\.[^\s/@]+(?:[/?#]\S*)?$"),
+    ]
+    closes_on: date
+
+
+class OpportunityOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    source: str
+    kind: OpportunityKind
+    title: str
+    organiser: str
+    summary: str
+    place: str
+    url: str
+    starts_at: datetime | None
+    closes_at: datetime | None
+
+
+class SourceOut(BaseModel):
+    source: str
+    ready: bool
+    finished_at: datetime | None
+    found: int
+    problem: str | None

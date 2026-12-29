@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     database_url: str = Field(min_length=1)
     # Optional. Without it GitHub allows 60 questions an hour for everyone together.
     github_token: str = ""
+    # Optional. Contests are only collected when both are filled in.
+    clist_username: str = ""
+    clist_api_key: str = ""
+    # Off in tests, so they never call other websites.
+    collect_jobs: bool = True
 
     @field_validator("supabase_url")
     @classmethod

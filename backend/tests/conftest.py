@@ -19,6 +19,7 @@ URL = "https://project.supabase.test"
 
 # Set before the app is imported, so a test can never reach the real project.
 os.environ.update(
+    COLLECT_JOBS="false",
     SUPABASE_URL=URL,
     SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
     DATABASE_URL="postgresql://unset",
@@ -53,7 +54,12 @@ def engine(tmp_path_factory):
 def clean_tables(engine):
     yield
     with engine.begin() as db:
-        db.execute(text("truncate auth.users, app.audit_log, storage.objects cascade"))
+        db.execute(
+            text(
+                "truncate auth.users, app.audit_log, app.jobs, app.opportunities, app.source_runs,"
+                " storage.objects cascade"
+            )
+        )
 
 
 @pytest.fixture

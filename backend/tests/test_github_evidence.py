@@ -144,14 +144,24 @@ def test_forks_and_empty_repositories_are_left_out(monkeypatch):
         repository("big"),
     ]
     fake_github(monkeypatch, repos)
-    evidence, skipped = github.github_evidence("ayesha")
+    evidence, notes = github.github_evidence("ayesha")
     assert {item.title for item in evidence} == {"mine"}
-    assert skipped == ["big"]
+    assert notes == [
+        "We read 1 public project on the GitHub account ayesha. Not counted: 1 fork of other"
+        " people's work; 1 empty project; too large or not readable: big."
+    ]
+
+
+def test_an_account_without_projects_is_explained(monkeypatch):
+    fake_github(monkeypatch, [])
+    evidence, (note,) = github.github_evidence("ayesha")
+    assert evidence == [] and "no public projects" in note and "another GitHub account" in note
 
 
 def test_only_the_newest_repositories_are_read(monkeypatch):
     asked = fake_github(monkeypatch, [repository(f"r{n}") for n in range(30)])
-    github.github_evidence("ayesha")
+    _, (note,) = github.github_evidence("ayesha")
+    assert "We read 10 public projects" in note and "20 older projects" in note
     assert len(asked) == 1 + github.MAX_REPOSITORIES
 
 

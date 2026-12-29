@@ -201,7 +201,10 @@ def link_identity(request: Request, redirect_to: str, code_challenge: str):
 def fake_github(email: str, to: str, challenge: str):
     if "taken" in email:
         return RedirectResponse(f"{to}?error=server_error&error_code=identity_already_exists")
-    add_github(users[email], "ayesha-khan")
+    # The second time, they pick their other account.
+    again = users[email].setdefault("github", 0)
+    users[email]["github"] += 1
+    add_github(users[email], "ayesha-second" if again else "ayesha-khan")
     return RedirectResponse(f"{to}?code={new_code(email, challenge)}")
 
 
@@ -276,7 +279,7 @@ def sample_github_evidence(username: str):
         Evidence("REST APIs", "github", "hostel-booking", "14 endpoints", 0.56, now),
         Evidence("PostgreSQL", "github", "hostel-booking", "11 database files", 0.4, now),
         Evidence("JavaScript", "github", "attendance-api", "2 KB of code", 0.12, old),
-    ], ["big-data-dump"]
+    ], [f"We read 3 public projects on the GitHub account {username}."]
 
 
 def main() -> None:
@@ -285,6 +288,7 @@ def main() -> None:
         server = pixeltable_pgserver.get_server(Path(folder) / "pg", cleanup_mode="stop")
         stop_postgres = server.cleanup
         os.environ.update(
+            COLLECT_JOBS="false",
             SUPABASE_URL=URL,
             SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
             DATABASE_URL=server.get_uri(),

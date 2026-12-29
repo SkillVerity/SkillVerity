@@ -11,7 +11,8 @@ create table auth.users (
 create table auth.identities (
     user_id uuid not null references auth.users (id) on delete cascade,
     provider text not null,
-    identity_data jsonb not null
+    identity_data jsonb not null,
+    created_at timestamptz not null default clock_timestamp()
 );
 create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;

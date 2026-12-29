@@ -270,11 +270,41 @@ def _download(full_name: str, branch: str, stop_at: float) -> bytes | None:
     return bytes(data)
 
 
+def _report(username: str, listed: list[dict], own: list[dict], unread: list[str]) -> list[str]:
+    """Tells the student what was read, and why anything was left out."""
+    chosen = min(len(own), MAX_REPOSITORIES)
+    if not chosen:
+        lines = [f"We found no public projects of your own on the GitHub account {username}."]
+    else:
+        read = _count(chosen - len(unread), "public project")
+        lines = [f"We read {read} on the GitHub account {username}."]
+    forks = sum(repo["fork"] for repo in listed)
+    empty = sum(not repo["fork"] and not repo["size"] for repo in listed)
+    left_out = []
+    if forks:
+        left_out.append(f"{_count(forks, 'fork')} of other people's work")
+    if empty:
+        left_out.append(_count(empty, "empty project"))
+    if len(own) > chosen:
+        older = _count(len(own) - chosen, "older project")
+        left_out.append(f"{older}, because we read the newest {MAX_REPOSITORIES}")
+    if unread:
+        left_out.append(f"too large or not readable: {', '.join(unread)}")
+    if left_out:
+        lines.append(f"Not counted: {'; '.join(left_out)}.")
+    if not chosen:
+        lines.append(
+            "Private projects are not read. If your work is on another GitHub account, connect that"
+            " one on your profile."
+        )
+    return [" ".join(lines)]
+
+
 def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
-    """Returns the evidence, and the names of repositories that could not be read."""
+    """Returns the evidence, and notes for the student about what was read."""
     stop_at = time.monotonic() + MAX_SECONDS
     evidence: list[Evidence] = []
-    skipped: list[str] = []
+    unread: list[str] = []
     seen: set[bytes] = set()
     with _client() as client:
         response = _get(
@@ -282,12 +312,12 @@ def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
         )
         if response.is_error:
             raise GitHubUnavailable("We could not find your GitHub work. Try again in a moment.")
+        listed = [repo for repo in response.json() if not repo["private"]]
         # A fork is mostly someone else's work.
         own = [
             repo
-            for repo in response.json()
+            for repo in listed
             if not repo["fork"]
-            and not repo["private"]
             and repo["size"]
             and repo["pushed_at"]
             and _SAFE_NAME.match(repo["full_name"])
@@ -297,7 +327,7 @@ def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
             commits = _get(client, f"/repos/{full_name}/commits", author=username, per_page=100)
             archive = _download(full_name, repo["default_branch"], stop_at)
             if archive is None:
-                skipped.append(name)
+                unread.append(name)
                 continue
             evidence += repository_evidence(
                 name,
@@ -305,4 +335,4 @@ def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
                 0 if commits.is_error else len(commits.json()),
                 datetime.fromisoformat(repo["pushed_at"]),
             )
-    return evidence, skipped
+    return evidence, _report(username, listed, own, unread)

@@ -1,4 +1,4 @@
-from sqlalchemy import column, select, table
+from sqlalchemy import column, desc, select, table
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.models import Cv, Profile
@@ -9,13 +9,16 @@ _identities = table(
     column("user_id"),
     column("provider"),
     column("identity_data", JSONB),
+    column("created_at"),
     schema="auth",
 )
 
-# The GitHub account this person proved is theirs by signing in to it.
+# The GitHub account this person proved is theirs by signing in to it. When they have
+# connected more than one, the newest is the one they want to use.
 GITHUB_USERNAME = (
     select(_identities.c.identity_data["user_name"].astext)
     .where(_identities.c.user_id == Profile.id, _identities.c.provider == "github")
+    .order_by(desc(_identities.c.created_at))
     .limit(1)
     .correlate(Profile)
     .scalar_subquery()
@@ -30,6 +33,9 @@ def student_details(profile: Profile, cv: Cv | None, github: str | None) -> Stud
         leetcode_username=profile.leetcode_username,
         cv=CvOut.model_validate(cv) if cv else None,
         visible_to_companies=profile.visible_to_companies,
+        city=profile.city,
+        has_degree=profile.has_degree,
+        years_experience=profile.years_experience,
         # GitHub and a CV finish the profile. The evaluation also needs LeetCode.
         profile_complete=complete,
         ready_for_evaluation=complete and bool(profile.leetcode_username),

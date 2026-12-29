@@ -1,11 +1,27 @@
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-from app.routers import companies, evaluations, me
+from app.config import get_settings
+from app.job_sources import keep_collecting
+from app.routers import companies, evaluations, jobs, me
 
-app = FastAPI(title="SkillVerity API")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    stop = threading.Event()
+    if get_settings().collect_jobs:
+        threading.Thread(target=keep_collecting, args=(stop,), daemon=True).start()
+    yield
+    stop.set()
+
+
+app = FastAPI(title="SkillVerity API", lifespan=lifespan)
 app.include_router(me.router)
 app.include_router(companies.router)
 app.include_router(evaluations.router)
+app.include_router(jobs.router)
 
 
 @app.get("/health", tags=["health"])

@@ -29,6 +29,10 @@ class Profile(Base):
     full_name: Mapped[str]
     goal: Mapped[str | None]
     leetcode_username: Mapped[str | None]
+    # What job matching compares besides skills. Empty until the student fills it in.
+    city: Mapped[str | None]
+    has_degree: Mapped[bool | None]
+    years_experience: Mapped[int | None]
     visible_to_companies: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
@@ -127,3 +131,63 @@ class SkillScoreRow(Base):
     leetcode: Mapped[int]
     cv: Mapped[int]
     total: Mapped[int]
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    # "skillverity" when a company posted it here, or the site it came from.
+    source: Mapped[str]
+    external_id: Mapped[str]
+    company_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(Company.id, ondelete="CASCADE"))
+    # The same for one job on two sites, so it is only shown once.
+    fingerprint: Mapped[str]
+    title: Mapped[str]
+    company_name: Mapped[str]
+    place: Mapped[str]
+    remote: Mapped[bool] = mapped_column(server_default=text("false"))
+    employment_type: Mapped[str | None]
+    description: Mapped[str]
+    source_url: Mapped[str | None]
+    apply_url: Mapped[str]
+    required_skills: Mapped[list[str]]
+    preferred_skills: Mapped[list[str]] = mapped_column(server_default=text("'{}'"))
+    min_years: Mapped[int | None]
+    needs_degree: Mapped[bool] = mapped_column(server_default=text("false"))
+    posted_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+    closed_at: Mapped[datetime | None]
+    seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Opportunity(Base):
+    __tablename__ = "opportunities"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    # "admin" when someone at SkillVerity added it by hand.
+    source: Mapped[str]
+    external_id: Mapped[str]
+    kind: Mapped[str]
+    title: Mapped[str]
+    organiser: Mapped[str]
+    summary: Mapped[str] = mapped_column(server_default="")
+    place: Mapped[str]
+    url: Mapped[str]
+    starts_at: Mapped[datetime | None]
+    closes_at: Mapped[datetime | None]
+    seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class SourceRun(Base):
+    __tablename__ = "source_runs"
+
+    source: Mapped[str] = mapped_column(primary_key=True)
+    started_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+    found: Mapped[int] = mapped_column(server_default=text("0"))
+    problem: Mapped[str | None]

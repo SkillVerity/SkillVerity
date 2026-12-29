@@ -100,5 +100,10 @@ LIBRARIES: dict[str, tuple[str, ...]] = {
 LIBRARY_SKILLS = {library: skill for skill, names in LIBRARIES.items() for library in names}
 
 
+def skills_in_order(text: str) -> list[str]:
+    """Each skill once, in the order the text names them."""
+    return list(dict.fromkeys(_ALIASES[m.group().lower()] for m in _PATTERN.finditer(text)))
+
+
 def find_skills(text: str) -> set[str]:
-    return {_ALIASES[match.group().lower()] for match in _PATTERN.finditer(text)}
+    return set(skills_in_order(text))
