@@ -12,6 +12,7 @@ import tempfile
 import threading
 import time
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -20,7 +21,7 @@ import pixeltable_pgserver
 import uvicorn
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import create_engine, text
 
 SUPABASE_PORT, API_PORT = 54329, 8009
@@ -227,6 +228,11 @@ async def save_file(path: str, request: Request):
     return {}
 
 
+@fake.get("/storage/v1/object/authenticated/cvs/{path:path}")
+def read_file(path: str):
+    return Response(files[path])
+
+
 @fake.delete("/storage/v1/object/cvs/{path:path}")
 def delete_file(path: str):
     files.pop(path, None)
@@ -257,6 +263,22 @@ def stop():
     return {}
 
 
+def sample_github_evidence(username: str):
+    """What the GitHub reader would find, so the browser tests need no internet."""
+    from app.scoring import Evidence
+
+    time.sleep(1)
+    now = datetime.now(UTC)
+    old = now - timedelta(days=200)
+    return [
+        Evidence("Python", "github", "hostel-booking", "64 KB of code", 0.4, now),
+        Evidence("Python", "github", "attendance-api", "24 KB of code", 0.32, old),
+        Evidence("REST APIs", "github", "hostel-booking", "14 endpoints", 0.56, now),
+        Evidence("PostgreSQL", "github", "hostel-booking", "11 database files", 0.4, now),
+        Evidence("JavaScript", "github", "attendance-api", "2 KB of code", 0.12, old),
+    ], ["big-data-dump"]
+
+
 def main() -> None:
     global database, stop_postgres
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
@@ -270,8 +292,11 @@ def main() -> None:
         from alembic import command
         from alembic.config import Config
 
+        from app import evaluation
         from app.config import get_settings
         from app.main import app
+
+        evaluation.github_evidence = sample_github_evidence
 
         database = create_engine(get_settings().database_url)
         with database.begin() as db:

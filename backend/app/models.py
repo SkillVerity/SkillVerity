@@ -2,9 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, MetaData, func, text
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, MetaData, String, func, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Supabase's public data API only serves the "public" schema, so these tables
 # can be reached through this backend and nowhere else.
@@ -13,7 +13,11 @@ SCHEMA = "app"
 
 class Base(DeclarativeBase):
     metadata = MetaData(schema=SCHEMA)
-    type_annotation_map = {datetime: DateTime(timezone=True), dict[str, Any]: JSONB}
+    type_annotation_map = {
+        datetime: DateTime(timezone=True),
+        dict[str, Any]: JSONB,
+        list[str]: ARRAY(String),
+    }
 
 
 class Profile(Base):
@@ -71,3 +75,55 @@ class AuditLog(Base):
     entity_id: Mapped[uuid.UUID | None]
     details: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Evaluation(Base):
+    """One look at a student's work: collecting, then review, then scored (or failed)."""
+
+    __tablename__ = "evaluations"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Profile.id, ondelete="CASCADE"))
+    status: Mapped[str]
+    # Safe to show to the student.
+    problem: Mapped[str | None]
+    notes: Mapped[list[str]] = mapped_column(server_default=text("'{}'"))
+    # Skills the student said they did not use themselves.
+    removed_skills: Mapped[list[str]] = mapped_column(server_default=text("'{}'"))
+    # The rules at the time, so an old score can always be explained.
+    rules: Mapped[dict[str, Any] | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    scored_at: Mapped[datetime | None]
+
+    evidence: Mapped[list["EvidenceItem"]] = relationship(
+        order_by="EvidenceItem.id", passive_deletes=True
+    )
+    scores: Mapped[list["SkillScoreRow"]] = relationship(passive_deletes=True)
+
+
+class EvidenceItem(Base):
+    __tablename__ = "evidence"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    evaluation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Evaluation.id, ondelete="CASCADE"))
+    skill: Mapped[str]
+    source: Mapped[str]
+    title: Mapped[str]
+    detail: Mapped[str]
+    depth: Mapped[float]
+    worked_at: Mapped[datetime | None]
+
+
+class SkillScoreRow(Base):
+    __tablename__ = "skill_scores"
+
+    evaluation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Evaluation.id, ondelete="CASCADE"), primary_key=True
+    )
+    skill: Mapped[str] = mapped_column(primary_key=True)
+    github: Mapped[int]
+    leetcode: Mapped[int]
+    cv: Mapped[int]
+    total: Mapped[int]

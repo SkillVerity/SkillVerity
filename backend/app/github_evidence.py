@@ -1,0 +1,308 @@
+"""Reads someone's own public repositories and finds the skills they show.
+
+The code is read in memory, never run and never stored. Only short facts are kept,
+such as "12 endpoints".
+"""
+
+import hashlib
+import io
+import json
+import re
+import tarfile
+import time
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import PurePosixPath
+from urllib.parse import quote
+
+import httpx
+
+from app.config import get_settings
+from app.scoring import RULES, Evidence, step
+from app.skills import LANGUAGES, LIBRARY_SKILLS
+
+MAX_REPOSITORIES = 10
+MAX_ARCHIVE_BYTES = 15 * 1024 * 1024
+MAX_UNPACKED_BYTES = 120 * 1024 * 1024
+MAX_FILES = 6_000
+MAX_FILE_BYTES = 400 * 1024
+MAX_SECONDS = 300
+
+SKIPPED_FOLDERS = {
+    ".git", ".next", ".venv", "__pycache__", "bin", "bower_components", "build", "coverage",
+    "dist", "env", "node_modules", "obj", "out", "site-packages", "static", "target",
+    "third_party", "vendor", "venv",
+}  # fmt: skip
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+_ENDPOINTS = {
+    "Python": re.compile(
+        r"^\s*@\w+\.(?:get|post|put|patch|delete|route|websocket)\(|^\s*(?:re_)?path\(\s*r?['\"]",
+        re.MULTILINE,
+    ),
+    "JavaScript": re.compile(
+        r"\b(?:app|router|server|api)\.(?:get|post|put|patch|delete)\(\s*['\"`]/"
+        r"|^export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b"
+        r"|^\s*@(?:Get|Post|Put|Patch|Delete)\(",
+        re.MULTILINE,
+    ),
+    "Java": re.compile(r"^\s*@(?:Get|Post|Put|Patch|Delete)Mapping\b", re.MULTILINE),
+    "C#": re.compile(r"\[Http(?:Get|Post|Put|Patch|Delete)\b|\.Map(?:Get|Post|Put|Delete)\("),
+    "PHP": re.compile(r"\bRoute::(?:get|post|put|patch|delete|apiResource)\("),
+    "Go": re.compile(r"\.(?:GET|POST|PUT|PATCH|DELETE)\(\s*\""),
+}
+_ENDPOINTS["TypeScript"] = _ENDPOINTS["JavaScript"]
+_ENDPOINTS["Kotlin"] = _ENDPOINTS["Java"]
+_TEST_FILE = re.compile(
+    r"^test_.+\.py$|_test\.(?:py|go)$|\.(?:test|spec)\.[jt]sx?$|Tests?\.(?:java|cs|kt)$"
+)
+# A name at the start of a line, or in quotes, as in requirements.txt and pyproject.toml.
+_REQUIREMENT = re.compile(r"(?:^\s*|[\"'])([A-Za-z0-9][\w.-]*)", re.MULTILINE)
+
+
+class GitHubUnavailable(Exception):
+    """GitHub could not be read now. The message is safe to show."""
+
+
+@dataclass
+class Repository:
+    """The facts we count in one repository."""
+
+    code_bytes: Counter[str] = field(default_factory=Counter)
+    libraries: set[str] = field(default_factory=set)
+    endpoints: int = 0
+    test_files: int = 0
+    database_files: int = 0
+    dockerfile: bool = False
+    docker_compose: bool = False
+    kubernetes: bool = False
+    names_postgres: bool = False
+
+
+def _notebook_code(text: str) -> str:
+    """Only the code that was written, not the charts and tables a notebook also saves."""
+    try:
+        cells = json.loads(text)["cells"]
+        return "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
+def _libraries(name: str, text: str) -> set[str]:
+    if name in ("package.json", "composer.json"):
+        try:
+            data = json.loads(text)
+            groups = ("dependencies", "devDependencies", "require")
+            return {library.lower() for group in groups for library in data.get(group) or {}}
+        except (ValueError, AttributeError, TypeError):
+            return set()
+    if name == "pom.xml":
+        return {found.lower() for found in re.findall(r"<artifactId>([^<]+)</artifactId>", text)}
+    if name in ("build.gradle", "build.gradle.kts"):
+        return {found.lower() for found in re.findall(r"['\"][\w.-]+:([\w.-]+)", text)}
+    if name.endswith(".csproj"):
+        return {found.lower() for found in re.findall(r"Include=\"([\w.-]+)", text)}
+    return {found.lower() for found in _REQUIREMENT.findall(text)}
+
+
+def _lists_libraries(name: str) -> bool:
+    return (
+        name in ("package.json", "composer.json", "pom.xml", "pubspec.yaml", "pyproject.toml")
+        or name in ("Pipfile", "build.gradle", "build.gradle.kts")
+        or name.endswith(".csproj")
+        or (name.startswith("requirements") and name.endswith(".txt"))
+    )
+
+
+def inspect(files: Iterator[tuple[PurePosixPath, bytes]], seen: set[bytes]) -> Repository:
+    """Counts the facts. `seen` holds the files of earlier repositories, so that copying the
+    same file into several projects earns nothing extra."""
+    repo = Repository()
+    for path, data in files:
+        name, folders = path.name, {part.lower() for part in path.parts[:-1]}
+        lower = name.lower()
+        text = data.decode("utf-8", errors="ignore")
+        in_migrations = bool(folders & {"migrations", "migration"})
+
+        if lower == "dockerfile" or lower.endswith(".dockerfile"):
+            repo.dockerfile = True
+        elif re.fullmatch(r"(?:docker-)?compose(?:\.[\w-]+)?\.ya?ml", lower):
+            repo.docker_compose = True
+        elif path.suffix in (".yaml", ".yml"):
+            repo.kubernetes |= bool(
+                re.search(r"^apiVersion:", text, re.M)
+                and re.search(r"^kind:\s*(?:Deployment|Service|StatefulSet)\b", text, re.M)
+            )
+        if _lists_libraries(name):
+            repo.libraries |= _libraries(name, text)
+        if path.suffix == ".sql" or (in_migrations and name != "__init__.py"):
+            repo.database_files += 1
+        if path.suffix != ".md" and re.search(r"\bpostgres(?:ql)?\b", text, re.IGNORECASE):
+            repo.names_postgres = True
+
+        language = LANGUAGES.get(path.suffix.lower())
+        if language is None or in_migrations or ".min." in lower:
+            continue
+        fingerprint = hashlib.sha256(data).digest()
+        if fingerprint in seen:
+            continue
+        seen.add(fingerprint)
+        if path.suffix == ".ipynb":
+            text = _notebook_code(text)
+        repo.code_bytes[language] += len(text.encode())
+        if _TEST_FILE.search(name):
+            repo.test_files += 1
+        elif language in _ENDPOINTS:
+            repo.endpoints += len(_ENDPOINTS[language].findall(text))
+    return repo
+
+
+def _count(amount: int, one: str, many: str | None = None) -> str:
+    return f"{amount} {one if amount == 1 else many or one + 's'}"
+
+
+def repository_evidence(
+    name: str, repo: Repository, own_commits: int, worked_at: datetime
+) -> list[Evidence]:
+    rules = RULES["github_depth"]
+    # Work that arrives in one or two commits may be someone else's, so it earns less.
+    share = step(rules["own_commits_share"], own_commits)
+    found: dict[str, tuple[float, str]] = {}
+
+    for language, size in repo.code_bytes.items():
+        kb = size / 1024
+        found[language] = (step(rules["code_kb"], kb), f"{max(1, round(kb))} KB of code")
+    for library in sorted(repo.libraries & LIBRARY_SKILLS.keys()):
+        found.setdefault(
+            LIBRARY_SKILLS[library], (rules["uses_library"], f"Uses {library} in the project")
+        )
+    if repo.endpoints:
+        found["REST APIs"] = (
+            step(rules["endpoints"], repo.endpoints),
+            _count(repo.endpoints, "endpoint"),
+        )
+    if "PostgreSQL" in found or (repo.names_postgres and repo.database_files):
+        detail = (
+            _count(repo.database_files, "database file")
+            if repo.database_files
+            else "Connects to PostgreSQL"
+        )
+        found["PostgreSQL"] = (step(rules["database_files"], repo.database_files), detail)
+    if repo.dockerfile or repo.docker_compose:
+        parts = ["Dockerfile"] * repo.dockerfile + ["Compose file"] * repo.docker_compose
+        depth = rules["dockerfile"] * repo.dockerfile
+        depth += rules["docker_compose"] * repo.docker_compose
+        found["Docker"] = (depth, " and ".join(parts))
+    if repo.kubernetes:
+        found["Kubernetes"] = (rules["uses_library"], "Kubernetes settings")
+    if repo.test_files:
+        found["Testing"] = (
+            step(rules["test_files"], repo.test_files),
+            _count(repo.test_files, "test file"),
+        )
+
+    evidence = [
+        Evidence(skill, "github", name, detail, round(depth * share, 4), worked_at)
+        for skill, (depth, detail) in found.items()
+        if depth
+    ]
+    if git := step(rules["commits"], own_commits):
+        commits = "100 or more commits" if own_commits >= 100 else _count(own_commits, "commit")
+        evidence.append(Evidence("Git", "github", name, commits, git, worked_at))
+    return evidence
+
+
+def unpack(archive: bytes) -> Iterator[tuple[PurePosixPath, bytes]]:
+    """Reads files from the archive in memory, with limits so a huge one cannot fill it."""
+    total = 0
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r|gz") as tar:
+            for number, member in enumerate(tar):
+                total += member.size
+                if number >= MAX_FILES or total > MAX_UNPACKED_BYTES:
+                    return
+                path = PurePosixPath(*PurePosixPath(member.name).parts[1:])
+                if (
+                    not member.isfile()
+                    or member.size > MAX_FILE_BYTES
+                    or {part.lower() for part in path.parts[:-1]} & SKIPPED_FOLDERS
+                ):
+                    continue
+                if file := tar.extractfile(member):
+                    yield path, file.read()
+    except (tarfile.TarError, EOFError, OSError):
+        return
+
+
+def _client() -> httpx.Client:
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "SkillVerity"}
+    if token := get_settings().github_token:
+        headers["Authorization"] = f"Bearer {token}"
+    return httpx.Client(headers=headers, timeout=30, follow_redirects=True)
+
+
+def _get(client: httpx.Client, path: str, **params: str | int) -> httpx.Response:
+    try:
+        response = client.get(f"https://api.github.com{path}", params=params)
+    except httpx.HTTPError as error:
+        raise GitHubUnavailable("GitHub did not answer. Try again in a moment.") from error
+    if response.status_code in (403, 429):
+        raise GitHubUnavailable("GitHub is busy right now. Try again in about an hour.")
+    return response
+
+
+def _download(full_name: str, branch: str, stop_at: float) -> bytes | None:
+    url = f"https://codeload.github.com/{full_name}/tar.gz/refs/heads/{quote(branch)}"
+    data = bytearray()
+    try:
+        # Our token is left out on purpose: only what everyone can see may count.
+        with httpx.stream("GET", url, timeout=30) as response:
+            if response.is_error:
+                return None
+            for chunk in response.iter_bytes():
+                data += chunk
+                if len(data) > MAX_ARCHIVE_BYTES or time.monotonic() > stop_at:
+                    return None
+    except httpx.HTTPError:
+        return None
+    return bytes(data)
+
+
+def github_evidence(username: str) -> tuple[list[Evidence], list[str]]:
+    """Returns the evidence, and the names of repositories that could not be read."""
+    stop_at = time.monotonic() + MAX_SECONDS
+    evidence: list[Evidence] = []
+    skipped: list[str] = []
+    seen: set[bytes] = set()
+    with _client() as client:
+        response = _get(
+            client, f"/users/{username}/repos", type="owner", sort="pushed", per_page=100
+        )
+        if response.is_error:
+            raise GitHubUnavailable("We could not find your GitHub work. Try again in a moment.")
+        # A fork is mostly someone else's work.
+        own = [
+            repo
+            for repo in response.json()
+            if not repo["fork"]
+            and not repo["private"]
+            and repo["size"]
+            and repo["pushed_at"]
+            and _SAFE_NAME.match(repo["full_name"])
+        ]
+        for repo in own[:MAX_REPOSITORIES]:
+            full_name, name = repo["full_name"], repo["name"]
+            commits = _get(client, f"/repos/{full_name}/commits", author=username, per_page=100)
+            archive = _download(full_name, repo["default_branch"], stop_at)
+            if archive is None:
+                skipped.append(name)
+                continue
+            evidence += repository_evidence(
+                name,
+                inspect(unpack(archive), seen),
+                0 if commits.is_error else len(commits.json()),
+                datetime.fromisoformat(repo["pushed_at"]),
+            )
+    return evidence, skipped

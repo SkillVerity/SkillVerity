@@ -1,0 +1,186 @@
+"""Collects a student's evidence in the background, and scores it once they have checked it."""
+
+import logging
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app import cv_files
+from app.auth import Account
+from app.cv_evidence import UnreadableCv, cv_evidence, read_text
+from app.db import get_engine
+from app.github_evidence import GitHubUnavailable, github_evidence
+from app.models import Evaluation, EvidenceItem, SkillScoreRow
+from app.schemas import (
+    EvaluationsOut,
+    EvidenceOut,
+    PendingEvaluation,
+    ScoredEvaluation,
+    SkillOut,
+)
+from app.scoring import RULES, Evidence, overall_score, points, score_skills
+
+log = logging.getLogger(__name__)
+
+# Longer than the slowest collection. After this, a stopped server is the likely reason.
+STALE_AFTER = timedelta(minutes=10)
+STOPPED = "The check stopped before it finished. Please start it again."
+
+
+def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: str) -> None:
+    """Runs after the answer is sent, so it uses the database only at the very end."""
+    problem: str | None = None
+    notes: list[str] = []
+    evidence: list[Evidence] = []
+    try:
+        evidence, skipped = github_evidence(github)
+        if skipped:
+            notes.append(f"Too large or not readable, so not counted: {', '.join(skipped)}.")
+        data = cv_files.load(account, cv_path)
+        if data is None:
+            problem = "We could not open your CV. Try again, or upload it again."
+        else:
+            evidence += cv_evidence(read_text(data))
+    except GitHubUnavailable as error:
+        problem = str(error)
+    except UnreadableCv:
+        notes.append(
+            "We could not read any text in your CV, so it gives no points. A CV saved from Word"
+            " or Google Docs works better than a scanned picture."
+        )
+    except Exception:
+        log.exception("An evaluation failed")
+        problem = "Something went wrong on our side. Please try again."
+
+    with Session(get_engine()) as db:
+        evaluation = db.get(Evaluation, evaluation_id, with_for_update=True)
+        if evaluation is None or evaluation.status != "collecting":
+            return
+        evaluation.status, evaluation.problem = ("failed", problem) if problem else ("review", None)
+        evaluation.notes = notes
+        if not problem:
+            db.add_all(
+                EvidenceItem(
+                    evaluation_id=evaluation_id,
+                    skill=item.skill,
+                    source=item.source,
+                    title=item.title,
+                    detail=item.detail,
+                    depth=item.depth,
+                    worked_at=item.worked_at,
+                )
+                for item in evidence
+            )
+        db.commit()
+
+
+def as_evidence(item: EvidenceItem) -> Evidence:
+    return Evidence(item.skill, item.source, item.title, item.detail, item.depth, item.worked_at)
+
+
+def score(evaluation: Evaluation, removed: list[str]) -> list[SkillScoreRow]:
+    """Mark the evaluation as scored and return the rows to save."""
+    now = datetime.now(UTC)
+    found = {item.skill for item in evaluation.evidence}
+    evaluation.removed_skills = sorted(found & set(removed))
+    evaluation.rules = RULES
+    evaluation.status, evaluation.scored_at = "scored", now
+    kept = [
+        as_evidence(item)
+        for item in evaluation.evidence
+        if item.skill not in evaluation.removed_skills
+    ]
+    return [
+        SkillScoreRow(
+            evaluation_id=evaluation.id,
+            skill=row.skill,
+            github=row.github,
+            leetcode=row.leetcode,
+            cv=row.cv,
+            total=row.total,
+        )
+        for row in score_skills(kept, now)
+    ]
+
+
+def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
+    proven_from = (evaluation.rules or RULES)["proven_from"]
+    return [
+        SkillOut(
+            skill=row.skill,
+            github=row.github,
+            leetcode=row.leetcode,
+            cv=row.cv,
+            total=row.total,
+            proven=row.total >= proven_from,
+            evidence=[
+                EvidenceOut(
+                    source=item.source,
+                    title=item.title,
+                    detail=item.detail,
+                    worked_at=item.worked_at,
+                    points=round(points(as_evidence(item), now), 1),
+                )
+                for item in evaluation.evidence
+                if item.skill == row.skill
+            ],
+        )
+        for row in scores
+    ]
+
+
+def is_stale(evaluation: Evaluation) -> bool:
+    return (
+        evaluation.status == "collecting"
+        and datetime.now(UTC) - evaluation.created_at > STALE_AFTER
+    )
+
+
+def latest(db: Session, profile_id: uuid.UUID, *statuses: str) -> Evaluation | None:
+    query = (
+        select(Evaluation)
+        .where(Evaluation.profile_id == profile_id)
+        .options(selectinload(Evaluation.evidence), selectinload(Evaluation.scores))
+        .order_by(Evaluation.created_at.desc())
+        .limit(1)
+    )
+    if statuses:
+        query = query.where(Evaluation.status.in_(statuses))
+    return db.scalar(query)
+
+
+def describe(db: Session, profile_id: uuid.UUID, goal: str | None) -> EvaluationsOut:
+    newest = latest(db, profile_id)
+    scored = newest if newest and newest.status == "scored" else None
+    if newest and not scored:
+        scored = latest(db, profile_id, "scored")
+
+    pending = None
+    if newest and newest.status != "scored":
+        now = datetime.now(UTC)
+        stale = is_stale(newest)
+        previously_removed = scored.removed_skills if scored else []
+        found = score_skills([as_evidence(item) for item in newest.evidence], now)
+        pending = PendingEvaluation(
+            id=newest.id,
+            status="failed" if stale else newest.status,
+            problem=STOPPED if stale else newest.problem,
+            notes=newest.notes,
+            skills=_skills(newest, found, now),
+            # Start from last time's answer, so nobody has to remove the same skill twice.
+            removed_skills=[row.skill for row in found if row.skill in previously_removed],
+        )
+    if scored is None:
+        return EvaluationsOut(pending=pending, scored=None)
+    rows = sorted(scored.scores, key=lambda row: (-row.total, row.skill))
+    return EvaluationsOut(
+        pending=pending,
+        scored=ScoredEvaluation(
+            scored_at=scored.scored_at,
+            overall=overall_score(goal, {row.skill: row.total for row in rows}),
+            notes=scored.notes,
+            skills=_skills(scored, rows, scored.scored_at),
+        ),
+    )

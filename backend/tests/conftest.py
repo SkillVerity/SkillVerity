@@ -35,6 +35,7 @@ SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 @pytest.fixture(scope="session")
 def engine(tmp_path_factory):
     server = pixeltable_pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="stop")
+    os.environ["GITHUB_TOKEN"] = ""
     os.environ["DATABASE_URL"] = server.get_uri()
     get_settings.cache_clear()
     get_engine.cache_clear()
@@ -64,7 +65,10 @@ def storage(monkeypatch):
         state.requests.append(request)
         if state.fail:
             return httpx.Response(500)
-        path = request.url.path.removeprefix("/storage/v1/object/cvs/")
+        path = request.url.path.split("/cvs/", 1)[1]
+        if request.method == "GET":
+            found = path in state.files
+            return httpx.Response(200 if found else 404, content=state.files.get(path, b""))
         if request.method == "POST":
             state.files[path] = request.content
         elif state.files.pop(path, None) is None:

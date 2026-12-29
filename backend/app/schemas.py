@@ -3,9 +3,18 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-Goal = Literal["Backend developer", "Data engineer", "Full stack developer"]
+from app.scoring import GOALS
+
+
+def _known_goal(value: str) -> str:
+    if value not in GOALS:
+        raise ValueError("Choose one of the goals.")
+    return value
+
+
+Goal = Annotated[str, AfterValidator(_known_goal)]
 CompanyStatus = Literal["pending", "needs_correction", "approved", "rejected"]
 
 
@@ -89,3 +98,50 @@ class MeOut(BaseModel):
     full_name: str | None
     student: StudentOut | None = None
     company: CompanyOut | None = None
+
+
+class EvidenceOut(BaseModel):
+    source: Literal["github", "leetcode", "cv"]
+    title: str
+    detail: str
+    worked_at: datetime | None
+    points: float
+
+
+class SkillOut(BaseModel):
+    skill: str
+    github: int
+    leetcode: int
+    cv: int
+    total: int
+    proven: bool
+    evidence: list[EvidenceOut]
+
+
+class PendingEvaluation(BaseModel):
+    id: uuid.UUID
+    status: Literal["collecting", "review", "failed"]
+    problem: str | None
+    notes: list[str]
+    # Filled while the student checks what was found.
+    skills: list[SkillOut]
+    removed_skills: list[str]
+
+
+class ScoredEvaluation(BaseModel):
+    scored_at: datetime
+    overall: int | None
+    notes: list[str]
+    skills: list[SkillOut]
+
+
+class EvaluationsOut(BaseModel):
+    """The latest scores stay visible while a newer evaluation is still open."""
+
+    pending: PendingEvaluation | None
+    scored: ScoredEvaluation | None
+
+
+class EvaluationConfirm(BaseModel):
+    evaluation_id: uuid.UUID
+    removed_skills: Annotated[list[Annotated[str, _text(60)]], Field(max_length=100)] = []

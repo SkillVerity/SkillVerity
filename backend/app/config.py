@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     supabase_url: str = Field(min_length=1)
     supabase_publishable_key: str = Field(min_length=1)
     database_url: str = Field(min_length=1)
+    # Optional. Without it GitHub allows 60 questions an hour for everyone together.
+    github_token: str = ""
 
     @field_validator("supabase_url")
     @classmethod

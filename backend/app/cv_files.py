@@ -52,7 +52,8 @@ def _request(method: str, path: str, account: Account, **kwargs) -> httpx.Respon
         "Authorization": f"Bearer {account.token}",
         **kwargs.pop("headers", {}),
     }
-    url = f"{settings.supabase_url}/storage/v1/object/{BUCKET}/{path}"
+    kind = "object/authenticated" if method == "GET" else "object"
+    url = f"{settings.supabase_url}/storage/v1/{kind}/{BUCKET}/{path}"
     return get_http().request(method, url, headers=headers, **kwargs)
 
 
@@ -70,6 +71,14 @@ def save(account: Account, data: bytes, content_type: str) -> str:
     if response.is_error:
         raise unavailable
     return path
+
+
+def load(account: Account, path: str) -> bytes | None:
+    try:
+        response = _request("GET", path, account)
+    except httpx.HTTPError:
+        return None
+    return response.content if response.is_success else None
 
 
 def delete(account: Account, path: str) -> bool:
