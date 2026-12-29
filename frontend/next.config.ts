@@ -15,6 +15,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
   turbopack: { root: import.meta.dirname },
   // A CV can be 5 MB, plus the rest of the form around it.
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
