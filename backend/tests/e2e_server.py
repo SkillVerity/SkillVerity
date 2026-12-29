@@ -1,0 +1,276 @@
+"""Runs the real API and a temporary Postgres next to a small stand-in for Supabase.
+
+The browser tests use this, so they never touch the real project:
+    python -m tests.e2e_server
+"""
+
+import base64
+import hashlib
+import json
+import os
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+from urllib.parse import urlencode
+
+import jwt
+import pixeltable_pgserver
+import uvicorn
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy import create_engine, text
+
+SUPABASE_PORT, API_PORT = 54329, 8009
+URL = f"http://localhost:{SUPABASE_PORT}"
+
+fake = FastAPI()
+key = ec.generate_private_key(ec.SECP256R1())
+users: dict[str, dict] = {}  # by email
+codes: dict[str, tuple[str, str]] = {}  # code -> (email, challenge)
+refresh_tokens: dict[str, str] = {}
+links: dict[str, str] = {}  # the last link emailed to each address
+files: dict[str, bytes] = {}
+database = None
+
+
+def problem(status: int, code: str) -> JSONResponse:
+    return JSONResponse({"code": status, "error_code": code, "msg": code}, status)
+
+
+def save_user(email: str, password: str | None, data: dict, confirmed: bool) -> dict:
+    user = {"id": str(uuid.uuid4()), "email": email, "password": password, "data": data}
+    user["confirmed"] = confirmed
+    users[email] = user
+    with database.begin() as db:
+        db.execute(
+            text("insert into auth.users values (:id, :email, case when :ok then now() end)"),
+            {"id": user["id"], "email": email, "ok": confirmed},
+        )
+    return user
+
+
+def confirm(user: dict) -> None:
+    user["confirmed"] = True
+    with database.begin() as db:
+        db.execute(
+            text("update auth.users set email_confirmed_at = now() where id = :id"),
+            {"id": user["id"]},
+        )
+
+
+def add_github(user: dict, name: str) -> None:
+    with database.begin() as db:
+        db.execute(
+            text(
+                "insert into auth.identities values"
+                " (:id, 'github', jsonb_build_object('user_name', cast(:name as text)))"
+            ),
+            {"id": user["id"], "name": name},
+        )
+
+
+def public(user: dict) -> dict:
+    return {
+        "id": user["id"],
+        "aud": "authenticated",
+        "role": "authenticated",
+        "email": user["email"],
+        "user_metadata": user["data"],
+        "app_metadata": {},
+        "identities": [{"provider": "email"}],
+        "created_at": "2026-01-01T00:00:00Z",
+    }
+
+
+def session(user: dict) -> dict:
+    now = int(time.time())
+    claims = {
+        "sub": user["id"],
+        "email": user["email"],
+        "aud": "authenticated",
+        "role": "authenticated",
+        "iss": f"{URL}/auth/v1",
+        "iat": now,
+        "exp": now + 3600,
+        "user_metadata": user["data"],
+    }
+    refresh = uuid.uuid4().hex
+    refresh_tokens[refresh] = user["email"]
+    return {
+        "access_token": jwt.encode(claims, key, algorithm="ES256", headers={"kid": "e2e"}),
+        "token_type": "bearer",
+        "expires_in": 3600,
+        "expires_at": now + 3600,
+        "refresh_token": refresh,
+        "user": public(user),
+    }
+
+
+def new_code(email: str, challenge: str) -> str:
+    code = uuid.uuid4().hex
+    codes[code] = (email, challenge)
+    return code
+
+
+def signed_in(request: Request) -> dict:
+    token = request.headers["authorization"].removeprefix("Bearer ")
+    claims = jwt.decode(token, key.public_key(), algorithms=["ES256"], audience="authenticated")
+    return users[claims["email"]]
+
+
+@fake.get("/auth/v1/settings")
+def settings():
+    return {"external": {"email": True, "github": True, "google": True}}
+
+
+@fake.get("/auth/v1/.well-known/jwks.json")
+def jwks():
+    public_key = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(key.public_key()))
+    return {"keys": [{**public_key, "kid": "e2e", "alg": "ES256", "use": "sig"}]}
+
+
+@fake.post("/auth/v1/signup")
+async def sign_up(request: Request, redirect_to: str):
+    body = await request.json()
+    email = body["email"].lower()
+    if email not in users:
+        # Acts as if "Confirm email" were switched off, for addresses that ask for it.
+        if email.startswith("unconfirmed-"):
+            return session(save_user(email, body["password"], body["data"], True))
+        user = save_user(email, body["password"], body["data"], False)
+        links[email] = f"{redirect_to}?code={new_code(email, body['code_challenge'])}"
+        return public(user)
+    return {**public(users[email]), "identities": []}
+
+
+@fake.post("/auth/v1/recover")
+async def recover(request: Request, redirect_to: str):
+    body = await request.json()
+    if body["email"] in users:
+        code = new_code(body["email"], body["code_challenge"])
+        links[body["email"]] = f"{redirect_to}?code={code}"
+    return {}
+
+
+@fake.post("/auth/v1/resend")
+def resend():
+    return {}
+
+
+@fake.post("/auth/v1/token")
+async def token(request: Request, grant_type: str):
+    body = await request.json()
+    if grant_type == "password":
+        user = users.get(body["email"].lower())
+        if not user or user["password"] != body["password"]:
+            return problem(400, "invalid_credentials")
+        return session(user) if user["confirmed"] else problem(400, "email_not_confirmed")
+    if grant_type == "refresh_token":
+        return session(users[refresh_tokens.pop(body["refresh_token"])])
+    email, challenge = codes.pop(body["auth_code"], ("", ""))
+    digest = hashlib.sha256(body["code_verifier"].encode()).digest()
+    if base64.urlsafe_b64encode(digest).rstrip(b"=").decode() != challenge:
+        return problem(400, "bad_code_verifier")
+    confirm(users[email])
+    return session(users[email])
+
+
+@fake.get("/auth/v1/authorize")
+def authorize(provider: str, redirect_to: str, code_challenge: str):
+    email = f"{provider}-user@example.com"
+    if email not in users:
+        user = save_user(email, None, {"full_name": "Hina Raza"}, True)
+        if provider == "github":
+            add_github(user, "hina-raza")
+    return RedirectResponse(f"{redirect_to}?code={new_code(email, code_challenge)}")
+
+
+@fake.get("/auth/v1/user/identities/authorize")
+def link_identity(request: Request, redirect_to: str, code_challenge: str):
+    query = {"email": signed_in(request)["email"], "to": redirect_to, "challenge": code_challenge}
+    return {"url": f"{URL}/fake-github?{urlencode(query)}"}
+
+
+@fake.get("/fake-github")
+def fake_github(email: str, to: str, challenge: str):
+    if "taken" in email:
+        return RedirectResponse(f"{to}?error=server_error&error_code=identity_already_exists")
+    add_github(users[email], "ayesha-khan")
+    return RedirectResponse(f"{to}?code={new_code(email, challenge)}")
+
+
+@fake.get("/auth/v1/user")
+def read_user(request: Request):
+    return public(signed_in(request))
+
+
+@fake.put("/auth/v1/user")
+async def update_user(request: Request):
+    user = signed_in(request)
+    user["password"] = (await request.json())["password"]
+    return public(user)
+
+
+@fake.post("/auth/v1/logout", status_code=204)
+def logout():
+    return None
+
+
+@fake.post("/storage/v1/object/cvs/{path:path}")
+async def save_file(path: str, request: Request):
+    files[path] = await request.body()
+    return {}
+
+
+@fake.delete("/storage/v1/object/cvs/{path:path}")
+def delete_file(path: str):
+    files.pop(path, None)
+    return {}
+
+
+@fake.get("/test/link")
+def last_link(email: str):
+    return {"url": links[email]}
+
+
+@fake.post("/test/admin")
+def add_admin(email: str, password: str):
+    user = save_user(email, password, {}, True)
+    with database.begin() as db:
+        db.execute(
+            text("insert into app.profiles (id, role, full_name) values (:id, 'admin', 'Admin')"),
+            {"id": user["id"]},
+        )
+    return {}
+
+
+def main() -> None:
+    global database
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        server = pixeltable_pgserver.get_server(Path(folder) / "pg", cleanup_mode="stop")
+        os.environ.update(
+            SUPABASE_URL=URL,
+            SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
+            DATABASE_URL=server.get_uri(),
+        )
+        from alembic import command
+        from alembic.config import Config
+
+        from app.config import get_settings
+        from app.main import app
+
+        database = create_engine(get_settings().database_url)
+        with database.begin() as db:
+            db.exec_driver_sql((Path(__file__).parent / "supabase_stub.sql").read_text())
+        command.upgrade(Config(Path(__file__).resolve().parents[1] / "alembic.ini"), "head")
+
+        fake_server = uvicorn.Server(uvicorn.Config(fake, port=SUPABASE_PORT, log_level="warning"))
+        threading.Thread(target=fake_server.run, daemon=True).start()
+        uvicorn.run(app, port=API_PORT, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()
