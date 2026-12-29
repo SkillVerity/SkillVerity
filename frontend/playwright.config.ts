@@ -8,8 +8,8 @@ const python = process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/
 export default defineConfig({
   testDir: "e2e",
   globalTeardown: "./e2e/stop.ts",
-  workers: 2,
-  fullyParallel: true,
+  // One at a time, so the tests also run well on a computer with 8 GB of memory.
+  workers: 1,
   timeout: 30_000,
   use: { baseURL: "http://localhost:3009", ...devices["Desktop Chrome"], channel: "chrome" },
   webServer: [
