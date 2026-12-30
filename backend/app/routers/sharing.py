@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import Student
 from app.db import DbSession
+from app.evaluation import points_from_private
 from app.hiring import latest_evaluations, study
 from app.models import Evaluation, Profile, SharedPage, log_action
 from app.schemas import ShareIn, ShareOut, SheetOut, SheetSkill, UpdateOut
@@ -45,20 +46,25 @@ def _is_shown(show: ShareIn | SharedPage, in_goal: bool, proven: bool) -> bool:
 def _sheet_skill(
     check: Evaluation, skill: str, total: int, in_goal: bool, proven: bool
 ) -> SheetSkill:
-    """One line of the page. Lines from the CV are counted, never quoted."""
+    """One line of the page. Lines from the CV are counted, never quoted, and a private project
+    shows only as points."""
     repositories = set()
     cv_lines = 0
     for item in check.evidence:
-        if item.skill == skill and item.source == "github":
+        if item.skill != skill:
+            continue
+        if item.source == "github" and not item.private:
             repositories.add(item.title)
-        elif item.skill == skill and item.source == "cv":
+        elif item.source == "cv":
             cv_lines += 1
+    github = {row.skill: row.github for row in check.scores}.get(skill, 0)
     return SheetSkill(
         skill=skill,
         total=total,
         proven=proven,
         in_goal=in_goal,
         repositories=len(repositories),
+        private_points=points_from_private(check, skill, github, check.scored_at),
         cv_lines=cv_lines,
     )
 
@@ -85,7 +91,9 @@ def _sheet(db: Session, student: Profile, show: ShareIn | SharedPage) -> SheetOu
 
     links = []
     if show.show_links and check.github_username:
-        repositories = {item.title for item in check.evidence if item.source == "github"}
+        repositories = {
+            item.title for item in check.evidence if item.source == "github" and not item.private
+        }
         for name in sorted(repositories):
             links.append(f"https://github.com/{check.github_username}/{name}")
 

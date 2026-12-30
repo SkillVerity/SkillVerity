@@ -43,7 +43,9 @@ Supabase provides sign-in, the PostgreSQL database and private CV storage. The b
 
 - GitHub gives up to 50 points, LeetCode 30 and the CV 20. A skill is proven from 50.
 - Work from the last 30 days keeps all of its points. Older work keeps 90%, 75% or 50%.
-- Only the student's own public repositories count, the 10 newest. Forks, library folders and repeated files earn nothing. Work added in only a few commits earns less.
+- All of the student's own repositories count. Each one is read once, and again only after it changed. Forks, library folders and repeated files earn nothing. Work added in only a few commits earns less.
+- A library such as React earns points for how it is used: in how many files, and how many different parts of it. Only listing it earns nothing.
+- Private repositories count only when the student picks them on GitHub. Access is read-only. Companies see how many points private work gives, never the names or the code.
 - The code is read in memory. It is never run or stored.
 - Text in a CV is only searched for skill names, so it cannot change a rule.
 
@@ -123,3 +125,11 @@ npm run test:e2e
 - When a profile is complete: `backend/app/students.py`
 - Every score rule (points for each source, proven mark, older work, depth of work, skills for each goal): `backend/app/scoring_rules.json`. Copy the file to `frontend/src/lib/scoring-rules.json` after a change. A test fails if the two differ.
 - Skills we know and how they are recognised: `backend/app/skills.py`
+
+## Private repositories (optional)
+
+A student can only share private repositories after SkillVerity has its own GitHub App:
+
+1. Register the app on GitHub under **Settings > Developer settings > GitHub Apps**. Give it the repository permission **Contents: Read-only**, turn the webhook off, let any account install it, and set the setup URL to `http://localhost:3000/profile`.
+2. Generate a private key there and move the `.pem` file into the project folder. Git ignores it.
+3. Fill in `GITHUB_APP_ID`, `GITHUB_APP_NAME` (the last part of the app's public link) and `GITHUB_APP_KEY` (the name of the `.pem` file) in `.env`, then start the app again.

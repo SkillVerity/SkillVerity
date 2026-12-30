@@ -25,7 +25,7 @@ export default async function CheckPage() {
         {pending.status === "collecting" && (
           <Panel className="px-5 py-6 sm:px-8">
             <WaitForResult />
-            <p role="status">Reading your public GitHub projects and your CV.</p>
+            <p role="status">Reading your GitHub projects and your CV. The first time takes the longest, because later we read only what changed.</p>
           </Panel>
         )}
         {pending.status === "failed" && (

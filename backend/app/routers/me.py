@@ -2,21 +2,22 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
-from sqlalchemy import or_, select, text
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
-from app import ai, cv_details, cv_files
+from app import ai, cv_details, cv_files, github_app
 from app.auth import Account, CurrentAccount, CurrentProfile, Student
 from app.cv_evidence import UnreadableCv, read_text
 from app.db import DbSession
-from app.models import Company, Cv, Profile, TeamMember, log_action
+from app.models import Company, Cv, Profile, SavedRepository, TeamMember, log_action
 from app.schemas import (
     AiOut,
     CompanyOut,
     CvDraft,
     CvRead,
+    GitHubLink,
     MeOut,
     NameUpdate,
     ProfileCreate,
@@ -171,6 +172,32 @@ def upload_cv(
     if old_path and not cv_files.delete(account, old_path):
         log.warning("An old CV file could not be removed from storage: %s", old_path)
     return describe(db, account)
+
+
+@router.put("/private-projects")
+def allow_private_projects(profile: Student, db: DbSession) -> GitHubLink:
+    """The student allows us to read private projects, and then picks them on GitHub."""
+    if not github_app.is_ready():
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Private projects are not available yet."
+        )
+    profile.private_allowed_at = func.now()
+    log_action(db, profile.id, "github.private_allowed")
+    db.commit()
+    return GitHubLink(url=github_app.install_link())
+
+
+@router.delete("/private-projects", status_code=status.HTTP_204_NO_CONTENT)
+def stop_private_projects(profile: Student, db: DbSession) -> None:
+    """Forgets what we counted in private projects. The next check leaves them out."""
+    profile.private_allowed_at = None
+    db.execute(
+        delete(SavedRepository).where(
+            SavedRepository.profile_id == profile.id, SavedRepository.private
+        )
+    )
+    log_action(db, profile.id, "github.private_stopped")
+    db.commit()
 
 
 @router.get("/ai")

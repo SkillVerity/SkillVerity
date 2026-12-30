@@ -168,6 +168,12 @@ class StudentOut(BaseModel):
     profile_complete: bool
     ready_for_evaluation: bool
     new_updates: int
+    # "not_ready" until SkillVerity has its GitHub App.
+    private_projects: Literal["not_ready", "off", "on"]
+
+
+class GitHubLink(BaseModel):
+    url: str
 
 
 class MeOut(BaseModel):
@@ -191,6 +197,8 @@ class EvidenceOut(BaseModel):
     detail: str
     worked_at: datetime | None
     points: float
+    # Only the student sees these lines.
+    private: bool = False
 
 
 class SkillOut(BaseModel):
@@ -200,6 +208,8 @@ class SkillOut(BaseModel):
     cv: int
     total: int
     proven: bool
+    # How many of the GitHub points come from private projects only.
+    private_points: int = 0
     evidence: list[EvidenceOut]
 
 
@@ -225,7 +235,7 @@ class ScoredEvaluation(BaseModel):
     notes: list[str]
     # What the student changed since, so the scores are out of date.
     # "old" means that the check is from before we could read everything.
-    changed: Literal["github", "cv", "old"] | None
+    changed: Literal["github", "cv", "old", "private_on", "private_off"] | None
     activity: list[ActivityOut]
     skills: list[SkillOut]
 
@@ -710,7 +720,9 @@ class SheetSkill(BaseModel):
     total: int
     proven: bool
     in_goal: bool
+    # Public ones only.
     repositories: int
+    private_points: int
     cv_lines: int
 
 

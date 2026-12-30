@@ -67,7 +67,7 @@ export function Activity({ items, until, username }: { items: Item[]; until: str
           ))}
         </ul>
       ) : (
-        <p className="mt-6 border-t border-line pt-4 text-mute">{`We saw no commits by ${username ?? "you"} on your own public projects in these four weeks. Commits in private projects, and in projects of other people, are not counted.`}</p>
+        <p className="mt-6 border-t border-line pt-4 text-mute">{`We saw no commits by ${username ?? "you"} on your own projects in these four weeks. Private projects count only if you share them, and projects of other people never do.`}</p>
       )}
     </Panel>
   );

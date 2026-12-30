@@ -69,7 +69,8 @@ def add_github(user: dict, name: str) -> None:
         db.execute(
             text(
                 "insert into auth.identities values"
-                " (:id, 'github', jsonb_build_object('user_name', cast(:name as text)))"
+                " (:id, 'github', jsonb_build_object('user_name',"
+                " cast(:name as text), 'provider_id', '7'))"
             ),
             {"id": user["id"], "name": name},
         )
@@ -258,6 +259,12 @@ def add_admin(email: str, password: str):
     return {}
 
 
+@fake.get("/test/pick-projects")
+def pick_projects():
+    """In place of the page on GitHub where a student picks private projects."""
+    return RedirectResponse("http://localhost:3009/profile")
+
+
 @fake.post("/test/stop")
 def stop():
     """Windows would keep Postgres running after the tests end, so they ask it to stop."""
@@ -421,7 +428,7 @@ async def add_company(request: Request):
     return {}
 
 
-def sample_github_evidence(username: str):
+def sample_github_evidence(username: str, *_, private_allowed: bool = False):
     """What the GitHub reader would find, so the browser tests need no internet."""
     from app.github_evidence import GitHubWork
     from app.scoring import Evidence
@@ -436,6 +443,9 @@ def sample_github_evidence(username: str):
         Evidence("PostgreSQL", "github", "hostel-booking", "11 database files", 0.4, now),
         Evidence("JavaScript", "github", "attendance-api", "2 KB of code", 0.12, old),
     ]
+    if private_allowed:
+        secret = "secret-shop"
+        evidence.append(Evidence("Docker", "github", secret, "Dockerfile", 0.35, now, private=True))
     days = [(0, 2), (3, 5), (8, 1), (9, 4)]
     activity = [
         {
@@ -465,11 +475,13 @@ def main() -> None:
         from alembic import command
         from alembic.config import Config
 
-        from app import evaluation
+        from app import evaluation, github_app
         from app.config import get_settings
         from app.main import app
 
         evaluation.github_evidence = sample_github_evidence
+        github_app.is_ready = lambda: True
+        github_app.install_link = lambda: f"http://127.0.0.1:{SUPABASE_PORT}/test/pick-projects"
 
         database = create_engine(get_settings().database_url)
         with database.begin() as db:

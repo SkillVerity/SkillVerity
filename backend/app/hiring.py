@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.evaluation import as_evidence
+from app.evaluation import as_evidence, points_from_private
 from app.matching import match
 from app.models import (
     Application,
@@ -176,7 +176,9 @@ def find_candidate(db: Session, company: Company, application_id: uuid.UUID) -> 
 
 def proof(person: Candidate) -> list[SkillOut]:
     """The evidence for each skill the job asks for. While names are hidden, project names and
-    CV lines are left out too, because they can give the person away."""
+    CV lines are left out too, because they can give the person away.
+
+    A private project is never sent, only how many points private work gives."""
     evaluation = person.evaluation
     if evaluation is None:
         scores, evidence, rules = {}, [], RULES
@@ -190,6 +192,8 @@ def proof(person: Candidate) -> list[SkillOut]:
     shown: dict[str, list[EvidenceOut]] = defaultdict(list)
     other_names: dict[str, str] = {}
     for item in evidence:
+        if item.private:
+            continue
         title = item.title
         if person.names_hidden and item.source == "cv":
             title = "A line in the CV"
@@ -212,6 +216,9 @@ def proof(person: Candidate) -> list[SkillOut]:
     result = []
     for skill in person.fit.skills:
         row = scores.get(skill.skill)
+        private = 0
+        if row:
+            private = points_from_private(evaluation, skill.skill, row.github, evaluation.scored_at)
         result.append(
             SkillOut(
                 skill=skill.skill,
@@ -220,6 +227,7 @@ def proof(person: Candidate) -> list[SkillOut]:
                 cv=row.cv if row else 0,
                 total=skill.score,
                 proven=skill.proven,
+                private_points=private,
                 evidence=shown[skill.skill] if row else [],
             )
         )

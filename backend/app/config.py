@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     database_url: str = Field(min_length=1)
     # Optional. Without it GitHub allows 60 questions an hour for everyone together.
     github_token: str = ""
+    # Optional. The GitHub App that lets a student share private repositories, read-only.
+    # The key is the name of the .pem file, in the project folder or with its full path.
+    github_app_id: str = ""
+    github_app_name: str = ""
+    github_app_key: str = ""
     # Optional. Without a key, everything that needs AI falls back to fixed rules.
     ai_base_url: str = "https://api.groq.com/openai/v1"
     ai_model: str = "openai/gpt-oss-120b"

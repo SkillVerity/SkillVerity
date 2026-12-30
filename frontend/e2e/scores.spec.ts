@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeProfile, newEmail, signUp } from "./helpers";
+import { completeProfile, getScores, newEmail, signUp } from "./helpers";
 
 test("a student gets scores after checking the skills we found", async ({ page }) => {
   await signUp(page, newEmail("scores"));
@@ -47,4 +47,25 @@ test("a student is told about the only step that is left", async ({ page }) => {
   await completeProfile(page, { leetcode: false });
   await expect(page.getByText("Add your LeetCode username when you want your skills evaluated.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Evaluate my skills" })).toHaveCount(0);
+});
+
+test("a student picks private projects, and can stop again", async ({ page }) => {
+  await signUp(page, newEmail("private"));
+  await completeProfile(page);
+  await getScores(page);
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Choose private projects" }).click();
+  await expect(page).toHaveURL("/profile");
+  await expect(page.getByText("You allowed private projects.")).toBeVisible();
+  await page.getByRole("button", { name: "Check my work again" }).first().click();
+  await page.getByRole("button", { name: "Score my skills" }).click({ timeout: 15_000 });
+  const docker = page.locator("details").filter({ hasText: "Docker" }).first();
+  await docker.locator("summary").click();
+  await expect(docker.getByText("secret-shop (private)")).toBeVisible();
+  await expect(docker.getByText("of these points come from private projects")).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(page.getByText("You stopped sharing private projects.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose private projects" })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/private.png`, fullPage: true });
 });

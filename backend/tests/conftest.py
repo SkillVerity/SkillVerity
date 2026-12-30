@@ -29,6 +29,7 @@ os.environ.update(
     CLIST_USERNAME="",
     CLIST_API_KEY="",
     GITHUB_TOKEN="",
+    GITHUB_APP_ID="",
     SUPABASE_URL=URL,
     SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
     DATABASE_URL="postgresql://unset",
@@ -134,7 +135,8 @@ def person(client, engine):
                 db.execute(
                     text(
                         "insert into auth.identities values"
-                        " (:id, 'github', jsonb_build_object('user_name', cast(:name as text)))"
+                        " (:id, 'github', jsonb_build_object('user_name',"
+                        " cast(:name as text), 'provider_id', '7'))"
                     ),
                     {"id": account_id, "name": github},
                 )

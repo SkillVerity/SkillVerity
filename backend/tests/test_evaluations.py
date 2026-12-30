@@ -21,7 +21,7 @@ def github(monkeypatch):
         ["We read 2 public projects."],
         [{"day": now.date().isoformat(), "repository": "hostel", "commits": 3}],
     )
-    monkeypatch.setattr(evaluation, "github_evidence", lambda _: work)
+    monkeypatch.setattr(evaluation, "github_evidence", lambda *_, **__: work)
 
 
 @pytest.fixture
@@ -117,7 +117,7 @@ def test_checks_are_limited_each_hour(client, student):
 def test_a_github_problem_can_be_tried_again(client, student, monkeypatch):
     working = evaluation.github_evidence
 
-    def busy(_):
+    def busy(*_, **__):
         raise GitHubUnavailable("GitHub is busy right now. Try again in about an hour.")
 
     monkeypatch.setattr(evaluation, "github_evidence", busy)

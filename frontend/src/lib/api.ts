@@ -57,6 +57,8 @@ export type Student = {
   ready_for_evaluation: boolean;
   /** Decisions and invitations of companies since the student last looked. */
   new_updates: number;
+  /** Whether the student lets us read private projects. "not_ready" until SkillVerity has its GitHub App. */
+  private_projects: "not_ready" | "off" | "on";
 };
 
 export type Source = "github" | "leetcode" | "cv";
@@ -65,7 +67,10 @@ export type SkillScore = {
   skill: string;
   proven: boolean;
   total: number;
-  evidence: { source: Source; title: string; detail: string; worked_at: string | null; points: number }[];
+  /** How many of the GitHub points come from private projects only. */
+  private_points: number;
+  /** Companies never get the private ones. */
+  evidence: { source: Source; title: string; detail: string; worked_at: string | null; points: number; private: boolean }[];
 } & Record<Source, number>;
 
 export type Evaluations = {
@@ -84,7 +89,7 @@ export type Evaluations = {
     overall: number | null;
     notes: string[];
     /** What the student changed since, so the scores are out of date. */
-    changed: "github" | "cv" | "old" | null;
+    changed: "github" | "cv" | "old" | "private_on" | "private_off" | null;
     activity: { day: string; repository: string; commits: number }[];
     skills: SkillScore[];
   } | null;
@@ -318,7 +323,7 @@ export type Sheet = {
   city: string | null;
   study: string;
   overall: number | null;
-  skills: { skill: string; total: number; proven: boolean; in_goal: boolean; repositories: number; cv_lines: number }[];
+  skills: { skill: string; total: number; proven: boolean; in_goal: boolean; repositories: number; private_points: number; cv_lines: number }[];
   links: string[];
   scored_at: string;
 };

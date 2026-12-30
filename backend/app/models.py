@@ -43,6 +43,8 @@ class Profile(Base):
     )
     visible_to_companies: Mapped[bool] = mapped_column(server_default=text("false"))
     updates_read_at: Mapped[datetime | None]
+    # When the student allowed us to read the private repositories they pick on GitHub.
+    private_allowed_at: Mapped[datetime | None]
     # An admin stopped this account. Nothing is deleted.
     paused_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -150,6 +152,29 @@ class EvidenceItem(Base):
     detail: Mapped[str]
     depth: Mapped[float]
     worked_at: Mapped[datetime | None]
+    # Companies never see this line, only how many points private work gives.
+    private: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+class SavedRepository(Base):
+    """What we counted in one repository, so that it is read again only after it changed.
+    It holds numbers and fingerprints, never code or file names."""
+
+    __tablename__ = "read_repositories"
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(Profile.id, ondelete="CASCADE"), primary_key=True
+    )
+    # The number GitHub gave the repository. It stays the same when the name changes.
+    github_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    username: Mapped[str]
+    private: Mapped[bool]
+    pushed_at: Mapped[str]
+    reader: Mapped[int]
+    own_commits: Mapped[int]
+    commit_days: Mapped[dict[str, int]] = mapped_column(JSONB)
+    facts: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    read_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class SkillScoreRow(Base):

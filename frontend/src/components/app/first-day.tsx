@@ -4,7 +4,7 @@ import { CvForm, LeetCodeForm } from "@/components/app/profile-forms";
 import { choiceClass, Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
 import { AlertIcon, GitHubIcon, TickIcon } from "@/components/icons";
 import type { Student } from "@/lib/api";
-import { connectGitHub, saveGoal } from "@/lib/profile-actions";
+import { connectGitHub, pickPrivateProjects, saveGoal, stopPrivateProjects } from "@/lib/profile-actions";
 import { PROFILE_STEPS, type StepId } from "@/lib/profile-steps";
 import { GOAL_SKILLS, GOALS, PROVEN_FROM, SOURCE_POINTS } from "@/lib/scoring";
 
@@ -15,31 +15,62 @@ export function SourceBody({ id, student }: { id: StepId; student: Student }) {
   switch (id) {
     case "github":
       return (
-        <form action={connectGitHub} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          {student.github_username ? (
-            <>
-              <p>
-                Connected as <b className="font-semibold">{student.github_username}</b>
-                <span className="block text-base text-mute">We read this account’s own public projects.</span>
-              </p>
-              <button className={smallButton}>Use a different GitHub account</button>
-            </>
-          ) : (
-            <>
-              <p>Sign in to GitHub to show the work is yours.</p>
-              <button className={`${primaryButton} gap-2.5`}>
-                <GitHubIcon />
-                Connect GitHub
-              </button>
-            </>
-          )}
-        </form>
+        <>
+          <form action={connectGitHub} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            {student.github_username ? (
+              <>
+                <p>
+                  Connected as <b className="font-semibold">{student.github_username}</b>
+                  <span className="block text-base text-mute">We read all of this account’s own public projects.</span>
+                </p>
+                <button className={smallButton}>Use a different GitHub account</button>
+              </>
+            ) : (
+              <>
+                <p>Sign in to GitHub to show the work is yours.</p>
+                <button className={`${primaryButton} gap-2.5`}>
+                  <GitHubIcon />
+                  Connect GitHub
+                </button>
+              </>
+            )}
+          </form>
+          {student.github_username && <PrivateProjects state={student.private_projects} />}
+        </>
       );
     case "cv":
       return <CvForm filename={student.cv?.filename ?? null} />;
     case "leetcode":
       return <LeetCodeForm username={student.leetcode_username} />;
   }
+}
+
+/** Lets the student share private projects. GitHub itself asks which ones. */
+function PrivateProjects({ state }: { state: Student["private_projects"] }) {
+  if (state === "not_ready") return null;
+  const on = state === "on";
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-4">
+      <p className="flex-[1_1_300px]">
+        <b className="font-semibold">Private projects</b>
+        <span className="block text-base text-mute">
+          {on
+            ? "We may read the ones you picked on GitHub. Companies see how many points they give, never their names or code."
+            : "You pick them on GitHub, and we can only read them. Companies see how many points they give, never their names or code."}
+        </span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <form action={pickPrivateProjects}>
+          <button className={smallButton}>{on ? "Change my choice" : "Choose private projects"}</button>
+        </form>
+        {on && (
+          <form action={stopPrivateProjects}>
+            <button className={smallButton}>Stop sharing</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function Status({ done, neededFor }: { done: boolean; neededFor: "profile" | "evaluation" }) {

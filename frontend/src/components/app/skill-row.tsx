@@ -57,10 +57,14 @@ export function SkillRow({ score }: { score: SkillScore }) {
               </h3>
               {id === "leetcode" && <p className="mt-1 text-mute">Not counted yet.</p>}
               {id !== "leetcode" && !items.length && <p className="mt-1 text-mute">Nothing found for this skill.</p>}
+              {id === "github" && score.private_points > 0 && (
+                <p className="mt-1 text-mute">{score.private_points} of these points come from private projects. Companies see only this number.</p>
+              )}
               <ul className="mt-2 flex flex-col gap-2">
                 {items.map((item, index) => (
                   <li key={index} className="[overflow-wrap:anywhere]">
                     {item.title}
+                    {item.private && <span className="text-mute"> (private)</span>}
                     <span className="block text-mute">
                       {item.detail}
                       {item.worked_at && `, updated ${date.format(new Date(item.worked_at))}`}

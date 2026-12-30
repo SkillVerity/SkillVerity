@@ -2,17 +2,18 @@
 
 import logging
 import uuid
+from dataclasses import asdict, fields
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from app import cv_files
 from app.auth import Account
 from app.cv_evidence import UnreadableCv, cv_evidence, read_text
 from app.db import get_engine
-from app.github_evidence import GitHubUnavailable, GitHubWork, github_evidence
-from app.models import Cv, Evaluation, EvidenceItem, Profile, SkillScoreRow
+from app.github_evidence import GitHubUnavailable, GitHubWork, ReadRepository, github_evidence
+from app.models import Cv, Evaluation, EvidenceItem, Profile, SavedRepository, SkillScoreRow
 from app.schemas import (
     EvaluationsOut,
     EvidenceOut,
@@ -20,8 +21,8 @@ from app.schemas import (
     ScoredEvaluation,
     SkillOut,
 )
-from app.scoring import RULES, Evidence, overall_score, points, score_skills
-from app.students import GITHUB_USERNAME
+from app.scoring import RULES, Evidence, overall_score, points, private_points, score_skills
+from app.students import GITHUB_ID, GITHUB_USERNAME
 
 log = logging.getLogger(__name__)
 
@@ -30,14 +31,40 @@ STALE_AFTER = timedelta(minutes=10)
 STOPPED = "The check stopped before it finished. Please start it again."
 
 
+def _saved_repositories(db: Session, profile_id: uuid.UUID) -> dict[int, ReadRepository]:
+    """What we counted at the last check, so that only changed projects are read again."""
+    rows = db.scalars(select(SavedRepository).where(SavedRepository.profile_id == profile_id))
+    names = [field.name for field in fields(ReadRepository)]
+    return {
+        row.github_id: ReadRepository(**{name: getattr(row, name) for name in names})
+        for row in rows
+    }
+
+
+def _save_repositories(db: Session, profile_id: uuid.UUID, found: list[ReadRepository]) -> None:
+    db.execute(delete(SavedRepository).where(SavedRepository.profile_id == profile_id))
+    for repository in found:
+        db.add(SavedRepository(profile_id=profile_id, **asdict(repository)))
+
+
+def _read_github(profile_id: uuid.UUID, github: str) -> GitHubWork:
+    with Session(get_engine()) as db:
+        known = _saved_repositories(db, profile_id)
+        account_id, allowed_at = db.execute(
+            select(GITHUB_ID, Profile.private_allowed_at).where(Profile.id == profile_id)
+        ).one()
+    # The database is closed while GitHub is read, because that can take minutes.
+    return github_evidence(github, known, account_id or "", private_allowed=bool(allowed_at))
+
+
 def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: str) -> None:
-    """Runs after the answer is sent, so it uses the database only at the very end."""
+    """Runs after the answer is sent, and saves everything at the very end."""
     problem: str | None = None
     notes: list[str] = []
     evidence: list[Evidence] = []
     work = GitHubWork()
     try:
-        work = github_evidence(github)
+        work = _read_github(account.id, github)
         evidence, notes = list(work.evidence), list(work.notes)
         data = cv_files.load(account, cv_path)
         if data is None:
@@ -59,9 +86,16 @@ def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: st
         evaluation = db.get(Evaluation, evaluation_id, with_for_update=True)
         if evaluation is None or evaluation.status != "collecting":
             return
+        allowed = db.scalar(select(Profile.private_allowed_at).where(Profile.id == account.id))
+        if not allowed:
+            # The student may have taken the permission back while we were reading.
+            work.repositories = [item for item in work.repositories if not item.private]
+            evidence = [item for item in evidence if not item.private]
         evaluation.status, evaluation.problem = ("failed", problem) if problem else ("review", None)
         evaluation.notes = notes
         evaluation.github_username, evaluation.activity = github, work.activity
+        if work.repositories:
+            _save_repositories(db, account.id, work.repositories)
         if not problem:
             db.add_all(
                 EvidenceItem(
@@ -72,6 +106,7 @@ def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: st
                     detail=item.detail,
                     depth=item.depth,
                     worked_at=item.worked_at,
+                    private=item.private,
                 )
                 for item in evidence
             )
@@ -79,7 +114,21 @@ def collect(evaluation_id: uuid.UUID, account: Account, github: str, cv_path: st
 
 
 def as_evidence(item: EvidenceItem) -> Evidence:
-    return Evidence(item.skill, item.source, item.title, item.detail, item.depth, item.worked_at)
+    return Evidence(
+        item.skill,
+        item.source,
+        item.title,
+        item.detail,
+        item.depth,
+        item.worked_at,
+        item.private,
+    )
+
+
+def points_from_private(evaluation: Evaluation, skill: str, github: int, now: datetime) -> int:
+    """How many of the GitHub points of a skill come from private projects only."""
+    items = [as_evidence(item) for item in evaluation.evidence if item.skill == skill]
+    return private_points(items, github, now, evaluation.rules or RULES)
 
 
 def score(evaluation: Evaluation, removed: list[str]) -> list[SkillScoreRow]:
@@ -117,6 +166,7 @@ def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
             cv=row.cv,
             total=row.total,
             proven=row.total >= rules["proven_from"],
+            private_points=points_from_private(evaluation, row.skill, row.github, now),
             evidence=[
                 EvidenceOut(
                     source=item.source,
@@ -124,6 +174,7 @@ def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
                     detail=item.detail,
                     worked_at=item.worked_at,
                     points=round(points(as_evidence(item), now, rules), 1),
+                    private=item.private,
                 )
                 for item in evaluation.evidence
                 if item.skill == row.skill
@@ -155,8 +206,8 @@ def latest(db: Session, profile_id: uuid.UUID, *statuses: str) -> Evaluation | N
 
 def _what_changed(db: Session, scored: Evaluation) -> str | None:
     """Why the scores no longer describe the student's profile, if they do not."""
-    github, cv_at = db.execute(
-        select(GITHUB_USERNAME, Cv.uploaded_at)
+    github, cv_at, private_at = db.execute(
+        select(GITHUB_USERNAME, Cv.uploaded_at, Profile.private_allowed_at)
         .select_from(Profile)
         .outerjoin(Cv, Cv.profile_id == Profile.id)
         .where(Profile.id == scored.profile_id)
@@ -165,6 +216,12 @@ def _what_changed(db: Session, scored: Evaluation) -> str | None:
         return "old"  # This check is from before we read the activity on GitHub.
     if github and github != scored.github_username:
         return "github"
+    if scored.rules and "library_files" not in scored.rules["github_depth"]:
+        return "old"  # From before we looked at how well a library is used.
+    if private_at and private_at > scored.created_at:
+        return "private_on"
+    if not private_at and any(item.private for item in scored.evidence):
+        return "private_off"
     # An unfinished check may have started before a new CV, so compare with its start.
     return "cv" if cv_at and cv_at > scored.created_at else None
 

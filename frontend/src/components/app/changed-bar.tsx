@@ -8,7 +8,9 @@ type Changed = NonNullable<NonNullable<Evaluations["scored"]>["changed"]>;
 const WORDS: Record<Changed, [string, string]> = {
   github: ["You connected another GitHub account.", "Your scores still come from the old one."],
   cv: ["You uploaded a new CV.", "Your scores still come from the old one."],
-  old: ["Your last check is old.", "It did not read everything on your GitHub yet, so projects and activity can be missing."],
+  old: ["Your last check is old.", "We now read all your projects, and look at how well you use each library."],
+  private_on: ["You allowed private projects.", "The ones you picked on GitHub count after your next check."],
+  private_off: ["You stopped sharing private projects.", "Your scores still count them until your next check."],
 };
 
 /** Tells the student that the scores are out of date, with the button that fixes it. */

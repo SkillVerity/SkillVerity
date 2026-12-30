@@ -25,6 +25,19 @@ export async function connectGitHub() {
   redirect(data.url);
 }
 
+/** Saves the permission, then GitHub asks the student which private projects we may read. */
+export async function pickPrivateProjects() {
+  let url = "/profile";
+  await change(async () => {
+    ({ url } = await api<{ url: string }>("/me/private-projects", { method: "PUT" }));
+  });
+  redirect(url);
+}
+
+export async function stopPrivateProjects() {
+  await change(() => api("/me/private-projects", { method: "DELETE" }));
+}
+
 export async function uploadCv(_: ActionState, form: FormData): Promise<ActionState> {
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or Word (.docx) file." };

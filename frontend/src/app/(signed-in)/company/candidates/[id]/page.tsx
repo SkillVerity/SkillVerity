@@ -146,12 +146,14 @@ function SkillProof({ score, required }: { score: SkillScore; required: boolean 
         {SOURCES.map(({ id, name }) => {
           const titles = [...new Set(score.evidence.filter((item) => item.source === id).map((item) => item.title))];
           const more = titles.length > 2 ? [titles[0]!, `${titles.length - 1} more`] : titles;
+          const secret = id === "github" ? score.private_points : 0;
           const none = { github: "no project found", leetcode: "not counted yet", cv: "not on the CV" }[id];
           return (
             <div key={id} className="min-w-0 [overflow-wrap:anywhere]">
               <dt className="font-semibold">{name}</dt>
               <dd className="text-mute">
-                {score[id]} of {SOURCE_POINTS[id]}, {more.length ? list.format(more) : none}
+                {score[id]} of {SOURCE_POINTS[id]}, {more.length ? list.format(more) : secret ? "private projects only" : none}
+                {secret > 0 && <span className="block">{secret} of these points come from private projects that only the student can open</span>}
               </dd>
             </div>
           );

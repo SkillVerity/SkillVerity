@@ -5,9 +5,13 @@ import { longDate } from "@/lib/sources";
 
 const some = (count: number, one: string, many: string) => (count ? `${count} ${count === 1 ? one : many}` : "");
 
-function proof({ repositories, cv_lines }: Sheet["skills"][number]) {
-  const parts = [some(repositories, "GitHub repository", "GitHub repositories"), some(cv_lines, "CV line", "CV lines")].filter(Boolean);
-  return repositories ? parts.join(", ") : [...parts, "no project found yet"].join(", ");
+function proof({ repositories, private_points, cv_lines }: Sheet["skills"][number]) {
+  const parts = [
+    some(repositories, "GitHub repository", "GitHub repositories"),
+    private_points ? `${private_points} points from private projects` : "",
+    some(cv_lines, "CV line", "CV lines"),
+  ].filter(Boolean);
+  return repositories || private_points ? parts.join(", ") : [...parts, "no project found yet"].join(", ");
 }
 
 /** The page a student shares: the scores, and the work behind them. */

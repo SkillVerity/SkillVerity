@@ -31,6 +31,8 @@ const ACTIONS: Record<string, string> = {
   "opportunity.removed": "Removed the opportunity {title}",
   "profile.shared": "Shared a page with scores",
   "profile.share_stopped": "Stopped sharing a page with scores",
+  "github.private_allowed": "Allowed private projects to be read",
+  "github.private_stopped": "Stopped sharing private projects",
   "cv.read_by_ai": "Let AI read a CV",
   "practice.checked": "Got AI feedback on a practice answer",
   "rules.changed": "Changed the scoring rules",

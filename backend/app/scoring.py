@@ -33,6 +33,8 @@ class Evidence:
     depth: float
     # When the work last changed. A CV line has no date, so its points never shrink.
     worked_at: datetime | None = None
+    # From a private repository. Companies see the points, never the project.
+    private: bool = False
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,22 @@ def recency(worked_at: datetime | None, now: datetime, rules: dict[str, Any] = R
 def points(item: Evidence, now: datetime, rules: dict[str, Any] = RULES) -> float:
     """`rules` can be the rules of an older check, so its points still add up."""
     return rules["source_points"][item.source] * item.depth * recency(item.worked_at, now, rules)
+
+
+def private_points(
+    items: Iterable[Evidence], github: int, now: datetime, rules: dict[str, Any] = RULES
+) -> int:
+    """How many of the GitHub points of a skill are there only because of private projects."""
+    public = 0.0
+    has_private = False
+    for item in items:
+        if item.private:
+            has_private = True
+        elif item.source == "github":
+            public += points(item, now, rules)
+    if not has_private:
+        return 0
+    return max(0, github - min(rules["source_points"]["github"], _round_half_up(public)))
 
 
 def _round_half_up(value: float) -> int:
