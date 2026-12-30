@@ -72,7 +72,7 @@ The API collects by itself while it runs: jobs twice a day and scholarships once
 
 **Adzuna** jobs are only on the public page `/jobs-abroad`. Its terms allow that without a licence, with "Adzuna" as a link on every advert. Never show them after sign-in, match them with students, or count them: that needs a commercial licence. The page is off until `ADZUNA_LIVE=yes`, because a new account has only 25 test calls.
 
-Jooble is not used, because it needs written permission first.
+Jooble jobs work only while the app runs on your own computer. Its terms ask for written permission before a public website shows them, so set `JOOBLE_ALLOWED=yes` only after Jooble agreed in writing. Without it, a public website removes them when it starts.
 
 ## Set up
 

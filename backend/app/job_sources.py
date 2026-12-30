@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_engine
 from app.events import OFFICIAL, codeforces, official, online_events, pakistan_hackathons
-from app.job_boards import employers, remote_jobs_org
+from app.job_boards import employers, jooble, remote_jobs_org
 from app.models import Job, Opportunity, SourceRun
 from app.roadmaps import all_links
 from app.source_tools import (
@@ -219,6 +219,7 @@ SITES: dict[str, Site] = {
     "jobicy": Site(Job, jobicy, timedelta(hours=12)),
     "employers": Site(Job, employers, timedelta(hours=12)),
     "remotejobs": Site(Job, remote_jobs_org, timedelta(hours=12)),
+    "jooble": Site(Job, jooble, timedelta(hours=12), lambda: get_settings().jooble_ready),
     "official": Site(Opportunity, official, timedelta(hours=12), complete=True),
     "codeforces": Site(Opportunity, codeforces, timedelta(hours=12), complete=True),
     "pakistan-hackathons": Site(Opportunity, pakistan_hackathons, timedelta(days=1), complete=True),
@@ -365,6 +366,13 @@ def check_links() -> None:
         f"These pages are gone: {', '.join(gone)}." if gone else None,
         keep_found=True,
     )
+
+
+def remove_jobs_we_may_not_show(db: Session) -> None:
+    """Runs when the API starts. Jooble's jobs stay only where we may show them."""
+    if not get_settings().jooble_ready:
+        db.execute(delete(Job).where(Job.source == "jooble"))
+        db.commit()
 
 
 def tidy_up() -> None:

@@ -31,6 +31,7 @@ os.environ.update(
     GITHUB_TOKEN="",
     GITHUB_APP_ID="",
     KEEP_LISTS_SECONDS="0",
+    JOOBLE_API_KEY="",
     SUPABASE_URL=URL,
     SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
     DATABASE_URL="postgresql://unset",

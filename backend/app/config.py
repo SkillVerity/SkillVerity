@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,6 +32,11 @@ class Settings(BaseSettings):
     # Optional. Contests are only collected when both are filled in.
     clist_username: str = ""
     clist_api_key: str = ""
+    # Jobs in Pakistan from Jooble. Its terms ask for written permission before a public website
+    # shows its jobs. Until JOOBLE_ALLOWED is yes, they work only on your own computer.
+    jooble_api_key: str = ""
+    jooble_allowed: bool = False
+    site_url: str = "http://localhost:3000"
     # The public page with Adzuna jobs. Off by default, because a new account has only 25 calls.
     adzuna_live: bool = False
     adzuna_app_id: str = ""
@@ -52,6 +58,11 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value.removeprefix(prefix)
         return value
+
+    @property
+    def jooble_ready(self) -> bool:
+        on_this_computer = urlsplit(self.site_url).hostname in ("localhost", "127.0.0.1")
+        return bool(self.jooble_api_key) and (self.jooble_allowed or on_this_computer)
 
     @property
     def auth_issuer(self) -> str:

@@ -6,8 +6,10 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app import events, job_boards, job_sources
+from app.config import get_settings
 
 NOW = datetime.now(UTC)
 WEEK_AGO = (NOW - timedelta(days=7)).isoformat()
@@ -243,3 +245,86 @@ def test_himalayas_is_read_page_by_page(engine, monkeypatch):
     job_sources.collect("himalayas")
     assert len(asked) == 2 * len(job_sources.HIMALAYAS_SEARCHES)
     assert len(saved(engine, "jobs")) == 23
+
+
+def jooble_job(number, title="Python Developer", **changes):
+    return {
+        "id": number,
+        "title": title,
+        "location": "Lahore",
+        "snippet": "...We need <b>Python</b> and Docker...",
+        "type": "Full-time",
+        "link": f"https://pk.jooble.org/jdp/{number}",
+        "company": "Ravi Tech",
+        "updated": WEEK_AGO[:19] + ".0000000",
+    } | changes
+
+
+@pytest.fixture
+def jooble(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "jooble_api_key", "secret-key")
+    monkeypatch.setattr(settings, "site_url", "http://localhost:3000")
+    monkeypatch.setattr(job_boards, "JOOBLE_SEARCHES", ("one", "two"))
+    monkeypatch.setattr(job_boards.time, "sleep", lambda _: None)
+    answers = [httpx.Response(200, json={"jobs": []})]
+
+    def handle(request):
+        assert request.url.path == "/api/secret-key"
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    client = lambda: httpx.Client(transport=httpx.MockTransport(handle))  # noqa: E731
+    monkeypatch.setattr(job_sources, "open_client", client)
+    return answers
+
+
+def test_jooble_jobs_keep_their_link_and_name(engine, jooble):
+    found = [
+        jooble_job(1),
+        jooble_job(2, title="Python Tester", updated=YEARS_AGO[:19]),
+        jooble_job(3, title="Senior Python Developer"),
+        jooble_job(4, title="React Intern", location="Work from home", company=""),
+    ]
+    jooble.insert(0, httpx.Response(200, json={"jobs": found}))
+    jooble[1] = httpx.Response(429)  # The second search is refused, and the first one stays.
+    job_sources.collect("jooble")
+    first, second = saved(engine, "jobs")
+    assert (first["title"], first["place"]) == ("Python Developer", "Lahore, Pakistan")
+    assert first["apply_url"] == first["source_url"] == "https://pk.jooble.org/jdp/1"
+    assert set(first["required_skills"]) == {"Python", "Docker"}
+    assert "Read the full advert on Jooble" in first["description"] and not first["remote"]
+    assert second["remote"] and second["place"] == "Remote, open to Pakistan"
+    assert second["company_name"] == "Company named on Jooble"
+
+
+@pytest.mark.parametrize(("status", "words"), [(403, "key"), (429, "tomorrow"), (500, "500")])
+def test_a_jooble_problem_is_explained_without_the_key(engine, jooble, status, words):
+    jooble[0] = httpx.Response(status)
+    job_sources.collect("jooble")
+    with engine.connect() as db:
+        problem = db.scalar(text("select problem from app.source_runs where source = 'jooble'"))
+    assert words in problem and "secret" not in problem
+
+
+def test_jooble_jobs_are_not_shown_on_a_public_website_without_permission(
+    engine, jooble, monkeypatch
+):
+    jooble[0] = httpx.Response(200, json={"jobs": [jooble_job(1)]})
+    job_sources.collect("jooble")
+    settings = get_settings()
+
+    def start_api():
+        with Session(engine) as db:
+            job_sources.remove_jobs_we_may_not_show(db)
+        return len(saved(engine, "jobs"))
+
+    assert start_api() == 1
+    monkeypatch.setattr(settings, "site_url", "https://skillverity.example")
+    monkeypatch.setattr(settings, "jooble_allowed", True)
+    assert start_api() == 1
+    monkeypatch.setattr(settings, "jooble_allowed", False)
+    assert start_api() == 0
+    with engine.begin() as db:
+        db.execute(text("delete from app.source_runs"))
+    job_sources.collect("jooble")
+    assert saved(engine, "jobs") == []

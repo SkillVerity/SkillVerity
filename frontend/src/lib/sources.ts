@@ -4,6 +4,7 @@ const SOURCES: Record<string, string> = {
   jobicy: "Jobicy",
   employers: "the employer's own page",
   remotejobs: "RemoteJobs.org",
+  jooble: "Jooble",
   official: "the organiser's own page",
   "pakistan-hackathons": "Pakistan Hackathons",
   codeforces: "Codeforces",
