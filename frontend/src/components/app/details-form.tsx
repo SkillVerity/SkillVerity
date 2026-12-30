@@ -26,9 +26,17 @@ export function DetailsForm({ start, skills, aiService, filled }: Props) {
   const [aiState, setAiState] = useState<{ done?: boolean; error?: string }>({});
   const [reading, startReading] = useTransition();
   const [saving, startSaving] = useTransition();
-  const set = (change: Partial<Details>) => setDetails((before) => ({ ...before, ...change }));
-  const setWork = (index: number, change: Partial<WorkEntry>) =>
-    set({ experience: details.experience.map((work, at) => (at === index ? { ...work, ...change } : work)) });
+
+  /** Changes some of the boxes and leaves the others as they are. */
+  function set(change: Partial<Details>) {
+    setDetails((before) => ({ ...before, ...change }));
+  }
+
+  function setWork(index: number, change: Partial<WorkEntry>) {
+    const experience = [...details.experience];
+    experience[index] = { ...experience[index]!, ...change };
+    set({ experience });
+  }
 
   function fill(draft: CvDraft) {
     // An empty answer never wipes something that is already there.

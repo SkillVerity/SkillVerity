@@ -100,19 +100,23 @@ type SkillLine = { skill: string; total: number; proven: boolean };
 
 /** The goal's skills with their scores, or the strongest skills when there is no goal. */
 function standing(scored: Scored, goal: string | null) {
-  const found = new Map(scored.skills.map((item) => [item.skill, item]));
-  const needed = goal ? (GOAL_SKILLS[goal] ?? []) : scored.skills.slice(0, 4).map((item) => item.skill);
-  const skills: SkillLine[] = needed.map((skill) => ({
-    skill,
-    total: found.get(skill)?.total ?? 0,
-    proven: found.get(skill)?.proven ?? false,
-  }));
-  const proven = skills.filter((item) => item.proven).length;
+  const strongest = scored.skills.slice(0, 4).map((item) => item.skill);
+  const needed = goal ? (GOAL_SKILLS[goal] ?? []) : strongest;
+
+  const skills: SkillLine[] = needed.map((skill) => {
+    const found = scored.skills.find((item) => item.skill === skill);
+    return { skill, total: found?.total ?? 0, proven: found?.proven ?? false };
+  });
+  const proven = skills.filter((item) => item.proven);
   // The closest to the line comes first, because it takes the least work.
-  const next = skills.filter((item) => !item.proven).sort((a, b) => b.total - a.total)[0];
-  const intro = !goal
-    ? "Choose a goal in Settings to see how close you are to it."
-    : `You have proven ${proven} of the ${skills.length} skills a ${goal.toLowerCase()} needs.${next ? ` ${next.skill} is next.` : ""}`;
+  const missing = skills.filter((item) => !item.proven).sort((a, b) => b.total - a.total);
+  const next = missing[0];
+
+  let intro = "Choose a goal in Settings to see how close you are to it.";
+  if (goal) {
+    intro = `You have proven ${proven.length} of the ${skills.length} skills a ${goal.toLowerCase()} needs.`;
+    if (next) intro += ` ${next.skill} is next.`;
+  }
   return { skills, next, intro };
 }
 

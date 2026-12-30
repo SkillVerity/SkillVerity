@@ -71,6 +71,9 @@ function ApplicationPanel({ application }: { application: Applications["applicat
   const reached = STEPS.indexOf(stage);
   const open = interview && (interview.status === "waiting" || interview.status === "accepted");
   const active = reached >= 0 && stage !== "hired";
+  // Newest first, so the application itself comes last.
+  const events = history.map((item) => ({ at: item.at, text: HAPPENED[item.decision] }));
+  events.push({ at: application.applied_at, text: "You applied" });
   return (
     <Panel className="overflow-hidden">
       <div className={`${PAD} flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pt-6`}>
@@ -141,14 +144,12 @@ function ApplicationPanel({ application }: { application: Applications["applicat
         <div>
           <h3 className="text-xl font-semibold tracking-[-0.01em]">What happened</h3>
           <ul className="mt-2">
-            {[...history.map((item) => ({ at: item.at, text: HAPPENED[item.decision] })), { at: application.applied_at, text: "You applied" }].map(
-              (item, index) => (
-                <li key={index} className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-4 border-t border-line py-2.5">
-                  <span className="text-base text-mute">{dayOf(item.at)}</span>
-                  <span>{item.text}</span>
-                </li>
-              ),
-            )}
+            {events.map((item, index) => (
+              <li key={index} className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-4 border-t border-line py-2.5">
+                <span className="text-base text-mute">{dayOf(item.at)}</span>
+                <span>{item.text}</span>
+              </li>
+            ))}
           </ul>
         </div>
         <div>

@@ -26,35 +26,45 @@ const PAD = "px-[clamp(20px,2.8vw,40px)] py-7";
 /** The least room between two names at the end of the lines, in percent of the chart's height. */
 const NAME_ROOM = 8.6;
 
-/** Keeps the names at the end of the lines apart, in the order of the lines. */
+/**
+ * Keeps the names at the end of the lines apart, so that they never cover each other.
+ * `ends` holds the height of each line's end, from 0 (bottom) to 100 (top).
+ */
 function namePlaces(ends: number[]) {
-  const order = ends.map((_, index) => index).sort((a, b) => ends[a]! - ends[b]!);
   const places = [...ends];
-  let floor = 0;
-  for (const index of order) {
-    places[index] = Math.max(ends[index]!, floor);
-    floor = places[index]! + NAME_ROOM;
+  // The numbers of the lines, from the lowest end to the highest.
+  const fromLowest = ends.map((_, index) => index).sort((a, b) => ends[a]! - ends[b]!);
+
+  // Go up: push a name higher when it is too close to the one below it.
+  let lowest = 0;
+  for (const index of fromLowest) {
+    places[index] = Math.max(places[index]!, lowest);
+    lowest = places[index]! + NAME_ROOM;
   }
-  let ceiling = 100;
-  for (const index of order.reverse()) {
-    places[index] = Math.min(places[index]!, ceiling);
-    ceiling = places[index]! - NAME_ROOM;
+  // Go down again: push names lower when the top one went above the chart.
+  let highest = 100;
+  for (const index of [...fromLowest].reverse()) {
+    places[index] = Math.min(places[index]!, highest);
+    highest = places[index]! - NAME_ROOM;
   }
   return places;
 }
 
+/** Turns the number of developers in each quarter into a line that can be compared with others. */
+function toLine(trend: Trend): Line {
+  const first = trend.developers[0]!;
+  const now = trend.developers[trend.developers.length - 1]!;
+  return { ...trend, times: trend.developers.map((count) => count / first), now, growth: now / first };
+}
+
 export function TrendsBoard({ data, checked }: { data: Trends; checked: string | null }) {
   const { quarters, matched_jobs } = data;
-  const lines: Line[] = data.trends
-    .map((trend) => {
-      const multiples = trend.developers.map((count) => count / trend.developers[0]!);
-      return { ...trend, times: multiples, now: trend.developers.at(-1)!, growth: multiples.at(-1)! };
-    })
-    .sort((a, b) => b.growth - a.growth);
+  const lines = data.trends.map(toLine);
+  lines.sort((a, b) => b.growth - a.growth); // The fastest one first.
   const [picked, setPicked] = useState(lines[0]!.skill);
   const line = lines.find((item) => item.skill === picked) ?? lines[0]!;
   const first = quarters[0]!;
-  const last = quarters.at(-1)!;
+  const last = quarters[quarters.length - 1]!;
 
   return (
     <div className="flex flex-col gap-6">
@@ -103,10 +113,17 @@ export function TrendsBoard({ data, checked }: { data: Trends; checked: string |
 type ChartProps = { lines: Line[]; quarters: Quarter[]; picked: Line; onPick: (skill: string) => void };
 
 function Chart({ lines, quarters, picked, onPick }: ChartProps) {
-  const top = Math.ceil(Math.max(...lines.flatMap((line) => line.times)) + 0.2);
+  // The highest value of all lines, with a little room above it.
+  let highest = 0;
+  for (const line of lines) highest = Math.max(highest, ...line.times);
+  const top = Math.ceil(highest + 0.2);
+
+  // Where a point is, in percent of the chart: x from the left, y from the bottom.
   const x = (index: number) => 3 + (index / (quarters.length - 1)) * 94;
   const y = (value: number) => (value / top) * 100;
-  const path = (line: Line) => line.times.map((value, index) => `${index ? "L" : "M"}${x(index)} ${100 - y(value)}`).join("");
+  // An SVG path: M moves to the first point, and L draws a line to the next one.
+  const path = (line: Line) =>
+    line.times.map((value, index) => `${index === 0 ? "M" : "L"}${x(index)} ${100 - y(value)}`).join("");
   const names = namePlaces(lines.map((line) => y(line.growth)));
 
   return (

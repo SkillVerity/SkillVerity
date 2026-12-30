@@ -12,9 +12,14 @@ export const metadata: Metadata = { title: "Find people" };
 
 const MAX_SKILLS = 6;
 const PAD = "px-[clamp(20px,2.1vw,30px)]";
+/** A Set keeps each skill once. */
 const COMMON = [...new Set([...Object.values(GOAL_SKILLS).flat(), "React", "TypeScript", "Testing"])];
 
-const many = (value: string | string[] | undefined) => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+/** A name can be in the address once or many times, so always make a list of it. */
+function many(value: string | string[] | undefined) {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
 
 export default async function PeoplePage({ searchParams }: PageProps<"/company/people">) {
   const me = await requireCompany();
@@ -22,24 +27,32 @@ export default async function PeoplePage({ searchParams }: PageProps<"/company/p
   const jobs = (await api<CompanyJob[]>("/me/company/jobs")).filter((job) => job.open);
   const job = jobs.find((item) => item.id === params.job) ?? jobs[0];
   // Start with what the job needs, until the company chooses skills itself.
-  const chosen = (params.skill === undefined ? (job?.required_skills ?? []) : many(params.skill).filter(Boolean)).slice(0, MAX_SKILLS);
+  let chosen = job?.required_skills ?? [];
+  if (params.skill !== undefined) chosen = many(params.skill).filter((skill) => skill !== "");
+  chosen = chosen.slice(0, MAX_SKILLS);
   const city = many(params.city)[0] ?? "";
 
-  const query = new URLSearchParams(chosen.map((skill) => ["skill", skill]));
+  const query = new URLSearchParams();
+  for (const skill of chosen) query.append("skill", skill);
   if (city) query.set("city", city);
   if (job) query.set("job_id", job.id);
   const { people, cities } = await api<{ people: Person[]; cities: string[] }>(`/me/company/people?${query}`);
 
   /** The address of this page with one thing changed. */
   const link = (change: { skills?: string[]; city?: string; job?: string }) => {
-    const next = new URLSearchParams();
     const skills = change.skills ?? chosen;
-    for (const skill of skills.length ? skills : [""]) next.append("skill", skill);
-    if (change.city ?? city) next.set("city", change.city ?? city);
-    if (change.job ?? job?.id) next.set("job", (change.job ?? job?.id)!);
+    const nextCity = change.city ?? city;
+    const nextJob = change.job ?? job?.id;
+    const next = new URLSearchParams();
+    for (const skill of skills) next.append("skill", skill);
+    // An empty skill says "none chosen". Without it, the page would start with the job's skills again.
+    if (!skills.length) next.append("skill", "");
+    if (nextCity) next.set("city", nextCity);
+    if (nextJob) next.set("job", nextJob);
     return `/company/people?${next}`;
   };
-  const options = [...new Set([...(job ? [...job.required_skills, ...job.preferred_skills] : []), ...COMMON, ...chosen])];
+  const jobSkills = job ? [...job.required_skills, ...job.preferred_skills] : [];
+  const options = [...new Set([...jobSkills, ...COMMON, ...chosen])];
   const exact = people.filter((person) => person.skills.every((skill) => skill.proven));
   const close = people.filter((person) => !exact.includes(person));
   const choice = `${smallChoice} inline-flex items-center px-4 aria-[current=true]:inset-ring-2 aria-[current=true]:inset-ring-ink`;
@@ -66,7 +79,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/company/p
             <nav aria-label="City">
               <h2 className="mb-2.5 text-xl font-semibold tracking-[-0.01em]">City</h2>
               <div className="flex flex-wrap gap-2">
-                <Link href={link({ city: "" }).replace(/&city=[^&]*/, "")} scroll={false} aria-current={!city || undefined} className={choice}>
+                <Link href={link({ city: "" })} scroll={false} aria-current={!city || undefined} className={choice}>
                   All
                 </Link>
                 {cities.map((item) => (

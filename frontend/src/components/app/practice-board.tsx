@@ -42,10 +42,15 @@ export function PracticeBoard({ skills, start, aiService }: Props) {
   const canListen = useSyncExternalStore(never, () => Boolean(recognition()), () => false);
   const feedback = useRef<HTMLDivElement>(null);
 
-  const questions = skills.find((item) => item.skill === skill)!.questions;
+  const current = skills.find((item) => item.skill === skill)!;
+  const questions = current.questions;
   const question = followUp ? followUp.follow_up : questions[number]!;
-  const few = skills.slice(0, FEW);
-  const shown = all ? skills : few.some((item) => item.skill === skill) ? few : [...few, skills.find((item) => item.skill === skill)!];
+  // Show only a few skills at first, but always the chosen one.
+  let shown = skills;
+  if (!all) {
+    shown = skills.slice(0, FEW);
+    if (!shown.includes(current)) shown.push(current);
+  }
 
   function ask(next: { skill?: string; number?: number; followUp?: PracticeAnswer }) {
     setSkill(next.skill ?? skill);

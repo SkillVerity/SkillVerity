@@ -25,6 +25,8 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 
 LeetCode points are not built yet.
 
+New to the code? Start with [How the code works](docs/HOW_IT_WORKS.md).
+
 ## How it is built
 
 | Folder | What it is |
