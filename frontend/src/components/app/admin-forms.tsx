@@ -13,6 +13,7 @@ import {
   saveOpportunity,
   saveRules,
   switchSource,
+  writeQuestions,
 } from "@/lib/admin-actions";
 import type { Opportunity, Rules, Scoring } from "@/lib/api";
 import { dayOf } from "@/lib/hiring";
@@ -111,6 +112,19 @@ export function SourceControls({ source, name, paused }: { source: string; name:
         <Answer state={state} />
       </div>
     </div>
+  );
+}
+
+export function WriteQuestions({ skill }: { skill: string }) {
+  const [state, action, pending] = useActionState(writeQuestions, {});
+  return (
+    <form action={action} className="flex flex-col items-end text-right">
+      <input type="hidden" name="skill" value={skill} />
+      <button disabled={pending} aria-label={`Write new questions for ${skill}`} className={smallButton}>
+        {pending ? "Writing" : "Write more"}
+      </button>
+      <Answer state={state} />
+    </form>
   );
 }
 

@@ -262,6 +262,7 @@ function CodeAnswer({ quizId, index, question, value, onChange }: AnswerProps) {
         {canRun
           ? "Try it on the examples as often as you like. Hidden tests run after you hand in the quiz."
           : "This is checked after you hand in the quiz. You can use any names that are clear."}
+        {question.language === "python" && " Everything common in Python works, but not yield and del."}
         {question.language === "sql" && " It runs on a small test database, so use standard SQL."}
       </p>
       {canRun && (

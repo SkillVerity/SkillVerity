@@ -319,6 +319,14 @@ async def fake_ai(request: Request):
         "AiFeedback": {"covered": [1], "follow_up": "How would you check the port mapping?"},
     }
     name = body["response_format"]["json_schema"]["name"]
+    if name == "_Written":
+        question = {"text": "Which command shows the running containers?", "code": ""}
+        question |= {"right": "docker ps", "wrong": ["docker run", "docker show", "docker up"]}
+        answers[name] = {"questions": [question]}
+    if name == "_Answers":
+        lines = body["messages"][1]["content"].splitlines()
+        letter = next(line[0] for line in lines if line.endswith(". docker ps"))
+        answers[name] = {"answers": [{"number": 0, "letter": letter, "only_one_right": True}]}
     if name == "_AllMarked":
         # Two of the three points for each theory answer of a quiz.
         lines = body["messages"][1]["content"].splitlines()

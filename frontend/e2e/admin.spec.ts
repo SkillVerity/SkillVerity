@@ -24,7 +24,7 @@ test("every admin page opens and fits a phone", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await student(browser, "Bilal Ahmed");
   await openAdmin(page);
-  const pages = ["", "/companies", "/people", "/sources", "/skills", "/scoring", "/opportunities", "/opportunities/new", "/activity"];
+  const pages = ["", "/companies", "/people", "/sources", "/skills", "/questions", "/scoring", "/opportunities", "/opportunities/new", "/activity"];
   for (const path of pages) {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -123,4 +123,16 @@ test("an admin changes the rules, a skill name and a source", async ({ page }) =
   await expect(source).toHaveAttribute("aria-checked", "false");
   await source.click();
   await expect(source).toHaveAttribute("aria-checked", "true");
+});
+
+test("an admin accepts a question that AI wrote", async ({ page }) => {
+  await page.request.post("http://127.0.0.1:54329/test/quiz");
+  await openAdmin(page);
+  await page.goto("/admin/questions");
+  await page.getByRole("button", { name: "Write new questions for Docker" }).click();
+  await expect(page.getByText("1 new, 0 thrown away")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Which command shows the running containers?" })).toBeVisible();
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByText("Nothing to check.")).toBeVisible();
+  await expect(page.getByText("11 ready, 1 by AI")).toBeVisible();
 });

@@ -50,7 +50,9 @@ class _AllMarked(BaseModel):
 
 def pick_questions(db: Session, skill: str) -> list[dict]:
     """A new mix for each quiz. The answers of a multiple choice question are mixed too."""
-    rows = db.scalars(select(QuizQuestion).where(QuizQuestion.skill == skill)).all()
+    rows = db.scalars(
+        select(QuizQuestion).where(QuizQuestion.skill == skill, QuizQuestion.accepted)
+    ).all()
     questions = []
     for kind, number in NUMBER.items():
         bodies = [row.body for row in rows if row.kind == kind]

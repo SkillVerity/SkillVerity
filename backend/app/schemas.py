@@ -214,6 +214,36 @@ class SkillOut(BaseModel):
     evidence: list[EvidenceOut]
 
 
+class QuestionCount(BaseModel):
+    skill: str
+    # Multiple choice questions that students can get.
+    ready: int
+    by_ai: int
+    waiting: int
+
+
+class WaitingQuestion(BaseModel):
+    """For an admin, so with the right answer."""
+
+    id: int
+    skill: str
+    text: str
+    code: str
+    right: str
+    wrong: list[str]
+
+
+class QuestionsPage(BaseModel):
+    skills: list[QuestionCount]
+    waiting: list[WaitingQuestion]
+    ai: bool
+
+
+class QuestionsWritten(BaseModel):
+    added: int
+    thrown_away: int
+
+
 class QuizSkill(BaseModel):
     """One skill in the list of quizzes."""
 

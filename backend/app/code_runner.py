@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SANDBOX = Path(__file__).with_name("sandbox.py")
-# Longer than the limits inside the sandbox. If those ever fail, the program is stopped.
-SECONDS = 15
+# Longer than the limits inside the sandbox. It stops a program that only waits.
+SECONDS = 25
 MAX_PRINTED = 2_000
 # Windows needs these two to start a program.
 NEEDED = ("SYSTEMROOT", "PROCESSOR_ARCHITECTURE")
@@ -38,7 +38,7 @@ def _start_sandbox(task: dict) -> dict:
     # Almost no settings: the sandbox never sees the keys of the server.
     environment = {name: os.environ[name] for name in NEEDED if name in os.environ}
     environment["PYTHONUTF8"] = "1"
-    if not _places.acquire(timeout=20):
+    if not _places.acquire(timeout=45):
         raise RunnerBusy("Many students run code right now. Try again in a moment.")
     try:
         done = subprocess.run(  # noqa: S603  (our own file, and the code goes in as data)

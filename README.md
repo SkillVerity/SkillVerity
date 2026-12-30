@@ -144,3 +144,5 @@ The questions and their right answers are not in this repository, because anyone
 ```powershell
 .venv\Scripts\python -m app.load_quiz
 ```
+
+An admin can also let AI write new multiple choice questions under **Questions** in the admin menu. Each one is answered a second time by AI without the right answer, thrown away when the two do not agree, and used only after an admin accepts it.

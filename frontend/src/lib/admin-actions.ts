@@ -74,6 +74,22 @@ export async function removeSkillName(form: FormData) {
   await change(() => api(`/admin/skills/names/${id(form, "alias")}`, { method: "DELETE" }));
 }
 
+/** AI writes new questions and checks them once more. This takes a few seconds. */
+export async function writeQuestions(_: ActionState, form: FormData): Promise<ActionState> {
+  let found = { added: 0, thrown_away: 0 };
+  const result = await change(async () => {
+    found = await api("/admin/questions", { method: "POST", json: { skill: text(form, "skill") } });
+  });
+  if (result.error) return result;
+  return { done: `${found.added} new, ${found.thrown_away} thrown away` };
+}
+
+export async function decideQuestion(form: FormData) {
+  const path = `/admin/questions/${id(form, "question_id")}`;
+  const accept = text(form, "accept") === "yes";
+  await change(() => api(accept ? `${path}/accept` : path, { method: accept ? "POST" : "DELETE" }));
+}
+
 export async function saveRules(rules: Rules, note: string): Promise<ActionState> {
   if (note.trim().length < 3) return { error: "Write in a few words what you changed." };
   return change(() => api("/admin/scoring", { method: "POST", json: { ...rules, note } }), "Saved. New scores and matches use these rules.");

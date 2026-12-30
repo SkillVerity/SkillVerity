@@ -187,6 +187,9 @@ class QuizQuestion(Base):
     # choice, theory or code
     kind: Mapped[str]
     body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # AI wrote it. Students get it only after an admin accepted it.
+    by_ai: Mapped[bool] = mapped_column(server_default=text("false"))
+    accepted: Mapped[bool] = mapped_column(server_default=text("true"))
 
 
 class Quiz(Base):

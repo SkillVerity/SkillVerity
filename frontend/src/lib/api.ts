@@ -447,6 +447,13 @@ export type LogRow = {
   company: string;
 };
 
+export type AdminQuestions = {
+  skills: { skill: string; ready: number; by_ai: number; waiting: number }[];
+  /** With the right answer, so only for an admin. */
+  waiting: { id: number; skill: string; text: string; code: string; right: string; wrong: string[] }[];
+  ai: boolean;
+};
+
 export type AdminHome = {
   companies_waiting: number;
   oldest_company: string;

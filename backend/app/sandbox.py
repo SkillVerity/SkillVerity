@@ -1,7 +1,7 @@
 """Runs the code of one student. code_runner.py starts this file as a separate program.
 
-- Python runs in MicroPython inside WebAssembly, and JavaScript in the QuickJS engine. Neither
-  has files, a network or other programs.
+- Python runs in Monty, a Python engine made for code that nobody trusts, and JavaScript in the
+  QuickJS engine. Neither has files, a network or other programs.
 - SQL runs in an empty database in memory, and may only read.
 - Time and memory are limited, so an endless loop stops by itself.
 
@@ -9,60 +9,41 @@ This program gets no keys and no settings. It reads one task as JSON and prints 
 """
 
 import json
-import secrets
 import sqlite3
 import sys
 import time
 
-SECONDS = 3
+SECONDS = 4
 MEMORY = 48 * 1024 * 1024
 MAX_ROWS = 200
 TOO_SLOW = "It took too long. Look for a loop that never ends."
 
-# What runs around a Python answer. The student's code is a text here, and runs first.
-_PYTHON = """
-import json, sys
-names = {"__name__": "answer"}
-problem = None
-try:
-    exec(%(code)s, names)
-except Exception as error:
-    problem = type(error).__name__ + ": " + str(error)
-mark = %(mark)s
-if problem is None and %(name)s not in names:
-    problem = "There is no function called " + %(name)s + "."
-for values in json.loads(%(calls)s):
-    if problem:
-        answer = {"error": problem}
-    else:
-        try:
-            answer = {"value": names[%(name)s](*values)}
-            text = json.dumps(answer)
-        except Exception as error:
-            answer = {"error": type(error).__name__ + ": " + str(error)}
-    print(mark + json.dumps(answer))
-"""
-
 
 def run_python(code: str, name: str, calls: list) -> dict:
-    from micropython_wasm import MicroPythonWasmError, run
+    from pydantic_monty import CollectString, Monty, MontyError
 
-    # Only we know this mark, so printed text can never look like a result.
-    mark = secrets.token_hex(8)
-    # JSON text is also valid Python text.
-    parts = {"code": code, "name": name, "calls": json.dumps(calls), "mark": mark}
-    program = _PYTHON % {key: json.dumps(value) for key, value in parts.items()}
-    try:
-        done = run(program, memory_bytes=MEMORY, fuel=400_000_000, wall_timeout_seconds=SECONDS)
-    except MicroPythonWasmError:
-        return {"results": [{"error": TOO_SLOW}] * len(calls), "printed": ""}
-    results, printed = [], []
-    for line in done.stdout.splitlines():
-        if line.startswith(mark):
-            results.append(json.loads(line.removeprefix(mark)))
-        else:
-            printed.append(line)
-    return {"results": results, "printed": "\n".join(printed)}
+    printed = CollectString()
+    limits = {"max_feed_duration_secs": SECONDS, "max_memory": MEMORY, "max_total_sleep_secs": 0.1}
+    results = []
+    with Monty() as engine, engine.checkout(limits=limits) as page:
+        problem = None
+        try:
+            page.feed_run(code, print_callback=printed)
+        except MontyError as error:
+            problem = _first_line(error)
+        for values in calls:
+            if problem:
+                results.append({"error": problem})
+                continue
+            try:
+                value = page.feed_run(
+                    f"{name}(*values)", inputs={"values": values}, print_callback=printed
+                )
+                json.dumps(value)  # Only plain values can be compared.
+                results.append({"value": value})
+            except (MontyError, TypeError, ValueError) as error:
+                results.append({"error": _first_line(error)})
+    return {"results": results, "printed": printed.output.rstrip("\n")}
 
 
 def run_javascript(code: str, name: str, calls: list) -> dict:
@@ -102,7 +83,11 @@ def run_javascript(code: str, name: str, calls: list) -> dict:
 
 def _first_line(error: Exception) -> str:
     text = str(error).splitlines()[0] if str(error) else type(error).__name__
-    return TOO_SLOW if "interrupted" in text else text
+    if "interrupted" in text or text.startswith("TimeoutError"):
+        return TOO_SLOW
+    if text.startswith("NotImplementedError"):
+        return "This part of Python does not work here, such as yield and del. Try another way."
+    return text
 
 
 def run_sql(query: str, setups: list[str]) -> dict:

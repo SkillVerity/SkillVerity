@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import ai
+from app import ai, question_writer, quizzes
 from app.code_runner import run_code
 from app.load_quiz import WrongQuestion, load, read_questions
 from app.models import Quiz, QuizQuestion
@@ -236,8 +236,9 @@ def test_code_runs_and_is_compared():
     )
     assert passed == [True, True, False] and printed == "hi"
     for language, code in (("python", "def g(): pass"), ("javascript", "let g = 1")):
-        assert run("f", code, [([1], 1)], language)[1] == ["There is no function called f."]
-    assert "SyntaxError" in run("f", "def f(:", [([1], 1)])[1][0]
+        assert run("f", code, [([1], 1)], language)[0] == [False]
+    assert "Expected" in run("f", "def f(:", [([1], 1)])[1][0]
+    assert "does not work here" in run("f", "def f(x):\n    del x", [([1], 1)])[1][0]
 
 
 @pytest.mark.parametrize(
@@ -259,6 +260,11 @@ def test_harmful_code_is_stopped(language, code):
     assert passed == [False]
     # The sandbox answered itself, so it did not just fail to start.
     assert got[0] != "1" and got[0] != "Your code stopped the program."
+
+
+def test_a_long_but_right_loop_is_fine():
+    code = "def f(n):\n    total = 0\n    for i in range(n): total += i\n    return total"
+    assert run("f", code, [([1_000_000], 499_999_500_000)])[0] == [True]
 
 
 def test_printed_text_cannot_look_like_a_result():
@@ -312,3 +318,92 @@ def test_a_mistake_in_a_question_file_changes_nothing(engine, tmp_path):
             load(db, tmp_path)
         db.rollback()
         assert db.query(QuizQuestion).count() == 13
+
+
+def written(text, right="Yes", wrong=("No", "Maybe", "Never"), code=""):
+    return {"text": text, "code": code, "right": right, "wrong": list(wrong)}
+
+
+@pytest.fixture
+def writer(monkeypatch):
+    """AI that writes eight questions, and answers them again without the right answer."""
+    seen = []
+
+    def answer(instructions, body, form):
+        seen.append(body)
+        if form is question_writer._Written:
+            return form(
+                questions=[
+                    written("Good one?"),
+                    written("In question 3, which text is printed?"),  # We have it already.
+                    written("Another topic, same answer?", right="right 3"),
+                    written(
+                        "How do you say please?", right="s'il vous plait", code="S'il vous plait"
+                    ),
+                    written("Two the same?", wrong=("No", "no", "Never")),
+                    written("Only two wrong?", wrong=("No", "Never")),
+                    written("Wrong answer?", right="Blue"),
+                    written("Several are right?", right="Yes sir"),
+                ]
+            )
+        answers = []
+        for part in body.split("QUESTION ")[1:]:
+            lines = part.splitlines()
+            letter = next((line[0] for line in lines if line[1:].startswith(". Yes")), "A")
+            answers.append(
+                {
+                    "number": int(lines[0]),
+                    "letter": letter if "Blue" not in part else "E",
+                    "only_one_right": "Several are right" not in part,
+                }
+            )
+        return form(answers=answers)
+
+    monkeypatch.setattr(ai, "is_ready", lambda: True)
+    monkeypatch.setattr(ai, "ask", answer)
+    return seen
+
+
+def test_ai_questions_wait_for_an_admin(client, engine, person, bank, writer, tmp_path):
+    admin, student = person("admin"), person("student")
+    call(client, student, "GET", "/admin/questions", 403)
+    call(client, student, "POST", "/admin/questions", 403, skill="Python")
+    assert call(client, admin, "POST", "/admin/questions", skill="Python") == {
+        "added": 1,
+        "thrown_away": 7,
+    }
+    # The second look does not say which answer is the right one.
+    assert "- Question 3 (right 3)" in writer[0] and writer[1].count("QUESTION") == 3
+    assert "right" not in writer[1].replace("Several are right", "")
+    page = call(client, admin, "GET", "/admin/questions")
+    assert page["skills"] == [{"skill": "Python", "ready": 10, "by_ai": 0, "waiting": 1}]
+    (question,) = page["waiting"]
+    assert question["text"] == "Good one?" and question["right"] == "Yes"
+
+    def texts():
+        with Session(engine) as db:
+            return {q["text"] for _ in range(40) for q in quizzes.pick_questions(db, "Python")}
+
+    assert "Good one?" not in texts()
+    path = f"/admin/questions/{question['id']}"
+    call(client, student, "POST", f"{path}/accept", 403)
+    call(client, admin, "POST", f"{path}/accept", 204)
+    call(client, admin, "DELETE", path, 404)
+    assert "Good one?" in texts()
+
+    # Loading our own questions again keeps it, and AI does not write it a second time.
+    (tmp_path / "python.txt").write_text(QUESTIONS)
+    with Session(engine) as db:
+        load(db, tmp_path)
+    assert "Good one?" in texts()
+    assert call(client, admin, "POST", "/admin/questions", skill="Python")["added"] == 0
+
+
+def test_an_admin_can_throw_a_question_away(client, person, bank, writer):
+    admin = person("admin")
+    call(client, admin, "POST", "/admin/questions", 404, skill="Cooking")
+    call(client, admin, "POST", "/admin/questions", skill="Python")
+    (question,) = call(client, admin, "GET", "/admin/questions")["waiting"]
+    call(client, admin, "DELETE", f"/admin/questions/{question['id']}", 204)
+    page = call(client, admin, "GET", "/admin/questions")
+    assert page["waiting"] == [] and page["skills"][0]["ready"] == 10

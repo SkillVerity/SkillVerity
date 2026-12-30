@@ -18,6 +18,7 @@ from app.routers import (
     learning,
     me,
     practice,
+    questions,
     quizzes,
     sharing,
 )
@@ -48,6 +49,7 @@ app.include_router(learning.router)
 app.include_router(learning.trends_router)
 app.include_router(practice.router)
 app.include_router(quizzes.router)
+app.include_router(questions.router)
 app.include_router(sharing.router)
 
 

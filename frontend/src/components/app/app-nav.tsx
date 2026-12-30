@@ -32,6 +32,7 @@ const PAGES = {
     { label: "People", href: "/admin/people" },
     { label: "Job sources", href: "/admin/sources" },
     { label: "Skills", href: "/admin/skills" },
+    { label: "Questions", href: "/admin/questions" },
     { label: "Scoring", href: "/admin/scoring" },
     { label: "Opportunities", href: "/admin/opportunities" },
     { label: "Activity", href: "/admin/activity" },

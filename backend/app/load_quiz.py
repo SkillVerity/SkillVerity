@@ -3,6 +3,7 @@
     .venv\\Scripts\\python -m app.load_quiz
 
 The README in that folder explains how a question is written. The old questions are replaced.
+Questions that AI wrote and an admin accepted stay.
 A quiz that has started keeps its own copy.
 """
 
@@ -112,7 +113,7 @@ def load(db: Session, folder: Path = FOLDER) -> int:
         path = folder / file_name(skill)
         if path.exists():
             questions += read_questions(skill, path.read_text(encoding="utf-8"))
-    db.execute(delete(QuizQuestion))
+    db.execute(delete(QuizQuestion).where(~QuizQuestion.by_ai))
     db.add_all(questions)
     db.commit()
     return len(questions)
