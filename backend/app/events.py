@@ -2,6 +2,7 @@
 
 - official_opportunities.json: programmes we checked by hand on the organiser's own page.
 - Codeforces: its public list of coming contests.
+- Pakistan Hackathons: its public list, read once a day, with credit.
 - developers.events: a community list of technology events, free to reuse (MIT) with credit.
 """
 
@@ -19,6 +20,8 @@ OFFICIAL = json.loads(
     (Path(__file__).parent / "official_opportunities.json").read_text(encoding="utf8")
 )
 EVENTS_AHEAD = timedelta(days=90)
+# Hackathons that university students in general cannot join.
+_NOT_FOR_ALL = re.compile(r"\b(?:teens?|teen-only|school students|jamaats?)\b", re.I)
 
 
 def _moment(value: str | None) -> datetime | None:
@@ -91,4 +94,38 @@ def online_events(client: httpx.Client) -> Iterator[dict]:
             "url": link,
             "starts_at": starts,
             "closes_at": starts,
+        }
+
+
+def pakistan_hackathons(client: httpx.Client) -> Iterator[dict]:
+    now = datetime.now(UTC)
+    for item in get(client, "https://pakistanhackathons.com/data.json").json()["events"]:
+        link = web_link(item.get("registration_url")) or web_link(item.get("url"))
+        if item.get("status") != "published" or not item.get("start_at") or not link:
+            continue
+        if _NOT_FOR_ALL.search(item.get("event_summary") or ""):
+            continue
+        starts = datetime.fromisoformat(item["start_at"])
+        last_day = next(
+            (
+                datetime.fromisoformat(f"{step['date']}T23:59:00+05:00")
+                for step in item.get("schedule") or []
+                if step.get("date") and "registration closes" in step["event"].lower()
+            ),
+            None,
+        )
+        if (last_day or starts) <= now:
+            continue
+        city = (item.get("location") or {}).get("city")
+        yield {
+            "source": "pakistan-hackathons",
+            "external_id": item["id"],
+            "kind": "hackathon",
+            "title": item["title"][:200],
+            "organiser": (item.get("organizer") or "the event's own team")[:160],
+            "summary": "Check who can join, the closing date and the price on its own page.",
+            "place": city or "Online",
+            "url": link,
+            "starts_at": starts,
+            "closes_at": last_day or starts,
         }

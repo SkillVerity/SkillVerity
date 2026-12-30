@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
-from app.events import OFFICIAL, codeforces, official, online_events
+from app.events import OFFICIAL, codeforces, official, online_events, pakistan_hackathons
 from app.job_boards import employers, remote_jobs_org
 from app.models import Job, Opportunity, SourceRun
 from app.roadmaps import all_links
@@ -221,6 +221,7 @@ SITES: dict[str, Site] = {
     "remotejobs": Site(Job, remote_jobs_org, timedelta(hours=12)),
     "official": Site(Opportunity, official, timedelta(hours=12), complete=True),
     "codeforces": Site(Opportunity, codeforces, timedelta(hours=12), complete=True),
+    "pakistan-hackathons": Site(Opportunity, pakistan_hackathons, timedelta(days=1), complete=True),
     "events": Site(Opportunity, online_events, timedelta(days=1), complete=True),
     "erasmus": Site(Opportunity, erasmus_mundus, timedelta(days=1)),
     "clist": Site(

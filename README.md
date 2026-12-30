@@ -56,6 +56,7 @@ The API collects by itself while it runs: jobs twice a day and scholarships once
 - **Employers in Pakistan:** Motive, Careem, foodpanda, Educative and NielsenIQ publish their own lists. Link to the employer, and leave out adverts older than 120 days.
 - **RemoteJobs.org:** show its name and keep its links, at most 200 requests an hour. Only jobs that name Pakistan, because its "Anywhere in the World" label is often wrong.
 - **Codeforces:** its public list of contests.
+- **Pakistan Hackathons:** its public `data.json`, once a day, with credit. Hackathons only for teenagers or one community are left out.
 - **developers.events:** technology events, free to reuse with credit (MIT).
 - **Erasmus Mundus:** credit the European Union.
 - **CLIST:** show its name. For personal, educational and community projects.

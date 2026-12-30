@@ -72,6 +72,15 @@
       "url": "https://admissions.kaust.edu.sa/study/internships"
     },
     {
+      "id": "cm-it-internship",
+      "kind": "internship",
+      "title": "Chief Minister IT Internship Program",
+      "organiser": "Government of the Punjab",
+      "summary": "Paid internships at IT companies: Rs 50,000 a month for 4 months. For unemployed Punjab residents who graduated in computing or a related subject in the last 4 years. The page also has a pre-registration for the next round.",
+      "place": "Punjab",
+      "url": "https://cmitinterns.punjab.gov.pk/"
+    },
+    {
       "id": "gsoc-2027",
       "kind": "internship",
       "title": "Google Summer of Code 2027",

@@ -5,6 +5,7 @@ const SOURCES: Record<string, string> = {
   employers: "the employer's own page",
   remotejobs: "RemoteJobs.org",
   official: "the organiser's own page",
+  "pakistan-hackathons": "Pakistan Hackathons",
   codeforces: "Codeforces",
   events: "developers.events",
   erasmus: "European Union",

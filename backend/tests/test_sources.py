@@ -192,6 +192,35 @@ def test_contests_and_events_that_a_student_can_join(engine, web):
     }
 
 
+def test_hackathons_in_pakistan_that_students_can_join(engine, web):
+    start = (NOW + timedelta(days=20)).isoformat()
+
+    def event(name, **more):
+        return {
+            "id": name, "title": name, "status": "published", "start_at": start,
+            "event_summary": "Open to everyone.", "location": {"city": "Lahore"},
+            "organizer": "FAST", "schedule": [], "registration_url": "https://h.example/",
+        } | more  # fmt: skip
+
+    closing = [{"event": "Registration closes", "date": f"{NOW + timedelta(days=9):%Y-%m-%d}"}]
+    closed = [{"event": "Registration closes", "date": f"{NOW - timedelta(days=9):%Y-%m-%d}"}]
+    web["pakistanhackathons.com"] = {
+        "events": [
+            event("Code Night", schedule=closing),
+            event("Online Jam", location=None),
+            event("Teen Hack", event_summary="A teen-only hackathon"),
+            event("Too late", schedule=closed),
+            event("Draft", status="draft"),
+        ]
+    }
+    job_sources.collect("pakistan-hackathons")
+    first, second = saved(engine, "opportunities")
+    assert (first["title"], first["place"], first["kind"]) == ("Code Night", "Lahore", "hackathon")
+    assert first["closes_at"] < first["starts_at"]
+    assert (second["title"], second["place"]) == ("Online Jam", "Online")
+    assert second["closes_at"] == second["starts_at"]
+
+
 def test_himalayas_is_read_page_by_page(engine, monkeypatch):
     asked = []
 
