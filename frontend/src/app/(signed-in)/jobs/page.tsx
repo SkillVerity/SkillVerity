@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
-import { Panel, PanelTitle, primaryButton, smallChoice } from "@/components/app/ui";
+import { Panel, PanelTitle, primaryButton, secondaryButton, smallChoice } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
 import { api, requireMe, type Job } from "@/lib/api";
 import { jobTabs } from "@/lib/hiring";
@@ -29,11 +29,16 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       area="student"
       tabs={jobTabs("jobs")}
       aside={
-        has_scores && (
-          <Link href="/jobs/check" className={primaryButton}>
-            Check a job ad
+        <div className="flex flex-wrap gap-2">
+          <Link href="/jobs-abroad" className={secondaryButton}>
+            Jobs abroad
           </Link>
-        )
+          {has_scores && (
+            <Link href="/jobs/check" className={primaryButton}>
+              Check a job ad
+            </Link>
+          )}
+        </div>
       }
     >
       {!has_scores && (

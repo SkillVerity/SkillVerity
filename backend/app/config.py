@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # Optional. Contests are only collected when both are filled in.
     clist_username: str = ""
     clist_api_key: str = ""
+    # Optional. Both open the public page with Adzuna jobs.
+    adzuna_app_id: str = ""
+    adzuna_app_key: str = ""
     # Off in tests, so they never call other websites.
     collect_jobs: bool = True
 

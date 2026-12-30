@@ -299,6 +299,26 @@ def switch_ai(on: bool):
     get_settings().ai_api_key = "test" if on else ""
 
 
+@fake.post("/test/adzuna")
+def connect_adzuna():
+    from app import adzuna
+    from app.schemas import AdzunaJob
+
+    settings = adzuna.get_settings()
+    settings.adzuna_app_id = settings.adzuna_app_key = "test"
+    job = AdzunaJob(
+        id="7",
+        title="Remote Software Developer",
+        company="Thames Software",
+        place="London",
+        summary="Build web services with a small team. You can work from home.",
+        url="https://www.adzuna.co.uk/jobs/land/ad/7",
+        posted_at=datetime.now(UTC),
+    )
+    adzuna._kept["gb", "software", True] = (time.time(), [job])
+    adzuna._kept["gb", "data", True] = (time.time(), [])
+
+
 @fake.post("/test/official")
 def add_official_programmes():
     from app.job_sources import collect

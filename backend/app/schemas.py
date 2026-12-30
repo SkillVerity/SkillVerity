@@ -725,3 +725,20 @@ class ShareOut(BaseModel):
     token: str | None
     expires_at: datetime | None
     chosen: ShareIn | None
+
+
+class AdzunaJob(BaseModel):
+    id: str
+    title: str
+    company: str
+    place: str
+    summary: str
+    url: str
+    posted_at: datetime
+
+
+class AdzunaOut(BaseModel):
+    # False until the key is in the .env file.
+    ready: bool
+    jobs: list[AdzunaJob]
+    problem: bool = False

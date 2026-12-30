@@ -221,6 +221,7 @@ export default function HomePage() {
                   {section.label}
                 </a>
               ))}
+              <Link href="/jobs-abroad">Jobs abroad</Link>
               <Link href="/sign-in">Sign in</Link>
             </nav>
           </div>

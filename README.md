@@ -18,6 +18,7 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Practice interviews:** three questions for every skill, by text or voice. With an AI service, students see which points they covered and get a follow-up question. Without one, they compare the answer with the points themselves. Practice never changes a score
 - **Updates:** what companies decided about an application, invitations to apply, and changed scores, with a count of what is new
 - **Shared profile:** a student can share one page with scores by a private link that ends when they choose, or save it as a PDF. The CV, email and phone number are never on it
+- **Jobs abroad:** a public page with remote and foreign jobs from Adzuna, once its key is set
 - **Opportunities:** scholarships, internships, hackathons and competitions checked on the organiser's own page, Erasmus Mundus degrees, Codeforces contests, online events, more contests from CLIST once its key is set, and anything an admin adds
 - **Hiring:** students apply with their scores. Companies see candidates ranked by fixed rules, can hide names, compare people, find students who agreed to be found, plan interviews and work as a team. A person makes every decision, and the record of decisions cannot be changed
 - **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction
@@ -63,7 +64,9 @@ The API collects by itself while it runs: jobs twice a day and scholarships once
 
 `backend/app/official_opportunities.json` holds scholarships, internships and competitions that were read on the organiser's own page. Leave out rounds that are closed, and programmes that Pakistani students cannot join. Entries without a closing date disappear after the `check_again` date, so check them all again before it.
 
-Adzuna and Jooble are not used, because both need written permission first.
+**Adzuna** jobs are only on the public page `/jobs-abroad`. Its terms allow that without a licence, with "Adzuna" as a link on every advert. Never show them after sign-in, match them with students, or count them: that needs a commercial licence.
+
+Jooble is not used, because it needs written permission first.
 
 ## Set up
 

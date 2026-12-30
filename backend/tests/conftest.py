@@ -23,6 +23,8 @@ URL = "https://project.supabase.test"
 os.environ.update(
     COLLECT_JOBS="false",
     AI_API_KEY="",
+    ADZUNA_APP_ID="",
+    ADZUNA_APP_KEY="",
     CLIST_USERNAME="",
     CLIST_API_KEY="",
     GITHUB_TOKEN="",

@@ -1,12 +1,14 @@
 import re
 import uuid
 from datetime import UTC, datetime, time, timedelta
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.adzuna import find_jobs
 from app.auth import Admin, Employer, Student
 from app.db import DbSession
 from app.hiring import approved_company, job_rows, not_found
@@ -25,6 +27,7 @@ from app.models import (
     SourceRun,
 )
 from app.schemas import (
+    AdzunaOut,
     CompanyJobOut,
     FoundSkills,
     JobAd,
@@ -117,6 +120,16 @@ def read_jobs(student: Student, db: DbSession) -> JobsOut:
         return JobsOut(has_scores=False, jobs=[])
     found = matched_jobs(db, student, scores)
     return JobsOut(has_scores=True, jobs=[JobOut(**job_summary(job, fit)) for job, fit in found])
+
+
+@router.get("/adzuna")
+def read_adzuna(
+    country: Literal["gb", "us", "ca", "au", "de", "sg"] = "gb",
+    field: Literal["software", "web", "mobile", "data", "internship"] = "software",
+    remote: bool = True,
+) -> AdzunaOut:
+    """No sign-in, because Adzuna allows its jobs only on a public page."""
+    return find_jobs(country, field, remote)
 
 
 @router.get("/me/jobs/{job_id}")

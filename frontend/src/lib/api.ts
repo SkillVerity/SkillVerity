@@ -401,16 +401,25 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   );
 }
 
-/** The page behind a shared link. It is the only one that needs no sign-in. */
-export const getShared = cache(async (token: string): Promise<Sheet | null> => {
-  const response = await fetch(`${env.apiUrl}/shared/${encodeURIComponent(token)}`, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
-  });
+/** For the few pages that need no sign-in. */
+async function publicApi<T>(path: string): Promise<T | null> {
+  const response = await fetch(`${env.apiUrl}${path}`, { cache: "no-store", signal: AbortSignal.timeout(40_000) });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`The shared page could not be read: ${response.status}`);
-  return response.json() as Promise<Sheet>;
-});
+  if (!response.ok) throw new Error(`The page could not be read: ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
+/** The page behind a shared link. */
+export const getShared = (token: string) => publicApi<Sheet>(`/shared/${encodeURIComponent(token)}`);
+
+export type Adzuna = {
+  /** False until the key is in the .env file. */
+  ready: boolean;
+  problem: boolean;
+  jobs: { id: string; title: string; company: string; place: string; summary: string; url: string; posted_at: string }[];
+};
+
+export const getAdzuna = (query: URLSearchParams) => publicApi<Adzuna>(`/adzuna?${query}`);
 
 export const HOME: Record<Role, string> = { student: "/home", employer: "/company/home", admin: "/admin" };
 
