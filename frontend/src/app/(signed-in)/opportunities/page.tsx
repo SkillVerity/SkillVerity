@@ -14,12 +14,12 @@ export default async function OpportunitiesPage() {
       title="Opportunities"
       intro={
         items.length
-          ? "Hackathons, contests and scholarships for students, closing soonest first."
-          : "Nothing is open right now. New hackathons, contests and scholarships will show here."
+          ? "Hackathons, contests, internships and scholarships for students, closing soonest first."
+          : "Nothing is open right now. New ones will show here."
       }
       area="student"
     >
-      {items.length > 0 && <OpportunityList items={items} />}
+      {items.length > 0 && <OpportunityList items={items} now={new Date().toISOString()} />}
     </AppPage>
   );
 }

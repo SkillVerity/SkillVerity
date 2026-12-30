@@ -4,7 +4,7 @@ import { useActionState, useId } from "react";
 import { ErrorText, inputClass, smallButton } from "@/components/app/ui";
 import { addOpportunity } from "@/lib/profile-actions";
 
-const KINDS = ["hackathon", "competition", "workshop", "scholarship", "programme"];
+const KINDS = ["hackathon", "competition", "internship", "scholarship", "programme", "workshop", "event"];
 
 type State = { error?: string; done?: string; values?: Record<string, string> };
 

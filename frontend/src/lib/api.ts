@@ -106,6 +106,7 @@ export type Job = {
   place: string;
   employment_type: string | null;
   posted_at: string;
+  internship: boolean;
   match: Match;
 };
 
@@ -328,7 +329,7 @@ export type Share = { sheet: Sheet | null; token: string | null; expires_at: str
 export type Opportunity = {
   id: string;
   source: string;
-  kind: "hackathon" | "competition" | "workshop" | "scholarship" | "programme";
+  kind: "hackathon" | "competition" | "internship" | "scholarship" | "programme" | "workshop" | "event";
   title: string;
   organiser: string;
   summary: string;

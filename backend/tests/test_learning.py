@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app import job_sources
+from app.events import OFFICIAL
 from app.models import SourceRun
 from app.roadmaps import ROADS, TOPICS, all_links
 from app.skills import NAMES
@@ -120,7 +121,7 @@ def test_the_weekly_check_reports_pages_that_are_gone(client, person, monkeypatc
     monkeypatch.setattr(job_sources.time, "sleep", lambda _: None)
     job_sources.check_links()
     job_sources.check_links()
-    assert len(asked) == len(all_links())
+    assert len(asked) == len(all_links()) + len(OFFICIAL["opportunities"])
     rows = client.get("/admin/sources", headers=person("admin").headers).json()
     links = next(row for row in rows if row["source"] == "links")
     assert "docs.docker.com" in links["problem"]

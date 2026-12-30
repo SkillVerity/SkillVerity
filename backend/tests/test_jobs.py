@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import job_sources
+from app.job_ads import fingerprint
 from app.matching import match
 from app.models import Evaluation, Job, Profile, SkillScoreRow, SourceRun
 
@@ -253,7 +254,7 @@ def test_himalayas_jobs_are_saved_once_with_their_own_link(engine, monkeypatch):
 
 
 def test_a_job_on_two_sites_is_shown_once(engine, monkeypatch):
-    add(engine, make_job(fingerprint=job_sources.fingerprint("Python developer", "Acme & Sons")))
+    add(engine, make_job(fingerprint=fingerprint("Python developer", "Acme & Sons")))
     sites(monkeypatch, search={"jobs": [himalayas_job(title="Python Developer")]})
     with Session(engine) as db:
         db.execute(text("update app.jobs set source = 'jobicy'"))

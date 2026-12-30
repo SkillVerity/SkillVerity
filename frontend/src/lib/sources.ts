@@ -2,10 +2,15 @@
 const SOURCES: Record<string, string> = {
   himalayas: "Himalayas",
   jobicy: "Jobicy",
+  employers: "the employer's own page",
+  remotejobs: "RemoteJobs.org",
+  official: "the organiser's own page",
+  codeforces: "Codeforces",
+  events: "developers.events",
   erasmus: "European Union",
   clist: "CLIST",
   "github-trends": "GitHub Innovation Graph",
-  links: "Learning links in roadmaps",
+  links: "Links in roadmaps and programmes",
 };
 
 export const sourceName = (source: string) => SOURCES[source] ?? "SkillVerity";

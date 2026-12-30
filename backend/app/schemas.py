@@ -317,6 +317,7 @@ class JobOut(BaseModel):
     place: str
     employment_type: str | None
     posted_at: datetime
+    internship: bool
     match: MatchOut
 
 
@@ -340,7 +341,9 @@ class JobsOut(BaseModel):
     jobs: list[JobOut]
 
 
-OpportunityKind = Literal["hackathon", "competition", "workshop", "scholarship", "programme"]
+OpportunityKind = Literal[
+    "hackathon", "competition", "internship", "scholarship", "programme", "workshop", "event"
+]
 
 
 class OpportunityIn(BaseModel):

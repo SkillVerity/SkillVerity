@@ -8,14 +8,16 @@ import { shortDate, sourceName } from "@/lib/sources";
 const KINDS = {
   hackathon: ["Hackathon", "Hackathons"],
   competition: ["Competition", "Competitions"],
-  workshop: ["Workshop", "Workshops"],
+  internship: ["Internship", "Internships"],
   scholarship: ["Scholarship", "Scholarships"],
   programme: ["Programme", "Programmes"],
+  workshop: ["Workshop", "Workshops"],
+  event: ["Event", "Events"],
 } as const;
 
 type Kind = keyof typeof KINDS;
 
-export function OpportunityList({ items }: { items: Opportunity[] }) {
+export function OpportunityList({ items, now }: { items: Opportunity[]; now: string }) {
   const [kind, setKind] = useState<Kind | null>(null);
   const present = (Object.keys(KINDS) as Kind[]).filter((id) => items.some((item) => item.kind === id));
   const shown = items.filter((item) => !kind || item.kind === kind);
@@ -47,7 +49,7 @@ export function OpportunityList({ items }: { items: Opportunity[] }) {
                     <span className="block text-2xl leading-tight font-semibold tracking-[-0.02em]">
                       {shortDate.format(new Date(item.closes_at))}
                     </span>
-                    <span className="text-base text-mute">{item.kind === "competition" ? "Starts" : "Closes"}</span>
+                    <span className="text-base text-mute">{item.starts_at === item.closes_at ? "Starts" : "Closes"}</span>
                   </>
                 ) : (
                   <span className="text-base text-mute">Date on its page</span>
@@ -58,6 +60,9 @@ export function OpportunityList({ items }: { items: Opportunity[] }) {
                 <p className="text-base text-mute">
                   {KINDS[item.kind][0]} by {item.organiser}, {item.place}
                 </p>
+                {item.starts_at && item.starts_at !== item.closes_at && new Date(item.starts_at) > new Date(now) && (
+                  <p className="mt-1 text-base font-semibold">Opens on {shortDate.format(new Date(item.starts_at))}</p>
+                )}
                 {item.summary && <p className="mt-1 text-base">{item.summary}</p>}
                 {item.source !== "admin" && <p className="mt-1 text-base text-mute">Source: {sourceName(item.source)}</p>}
               </div>

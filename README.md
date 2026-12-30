@@ -12,13 +12,13 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Student area:** Home, Profile with scores and GitHub activity, Settings. Students connect GitHub, upload a private CV, add a LeetCode username, choose a goal and who can see their scores, and can delete their account
 - **CV autofill:** reads an uploaded CV with fixed rules and fills in the details form. If the student agrees, an AI service fills in the rest. Nothing is saved until the student has checked it
 - **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
-- **Jobs:** companies we have checked post jobs, and more come from Himalayas and Jobicy. Each job shows how well the student fits and why. Students can also check any job ad they paste
+- **Jobs:** companies we have checked post jobs, and more come from Himalayas, Jobicy, RemoteJobs.org and employers in Pakistan. Each job shows how well the student fits and why. Students can also check any job ad they paste
 - **Roadmaps:** what to learn for each of the 32 skills we know, in order, with links to free official guides. A roadmap skips what the student has proven, remembers finished steps, and every link is checked once a week
 - **Trends:** how many developers in Pakistan use each technology and how fast it grows, beside the student's scores and job matches. The figures are GitHub's open data
 - **Practice interviews:** three questions for every skill, by text or voice. With an AI service, students see which points they covered and get a follow-up question. Without one, they compare the answer with the points themselves. Practice never changes a score
 - **Updates:** what companies decided about an application, invitations to apply, and changed scores, with a count of what is new
 - **Shared profile:** a student can share one page with scores by a private link that ends when they choose, or save it as a PDF. The CV, email and phone number are never on it
-- **Opportunities:** scholarships from the Erasmus Mundus catalogue, contests from CLIST once its key is set, and events an admin adds
+- **Opportunities:** scholarships, internships, hackathons and competitions checked on the organiser's own page, Erasmus Mundus degrees, Codeforces contests, online events, more contests from CLIST once its key is set, and anything an admin adds
 - **Hiring:** students apply with their scores. Companies see candidates ranked by fixed rules, can hide names, compare people, find students who agreed to be found, plan interviews and work as a team. A person makes every decision, and the record of decisions cannot be changed
 - **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction
 
@@ -53,8 +53,14 @@ The API collects by itself while it runs: jobs twice a day and scholarships once
 
 - **Himalayas:** show its name, use its apply link unchanged, remove expired jobs, never pass its jobs to other sites.
 - **Jobicy:** show its name, keep its link, check at most once an hour.
+- **Employers in Pakistan:** Motive, Careem, foodpanda, Educative and NielsenIQ publish their own lists. Link to the employer, and leave out adverts older than 120 days.
+- **RemoteJobs.org:** show its name and keep its links, at most 200 requests an hour. Only jobs that name Pakistan, because its "Anywhere in the World" label is often wrong.
+- **Codeforces:** its public list of contests.
+- **developers.events:** technology events, free to reuse with credit (MIT).
 - **Erasmus Mundus:** credit the European Union.
 - **CLIST:** show its name. For personal, educational and community projects.
+
+`backend/app/official_opportunities.json` holds scholarships, internships and competitions that were read on the organiser's own page. Leave out rounds that are closed, and programmes that Pakistani students cannot join. Entries without a closing date disappear after the `check_again` date, so check them all again before it.
 
 Adzuna and Jooble are not used, because both need written permission first.
 

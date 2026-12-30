@@ -1,0 +1,162 @@
+{
+  "about": "Each entry was read on the organiser's own page on the day in 'checked'. Pakistani students must be able to apply. Leave out rounds that are closed. A closing day without a time ends at 23:59 in Pakistan, which is never too late.",
+  "checked": "2026-12-30",
+  "check_again": "2027-05-01T00:00:00+05:00",
+  "opportunities": [
+    {
+      "id": "stipendium-hungaricum-2027",
+      "kind": "scholarship",
+      "title": "Stipendium Hungaricum 2027/28",
+      "organiser": "Government of Hungary",
+      "summary": "Bachelor's, master's and PhD places at universities in Hungary. The closing date was moved to 1 February 2027, 2 pm in Hungary. Also check what your country's sending partner asks for.",
+      "place": "Hungary",
+      "url": "https://apply.stipendiumhungaricum.hu/",
+      "closes_at": "2027-02-01T14:00:00+01:00"
+    },
+    {
+      "id": "turkiye-scholarships-2027",
+      "kind": "scholarship",
+      "title": "Türkiye Scholarships 2027",
+      "organiser": "Government of Türkiye",
+      "summary": "Bachelor's, master's and PhD study in Türkiye. Its calendar says applications open on 10 January and close on 20 February.",
+      "place": "Türkiye",
+      "url": "https://www.turkiyeburslari.gov.tr/calendar",
+      "opens_at": "2027-01-10T00:00:00+03:00",
+      "closes_at": "2027-02-20T23:59:00+05:00"
+    },
+    {
+      "id": "isdb-2027",
+      "kind": "scholarship",
+      "title": "IsDB scholarships 2027/28",
+      "organiser": "Islamic Development Bank",
+      "summary": "Applications are open. For member countries such as Pakistan, look at the Merit Scholarship Programme for PhD study in science and technology.",
+      "place": "Many countries",
+      "url": "https://www.isdb.org/scholarships"
+    },
+    {
+      "id": "hec-scholarships",
+      "kind": "scholarship",
+      "title": "HEC scholarships in Pakistan and abroad",
+      "organiser": "Higher Education Commission",
+      "summary": "The official list of HEC scholarships, including need-based support. Open each one to see whether it takes applications now.",
+      "place": "Pakistan and abroad",
+      "url": "https://www.hec.gov.pk/english/scholarshipsgrants/Pages/default.aspx"
+    },
+    {
+      "id": "cern-summer-2027",
+      "kind": "internship",
+      "title": "CERN Summer Student Programme 2027",
+      "organiser": "CERN",
+      "summary": "About two months of paid work in Geneva for bachelor's and master's students in computing, engineering, maths or physics, after at least six semesters.",
+      "place": "Geneva, Switzerland",
+      "url": "https://jobs.smartrecruiters.com/CERN/744000159603499-cern-summer-student-programme-2027-member-and-non-member-state-",
+      "closes_at": "2027-01-21T23:59:00+05:00"
+    },
+    {
+      "id": "cern-openlab-2027",
+      "kind": "internship",
+      "title": "CERN openlab Summer Student Programme 2027",
+      "organiser": "CERN",
+      "summary": "A paid summer in Geneva for students, working on computing projects.",
+      "place": "Geneva, Switzerland",
+      "url": "https://jobs.smartrecruiters.com/CERN/744000159596524-cern-openlab-summer-student-programme-2027",
+      "closes_at": "2027-01-21T23:59:00+05:00"
+    },
+    {
+      "id": "kaust-vsrp",
+      "kind": "internship",
+      "title": "KAUST research internships (VSRP)",
+      "organiser": "King Abdullah University of Science and Technology",
+      "summary": "Two to six months of research for third and fourth year bachelor's students and master's students. Housing, flights and a monthly stipend are covered. Applications are open all year.",
+      "place": "Thuwal, Saudi Arabia",
+      "url": "https://admissions.kaust.edu.sa/study/internships"
+    },
+    {
+      "id": "gsoc-2027",
+      "kind": "internship",
+      "title": "Google Summer of Code 2027",
+      "organiser": "Google",
+      "summary": "Paid open source work from home with a mentor. Proposals open on 15 March 2027, but talk to a project from 18 February, when the list comes out.",
+      "place": "Remote",
+      "url": "https://summerofcode.withgoogle.com/",
+      "opens_at": "2027-03-15T18:00:00+00:00",
+      "closes_at": "2027-03-30T18:00:00+00:00"
+    },
+    {
+      "id": "outreachy-2027",
+      "kind": "internship",
+      "title": "Outreachy internships",
+      "organiser": "Outreachy",
+      "summary": "Paid, remote open source internships for people from groups underrepresented in tech. Its yearly plan says the next first applications open in early February.",
+      "place": "Remote",
+      "url": "https://www.outreachy.org/apply/"
+    },
+    {
+      "id": "mlh-fellowship",
+      "kind": "internship",
+      "title": "MLH Fellowship",
+      "organiser": "Major League Hacking",
+      "summary": "Twelve weeks of remote open source work in a small team, with a stipend. Check the next start date and who can join on its page.",
+      "place": "Remote",
+      "url": "https://fellowship.mlh.com/"
+    },
+    {
+      "id": "lfx-mentorship",
+      "kind": "internship",
+      "title": "LFX Mentorship",
+      "organiser": "Linux Foundation",
+      "summary": "Twelve weeks on an open source project with a mentor. Many projects pay a stipend. You can have up to three applications at a time.",
+      "place": "Remote",
+      "url": "https://mentorship.linuxfoundation.org"
+    },
+    {
+      "id": "procup-2027",
+      "kind": "hackathon",
+      "title": "ProCUP 2027",
+      "organiser": "Mohammad Ali Jinnah University",
+      "summary": "An AI hackathon and coding competitions on 8 and 9 January, open to students from any university in Pakistan. Registration closes on 7 January.",
+      "place": "Karachi",
+      "url": "https://procup.maju.edu.pk/",
+      "closes_at": "2027-01-07T23:59:00+05:00"
+    },
+    {
+      "id": "ghw-beginners-2027",
+      "kind": "hackathon",
+      "title": "Global Hack Week: Beginners",
+      "organiser": "Major League Hacking",
+      "summary": "A free online week of small challenges from 8 to 15 January. Good for a first hackathon.",
+      "place": "Online",
+      "url": "https://ghw.mlh.com/",
+      "closes_at": "2027-01-15T23:59:00+05:00"
+    },
+    {
+      "id": "ghw-agents-2027",
+      "kind": "hackathon",
+      "title": "Global Hack Week: Agents",
+      "organiser": "Major League Hacking",
+      "summary": "A free online week about AI agents from 5 to 11 February.",
+      "place": "Online",
+      "url": "https://ghw.mlh.com/",
+      "closes_at": "2027-02-11T23:59:00+05:00"
+    },
+    {
+      "id": "imagine-cup-2027",
+      "kind": "competition",
+      "title": "Imagine Cup 2027",
+      "organiser": "Microsoft",
+      "summary": "A startup competition with its own category for student startups.",
+      "place": "Online",
+      "url": "https://imaginecup.microsoft.com/en-us",
+      "closes_at": "2027-02-28T23:59:00+05:00"
+    },
+    {
+      "id": "hult-prize-2027",
+      "kind": "competition",
+      "title": "Hult Prize",
+      "organiser": "EF Hult Prize Foundation",
+      "summary": "Teams of two to four students, aged 18 or older, build a business that helps people or the planet. The winner gets 1 million US dollars.",
+      "place": "Online and on campus",
+      "url": "https://www.hultprize.org/"
+    }
+  ]
+}

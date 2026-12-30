@@ -4,13 +4,12 @@
 - Jobicy: credit it, keep its job link, check at most once an hour.
 - Erasmus Mundus catalogue: reusable with credit to the European Union.
 - CLIST: credit it. For personal, educational and community projects.
+- The other job sites are in job_boards.py, and the other opportunities in events.py.
 
 Nothing about a student is ever sent to these sites.
 """
 
-import html
 import logging
-import re
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -25,24 +24,30 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
-from app.job_ads import fingerprint, plain_text, read_asks
+from app.events import OFFICIAL, codeforces, official, online_events
+from app.job_boards import employers, remote_jobs_org
 from app.models import Job, Opportunity, SourceRun
 from app.roadmaps import all_links
+from app.source_tools import (
+    TOO_SENIOR,
+    SourceProblem,
+    get,
+    make_job,
+    open_client,
+    web_link,
+)
 
 log = logging.getLogger(__name__)
 
 LINKS = "links"
 
-MAX_DESCRIPTION = 12_000
-KEEP_WITHOUT_EXPIRY = timedelta(days=30)
-# Students and fresh graduates are not looking for these.
-TOO_SENIOR = {"senior", "manager", "director", "executive", "lead", "principal", "staff"}
-_SENIOR_TITLE = re.compile(
-    r"\b(?:senior|sr\.?|lead|principal|staff|head|director|manager|architect|vp|chief)\b", re.I
-)
+# Up to 60 jobs for each search, 20 on a page.
+HIMALAYAS_PAGES = 3
 HIMALAYAS_SEARCHES = (
-    "python", "javascript", "react", "node.js", "java developer", "php", "flutter",
-    "data engineer", "data analyst", "devops", "full stack", "software engineer intern",
+    "intern", "junior developer", "python", "javascript", "typescript", "react", "node.js",
+    "java developer", "php", "laravel", "django", "flutter", "android kotlin", "golang", "sql",
+    "docker", "data engineer", "data analyst", "machine learning", "devops", "full stack",
+    "backend developer", "qa engineer",
 )  # fmt: skip
 JOBICY_CATEGORIES = "engineering,data-science,admin,qa-testing"
 COMPUTING_STUDIES = {
@@ -52,122 +57,62 @@ COMPUTING_STUDIES = {
     "QUANTIC",
 }
 CONTEST_SITES = (
-    "codeforces.com", "codechef.com", "atcoder.jp", "leetcode.com", "topcoder.com", "kaggle.com",
+    "codechef.com", "atcoder.jp", "leetcode.com", "topcoder.com", "kaggle.com", "hackerearth.com",
+    "icpc.global", "facebook.com/hackercup", "ctftime.org",
 )  # fmt: skip
 
 
-class SourceProblem(Exception):
-    """A site could not be read. The message is shown to admins."""
-
-
-def open_client() -> httpx.Client:
-    return httpx.Client(headers={"User-Agent": "SkillVerity"}, timeout=30, follow_redirects=True)
-
-
-def _get(client: httpx.Client, url: str, **options) -> httpx.Response:
-    try:
-        response = client.get(url, **options)
-    except httpx.HTTPError as error:
-        raise SourceProblem("The site did not answer.") from error
-    if response.is_error:
-        raise SourceProblem(f"The site answered with error {response.status_code}.")
-    return response
-
-
-def _web_link(value: object) -> str | None:
-    return value if isinstance(value, str) and re.match(r"https?://[^\s/]+", value) else None
-
-
-def _job(
-    *,
-    source,
-    external_id,
-    title,
-    company,
-    place,
-    kind,
-    description,
-    url,
-    apply_url,
-    posted,
-    expires,
-) -> dict | None:
-    """One job ready to save, or None when it does not suit our students."""
-    title, company = html.unescape(title).strip(), html.unescape(company).strip()
-    if _SENIOR_TITLE.search(title) or not (_web_link(url) and _web_link(apply_url)):
-        return None
-    text = plain_text(description)
-    asks = read_asks(f"{title}.\n{text}")
-    required, preferred = asks.required, asks.preferred
-    if not required:
-        required, preferred = preferred, []
-    if not required:
-        return None
-    return {
-        "source": source,
-        "external_id": external_id,
-        "fingerprint": fingerprint(title, company),
-        "title": title[:200],
-        "company_name": company[:200],
-        "place": place[:200],
-        "remote": True,
-        "employment_type": kind,
-        "description": text[:MAX_DESCRIPTION],
-        "source_url": url,
-        "apply_url": apply_url,
-        "required_skills": required,
-        "preferred_skills": preferred,
-        "min_years": asks.min_years,
-        "needs_degree": asks.needs_degree,
-        "posted_at": posted,
-        "expires_at": expires or posted + KEEP_WITHOUT_EXPIRY,
-    }
+def _himalayas_pages(client: httpx.Client) -> Iterator[dict]:
+    for number, query in enumerate(HIMALAYAS_SEARCHES):
+        for page in range(1, HIMALAYAS_PAGES + 1):
+            if number or page > 1:
+                time.sleep(2)
+            params = {"q": query, "country": "PK", "sort": "recent", "page": page}
+            try:
+                answer = get(client, "https://himalayas.app/jobs/api/search", params=params)
+            except SourceProblem:
+                if number:  # Keep what the earlier searches found.
+                    return
+                raise
+            jobs = answer.json()["jobs"]
+            yield from jobs
+            if len(jobs) < 20:
+                break
 
 
 def himalayas(client: httpx.Client) -> Iterator[dict]:
-    for number, query in enumerate(HIMALAYAS_SEARCHES):
-        if number:
-            time.sleep(2)
-        url = "https://himalayas.app/jobs/api/search"
-        params = {"q": query, "country": "PK", "sort": "recent"}
-        try:
-            jobs = _get(client, url, params=params).json()["jobs"]
-        except SourceProblem:
-            if number:  # Keep what the earlier searches found.
-                return
-            raise
-        for item in jobs:
-            if {level.lower() for level in item.get("seniority") or []} & TOO_SENIOR:
-                continue
-            open_to = item.get("locationRestrictions") or []
-            job = _job(
-                source="himalayas",
-                external_id=item["guid"],
-                title=item["title"],
-                company=item["companyName"],
-                place="Remote, open to Pakistan" if open_to else "Remote, worldwide",
-                kind=item.get("employmentType"),
-                description=item["description"],
-                url=item["guid"],
-                apply_url=item["applicationLink"],
-                posted=datetime.fromtimestamp(int(item["pubDate"]), UTC),
-                expires=datetime.fromtimestamp(int(item["expiryDate"]), UTC)
-                if item.get("expiryDate")
-                else None,
-            )
-            if job:
-                yield job
+    for item in _himalayas_pages(client):
+        if {level.lower() for level in item.get("seniority") or []} & TOO_SENIOR:
+            continue
+        open_to = item.get("locationRestrictions") or []
+        job = make_job(
+            source="himalayas",
+            external_id=item["guid"],
+            title=item["title"],
+            company=item["companyName"],
+            place="Remote, open to Pakistan" if open_to else "Remote, worldwide",
+            kind=item.get("employmentType"),
+            description=item["description"],
+            url=item["guid"],
+            apply_url=item["applicationLink"],
+            posted=datetime.fromtimestamp(int(item["pubDate"]), UTC),
+            expires=datetime.fromtimestamp(int(item["expiryDate"]), UTC)
+            if item.get("expiryDate")
+            else None,
+        )
+        if job:
+            yield job
 
 
 def jobicy(client: httpx.Client) -> Iterator[dict]:
     params = {"count": 100, "geo": "anywhere", "industry": JOBICY_CATEGORIES}
     for _ in range(5):
-        page = _get(client, "https://jobicy.com/api/jobs", params=params).json()
+        page = get(client, "https://jobicy.com/api/jobs", params=params).json()
         for item in page["jobs"]:
             if set(item.get("jobLevelSlugs") or []) & TOO_SENIOR:
                 continue
             kinds = item.get("jobType") or []
-            job = _job(
+            job = make_job(
                 source="jobicy",
                 external_id=str(item["id"]),
                 title=item["jobTitle"],
@@ -190,7 +135,7 @@ def jobicy(client: httpx.Client) -> Iterator[dict]:
 
 
 def erasmus_mundus(client: httpx.Client) -> Iterator[dict]:
-    feed = _get(client, "https://www.eacea.ec.europa.eu/node/253/rss_en").content
+    feed = get(client, "https://www.eacea.ec.europa.eu/node/253/rss_en").content
     if b"<!DOCTYPE" in feed or b"<!ENTITY" in feed:
         raise SourceProblem("The feed has an unexpected format.")
     try:
@@ -199,7 +144,7 @@ def erasmus_mundus(client: httpx.Client) -> Iterator[dict]:
             groups: dict[str, list[str]] = {}
             for category in item.iter("category"):
                 groups.setdefault(category.get("domain", ""), []).append(category.text or "")
-            link = _web_link((item.findtext("link") or "").strip())
+            link = web_link((item.findtext("link") or "").strip())
             if not link or not COMPUTING_STUDIES & set(groups.get("Studies", [])):
                 continue
             length = (groups.get("ECTS Duration") or [""])[0]
@@ -227,7 +172,7 @@ def erasmus_mundus(client: httpx.Client) -> Iterator[dict]:
 def clist(client: httpx.Client) -> Iterator[dict]:
     settings = get_settings()
     now = datetime.now(UTC)
-    response = _get(
+    response = get(
         client,
         "https://clist.by/api/v4/contest/",
         headers={"Authorization": f"ApiKey {settings.clist_username}:{settings.clist_api_key}"},
@@ -241,7 +186,7 @@ def clist(client: httpx.Client) -> Iterator[dict]:
         },
     )
     for item in response.json()["objects"]:
-        link = _web_link(item.get("href"))
+        link = web_link(item.get("href"))
         if not link:
             continue
         starts = datetime.fromisoformat(item["start"]).replace(tzinfo=UTC)
@@ -265,11 +210,18 @@ class Site:
     read: Callable[[httpx.Client], Iterator[dict]]
     every: timedelta
     is_ready: Callable[[], bool] = lambda: True
+    # The site gives its whole list each time, so what is missing from it has ended.
+    complete: bool = False
 
 
 SITES: dict[str, Site] = {
     "himalayas": Site(Job, himalayas, timedelta(hours=12)),
     "jobicy": Site(Job, jobicy, timedelta(hours=12)),
+    "employers": Site(Job, employers, timedelta(hours=12)),
+    "remotejobs": Site(Job, remote_jobs_org, timedelta(hours=12)),
+    "official": Site(Opportunity, official, timedelta(hours=12), complete=True),
+    "codeforces": Site(Opportunity, codeforces, timedelta(hours=12), complete=True),
+    "events": Site(Opportunity, online_events, timedelta(days=1), complete=True),
     "erasmus": Site(Opportunity, erasmus_mundus, timedelta(days=1)),
     "clist": Site(
         Opportunity,
@@ -315,7 +267,7 @@ def _close_ended_jobicy_jobs(client: httpx.Client, db: Session) -> None:
     ).all()
     for start in range(0, len(ids), 100):
         some = ",".join(ids[start : start + 100])
-        answer = _get(client, "https://jobicy.com/api/jobs/status", params={"ids": some}).json()
+        answer = get(client, "https://jobicy.com/api/jobs/status", params={"ids": some}).json()
         closed = [str(job["id"]) for job in answer["jobs"] if job["status"] == "closed"]
         db.execute(
             update(Job)
@@ -362,6 +314,13 @@ def collect(name: str) -> None:
                 if site.table is Job:
                     rows = _without_copies(db, name, rows)
                 _save(db, site.table, rows)
+                if site.complete:
+                    listed = [row["external_id"] for row in rows]
+                    db.execute(
+                        delete(site.table).where(
+                            site.table.source == name, site.table.external_id.not_in(listed)
+                        )
+                    )
                 if name == "jobicy":
                     _close_ended_jobicy_jobs(client, db)
                 db.commit()
@@ -383,11 +342,12 @@ def finish(name: str, found: int, problem: str | None, keep_found: bool = False)
 
 
 def check_links() -> None:
-    """Once a week, see if every page our roadmaps link to is still there."""
+    """Once a week, see if the pages in our roadmaps and official programmes are still there."""
     with Session(get_engine()) as db:
         if not claim(db, LINKS, timedelta(days=7)):
             return
-    links, gone = all_links(), []
+    links = [*all_links(), *(item["url"] for item in OFFICIAL["opportunities"])]
+    gone = []
     with open_client() as client:
         for number, link in enumerate(links):
             if number:

@@ -299,6 +299,13 @@ def switch_ai(on: bool):
     get_settings().ai_api_key = "test" if on else ""
 
 
+@fake.post("/test/official")
+def add_official_programmes():
+    from app.job_sources import collect
+
+    collect("official")
+
+
 @fake.post("/test/trends")
 def add_trends():
     """Two years of figures, close to the real ones."""

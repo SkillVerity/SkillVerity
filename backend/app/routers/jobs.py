@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -41,6 +42,7 @@ from app.trends import SOURCE as TRENDS
 router = APIRouter(tags=["jobs"])
 
 SHOWN = 60
+INTERNSHIP = re.compile(r"\b(?:intern|interns|internship|internships|trainee)\b", re.I)
 OPEN_FOR = timedelta(days=30)
 MAX_OPEN_JOBS = 20
 PAKISTAN = ZoneInfo("Asia/Karachi")
@@ -75,6 +77,7 @@ def job_summary(job: Job, fit: MatchOut) -> dict:
         "place": job.place,
         "employment_type": job.employment_type,
         "posted_at": job.posted_at,
+        "internship": bool(INTERNSHIP.search(f"{job.title} {job.employment_type}")),
         "match": fit,
     }
 
@@ -102,7 +105,9 @@ def matched_jobs(
             -pair[0].posted_at.timestamp(),
         )
     )
-    return found[:SHOWN]
+    # Internships are few, so none of them is cut off.
+    rest = [pair for pair in found[SHOWN:] if INTERNSHIP.search(pair[0].title)]
+    return found[:SHOWN] + rest
 
 
 @router.get("/me/jobs")
@@ -168,7 +173,12 @@ def read_opportunities(_: Student, db: DbSession) -> list[OpportunityOut]:
     rows = db.scalars(
         select(Opportunity)
         .where(or_(Opportunity.closes_at.is_(None), Opportunity.closes_at > datetime.now(UTC)))
-        .order_by(Opportunity.closes_at.asc().nulls_last(), Opportunity.title)
+        .order_by(
+            # Events are many and need no preparation, so they come after everything else.
+            Opportunity.kind == "event",
+            Opportunity.closes_at.asc().nulls_last(),
+            Opportunity.title,
+        )
         .limit(200)
     )
     return [OpportunityOut.model_validate(row) for row in rows]

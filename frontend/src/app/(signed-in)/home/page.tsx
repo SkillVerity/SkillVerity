@@ -89,7 +89,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
         </Panel>
         <Panel className="grid overflow-hidden lg:grid-cols-2">
           <BestJobs jobs={jobs.slice(0, 3)} />
-          <Soon items={opportunities.slice(0, 3)} />
+          <Soon items={opportunities.filter((item) => item.kind !== "event").slice(0, 3)} />
         </Panel>
       </div>
     </AppPage>

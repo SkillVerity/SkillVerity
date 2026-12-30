@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
-import { Panel, PanelTitle, primaryButton } from "@/components/app/ui";
+import { Panel, PanelTitle, primaryButton, smallChoice } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
 import { api, requireMe, type Job } from "@/lib/api";
 import { jobTabs } from "@/lib/hiring";
@@ -9,9 +9,12 @@ import { sourceName } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Jobs for you" };
 
-export default async function JobsPage() {
+export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const me = await requireMe("student");
   const { has_scores, jobs } = await api<{ has_scores: boolean; jobs: Job[] }>("/me/jobs");
+  const internships = jobs.filter((job) => job.internship);
+  const only = (await searchParams).show === "internships";
+  const shown = only ? internships : jobs;
   const intro = !has_scores
     ? "We compare jobs with your skill scores."
     : jobs.length
@@ -42,10 +45,27 @@ export default async function JobsPage() {
           </Link>
         </Panel>
       )}
-      {jobs.length > 0 && (
+      {(internships.length > 0 || only) && (
+        <nav aria-label="Kind of job" className="mb-6 flex flex-wrap gap-2">
+          {[
+            { label: `All ${jobs.length}`, href: "/jobs", current: !only },
+            { label: `Internships ${internships.length}`, href: "/jobs?show=internships", current: only },
+          ].map(({ label, href, current }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={current ? "page" : undefined}
+              className={`${smallChoice} inline-flex items-center px-4 hover:bg-stone aria-[current=page]:inset-ring-2 aria-[current=page]:inset-ring-ink`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {shown.length > 0 && (
         <Panel className="overflow-hidden">
           <ul className="divide-y divide-line">
-            {jobs.map((job) => (
+            {shown.map((job) => (
               <JobRow key={job.id} job={job} />
             ))}
           </ul>
