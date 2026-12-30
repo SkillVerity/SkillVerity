@@ -2,6 +2,7 @@
 can reach the jobs or candidates of another company."""
 
 import uuid
+from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
@@ -40,6 +41,7 @@ from app.schemas import (
     PeopleOut,
     PersonOut,
     ReportOut,
+    SkillMatch,
     TeamEmail,
     TeamOut,
 )
@@ -71,6 +73,11 @@ def _names(people: list[hiring.Candidate]) -> dict[uuid.UUID, str]:
     return {person.application.id: person.name for person in people}
 
 
+def _this_monday(now: datetime) -> datetime:
+    today = now.astimezone(PAKISTAN).date()
+    return datetime.combine(today - timedelta(days=today.weekday()), time(), PAKISTAN)
+
+
 @router.get("/overview")
 def read_overview(employer: Employer, db: DbSession) -> OverviewOut:
     company = hiring.approved_company(db, employer)
@@ -79,8 +86,8 @@ def read_overview(employer: Employer, db: DbSession) -> OverviewOut:
     waiting = hiring.best_first([p for p in people if p.application.stage == "new"])
 
     now = datetime.now(UTC)
-    today = now.astimezone(PAKISTAN).date()
-    monday = datetime.combine(today - timedelta(days=today.weekday()), time(), PAKISTAN)
+    monday = _this_monday(now)
+    next_monday = monday + timedelta(days=7)
     coming = db.scalars(
         select(Interview)
         .where(
@@ -90,19 +97,25 @@ def read_overview(employer: Employer, db: DbSession) -> OverviewOut:
         )
         .order_by(Interview.starts_at)
     ).all()
-    # An interview still counts as next until its hour is over.
-    following = next(
-        (i for i in coming if i.starts_at > now - timedelta(hours=1) and i.application_id in by_id),
-        None,
-    )
-    person = by_id[following.application_id] if following else None
+    this_week = [interview for interview in coming if interview.starts_at < next_monday]
+
+    next_interview = None
+    next_question = None
+    for interview in coming:
+        person = by_id.get(interview.application_id)
+        # An interview still counts as next until its hour is over.
+        if person and interview.starts_at > now - timedelta(hours=1):
+            next_interview = hiring.interview_out(interview, person)
+            next_question = hiring.question_for(person.fit)
+            break
+
     return OverviewOut(
         waiting=waiting[:5],
         waiting_count=len(waiting),
         jobs=hiring.job_rows(db, company),
-        interviews_this_week=sum(i.starts_at < monday + timedelta(days=7) for i in coming),
-        next_interview=hiring.interview_out(following, person) if person else None,
-        next_question=hiring.question_for(person.fit) if person else None,
+        interviews_this_week=len(this_week),
+        next_interview=next_interview,
+        next_question=next_question,
         decisions=hiring.decision_rows(db, company, _names(people), limit=4),
     )
 
@@ -188,6 +201,41 @@ def set_hide_names(
     return body
 
 
+def _people_we_may_show(db: DbSession, company: Company) -> list[Profile]:
+    """Only students who chose to be seen by checked companies."""
+    visible = db.scalars(
+        select(Profile).where(Profile.role == "student", Profile.visible_to_companies).limit(2000)
+    ).all()
+    # Some of them applied for a job with hidden names. Seeing them here, with the same scores,
+    # would give the name away.
+    hidden = set()
+    for person in hiring.candidates(db, company, Job.hide_names):
+        if person.names_hidden:
+            hidden.add(person.profile.id)
+    return [profile for profile in visible if profile.id not in hidden]
+
+
+def _states_for_job(db: DbSession, job: Job) -> dict[uuid.UUID, str]:
+    """Who was already invited to this job, and who applied."""
+    states = {}
+    for person in db.scalars(select(JobInvite.profile_id).where(JobInvite.job_id == job.id)):
+        states[person] = "invited"
+    applied = select(Application.profile_id).where(
+        Application.job_id == job.id, Application.stage != "withdrawn"
+    )
+    for person in db.scalars(applied):
+        states[person] = "applied"
+    return states
+
+
+def _is_close(skills: list[SkillMatch]) -> bool:
+    """Every skill is proven, or only one is not and something was found for it."""
+    missing = [skill for skill in skills if not skill.proven]
+    if not missing:
+        return True
+    return len(missing) == 1 and missing[0].score > 0
+
+
 @router.get("/people")
 def find_people(
     employer: Employer,
@@ -196,59 +244,48 @@ def find_people(
     city: Annotated[str, Query(max_length=80)] = "",
     job_id: uuid.UUID | None = None,
 ) -> PeopleOut:
-    """Only students who chose to be seen by checked companies."""
     company = hiring.approved_company(db, employer)
+    # dict.fromkeys removes repeated skills and keeps their order.
     wanted = [name for name in dict.fromkeys(skill) if name in NAMES]
-    visible = db.scalars(
-        select(Profile).where(Profile.role == "student", Profile.visible_to_companies).limit(2000)
-    ).all()
-    # Seeing a hidden applicant here, with the same scores, would give the name away.
-    hidden = {
-        person.profile.id
-        for person in hiring.candidates(db, company, Job.hide_names)
-        if person.names_hidden
-    }
-    visible = [profile for profile in visible if profile.id not in hidden]
-    evaluations = hiring.latest_evaluations(db, (profile.id for profile in visible))
-    states: dict[uuid.UUID, str] = {}
-    if job_id:
-        job = _own_job(db, company, job_id)
-        invited = db.scalars(select(JobInvite.profile_id).where(JobInvite.job_id == job.id))
-        applied = db.scalars(
-            select(Application.profile_id).where(
-                Application.job_id == job.id, Application.stage != "withdrawn"
-            )
-        )
-        states = dict.fromkeys(invited, "invited") | dict.fromkeys(applied, "applied")
+    wanted_city = city.strip().lower()
+    profiles = _people_we_may_show(db, company)
+    evaluations = hiring.latest_evaluations(db, [profile.id for profile in profiles])
+    states = _states_for_job(db, _own_job(db, company, job_id)) if job_id else {}
 
     people = []
-    for profile in visible:
+    cities = set()
+    for profile in profiles:
         evaluation = evaluations.get(profile.id)
-        if not (wanted and evaluation):
+        if evaluation is None:
             continue
-        if city and (profile.city or "").strip().lower() != city.strip().lower():
+        own_city = (profile.city or "").strip()
+        if own_city:
+            cities.add(own_city.title())
+        if not wanted or (wanted_city and own_city.lower() != wanted_city):
             continue
         scores = {row.skill: row.total for row in evaluation.scores}
         skills = compare(wanted, scores, required=True)
-        missing = [item for item in skills if not item.proven]
-        # Close means one chosen skill is not proven yet, but something was found for it.
-        if len(missing) > 1 or any(item.score == 0 for item in missing):
+        if not _is_close(skills):
             continue
+        average = sum(item.score for item in skills) / len(skills)
         people.append(
             PersonOut(
                 id=profile.id,
                 name=profile.full_name,
                 study=hiring.study(profile),
                 city=profile.city or "City not given",
-                average=int(sum(item.score for item in skills) / len(skills) + 0.5),
+                average=int(average + 0.5),
                 skills=skills,
                 state=states.get(profile.id),
             )
         )
-    people.sort(
-        key=lambda p: (sum(not skill.proven for skill in p.skills), -p.average, p.name.lower())
-    )
-    cities = {(p.city or "").strip().title() for p in visible if p.id in evaluations} - {""}
+
+    def order(person: PersonOut) -> tuple:
+        """Fewest missing skills first, then the highest average, then by name."""
+        missing = [item for item in person.skills if not item.proven]
+        return len(missing), -person.average, person.name.lower()
+
+    people.sort(key=order)
     return PeopleOut(people=people[:100], cities=sorted(cities))
 
 
@@ -354,39 +391,54 @@ def cancel_interview(interview_id: uuid.UUID, employer: Employer, db: DbSession)
         db.commit()
 
 
-@router.get("/reports")
-def read_reports(employer: Employer, db: DbSession, job_id: uuid.UUID | None = None) -> ReportOut:
-    company = hiring.approved_company(db, employer)
-    if job_id:
-        _own_job(db, company, job_id)
-    people = hiring.candidates(db, company, *([Job.id == job_id] if job_id else []))
-    chosen = [Decision.job_id == job_id] if job_id else []
-
-    def reached(*decisions: str) -> int:
-        """People who got this far, also when they were not selected later."""
-        return db.scalar(
-            select(func.count(Decision.application_id.distinct())).where(
-                Decision.company_id == company.id, Decision.decision.in_(decisions), *chosen
-            )
-        )
-
-    asked: dict[str, list[bool]] = {}
+def _missing_skills(people: list[hiring.Candidate]) -> list[MissingSkill]:
+    """The required skills that applicants most often have not proven."""
+    asked: Counter[str] = Counter()
+    not_proven: Counter[str] = Counter()
     for person in people:
         for skill in person.fit.skills:
             if skill.required:
-                asked.setdefault(skill.skill, []).append(skill.proven)
-    missing = [
-        MissingSkill(skill=name, missing=proven.count(False), people=len(proven))
-        for name, proven in asked.items()
-        if False in proven
-    ]
+                asked[skill.skill] += 1
+                if not skill.proven:
+                    not_proven[skill.skill] += 1
+
+    missing = []
+    for name, number in not_proven.items():
+        missing.append(MissingSkill(skill=name, missing=number, people=asked[name]))
+    # The largest share first, then the largest number, then by name.
+    missing.sort(key=lambda item: (-item.missing / item.people, -item.missing, item.skill))
+    return missing[:6]
+
+
+@router.get("/reports")
+def read_reports(employer: Employer, db: DbSession, job_id: uuid.UUID | None = None) -> ReportOut:
+    company = hiring.approved_company(db, employer)
+    # Without a job, the report covers every job of the company.
+    only_job, only_decisions = [], []
+    if job_id:
+        _own_job(db, company, job_id)
+        only_job = [Job.id == job_id]
+        only_decisions = [Decision.job_id == job_id]
+    people = hiring.candidates(db, company, *only_job)
+
+    def reached(decision: str) -> int:
+        """People who got this far, also when they were not selected later."""
+        return db.scalar(
+            select(func.count(Decision.application_id.distinct())).where(
+                Decision.company_id == company.id, Decision.decision == decision, *only_decisions
+            )
+        )
+
+    hired = [person for person in people if person.application.stage == "hired"]
     return ReportOut(
         applied=len(people),
         shortlisted=reached("shortlisted"),
         invited=reached("invited"),
-        hired=sum(person.application.stage == "hired" for person in people),
-        missing=sorted(missing, key=lambda m: (-m.missing / m.people, -m.missing, m.skill))[:6],
-        decisions=hiring.decision_rows(db, company, _names(people), *chosen, limit=RECORD_LIMIT),
+        hired=len(hired),
+        missing=_missing_skills(people),
+        decisions=hiring.decision_rows(
+            db, company, _names(people), *only_decisions, limit=RECORD_LIMIT
+        ),
     )
 
 

@@ -178,18 +178,25 @@ def proof(person: Candidate) -> list[SkillOut]:
     """The evidence for each skill the job asks for. While names are hidden, project names and
     CV lines are left out too, because they can give the person away."""
     evaluation = person.evaluation
-    totals = {row.skill: row for row in evaluation.scores} if evaluation else {}
-    kept: dict[str, list[EvidenceOut]] = defaultdict(list)
-    projects: dict[str, str] = {}
-    for item in evaluation.evidence if evaluation else ():
+    if evaluation is None:
+        scores, evidence = {}, []
+    else:
+        scores = {row.skill: row for row in evaluation.scores}
+        evidence = evaluation.evidence
+
+    # Collect the evidence of each skill.
+    shown: dict[str, list[EvidenceOut]] = defaultdict(list)
+    other_names: dict[str, str] = {}
+    for item in evidence:
         title = item.title
-        if person.names_hidden:
-            title = (
-                "A line in the CV"
-                if item.source == "cv"
-                else projects.setdefault(item.title, f"Project {len(projects) + 1}")
-            )
-        kept[item.skill].append(
+        if person.names_hidden and item.source == "cv":
+            title = "A line in the CV"
+        elif person.names_hidden:
+            # The same project gets the same new name every time: "Project 1", "Project 2".
+            if title not in other_names:
+                other_names[title] = f"Project {len(other_names) + 1}"
+            title = other_names[title]
+        shown[item.skill].append(
             EvidenceOut(
                 source=item.source,
                 title=title,
@@ -198,9 +205,11 @@ def proof(person: Candidate) -> list[SkillOut]:
                 points=round(points(as_evidence(item), evaluation.scored_at), 1),
             )
         )
+
+    # Put it beside the skills the job asks for.
     result = []
     for skill in person.fit.skills:
-        row = totals.get(skill.skill)
+        row = scores.get(skill.skill)
         result.append(
             SkillOut(
                 skill=skill.skill,
@@ -209,7 +218,7 @@ def proof(person: Candidate) -> list[SkillOut]:
                 cv=row.cv if row else 0,
                 total=skill.score,
                 proven=skill.proven,
-                evidence=kept[skill.skill] if row else [],
+                evidence=shown[skill.skill] if row else [],
             )
         )
     return result

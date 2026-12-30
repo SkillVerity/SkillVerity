@@ -52,26 +52,52 @@ def _about(lines: list[str]) -> str:
 
 
 def _goal(text: str, skills: set[str]) -> str | None:
+    """The goal that the CV names, or the one that fits its skills best."""
     lower = text.lower()
     for goal, words in _ROLE_WORDS.items():
-        if any(word in lower for word in words):
-            return goal
-    share = {goal: len(skills & set(needed)) / len(needed) for goal, needed in GOALS.items()}
-    best = max(share, key=share.get)
-    return best if share[best] >= 0.5 else None
+        for word in words:
+            if word in lower:
+                return goal
+    # Nothing was named. Take the goal with the largest share of its skills in the CV.
+    best_goal, best_share = None, 0
+    for goal, needed in GOALS.items():
+        share = len(skills & set(needed)) / len(needed)
+        if share > best_share:
+            best_goal, best_share = goal, share
+    return best_goal if best_share >= 0.5 else None
+
+
+def _city(lines: list[str]) -> str:
+    """People write their city near the top. Further down it may be a university or a job."""
+    top = " ".join(lines[:15]).lower()
+    for city in CITIES:
+        if re.search(rf"\b{city.lower()}\b", top):
+            return city
+    return ""
+
+
+def _education(lines: list[str]) -> str:
+    for line in lines:
+        if mentions_degree(line):
+            return line
+    return ""
 
 
 def by_rules(text: str) -> CvDraft:
-    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
-    top = " ".join(lines[:15]).lower()
+    """What fixed rules can find, without any AI."""
+    lines = []
+    for line in text.splitlines():
+        if line.strip():
+            lines.append(" ".join(line.split()))
     skills = find_skills(text)
-    email, phone = _EMAIL.search(text), _PHONE.search(text)
-    education = next((line for line in lines if mentions_degree(line)), "")
+    email = _EMAIL.search(text)
+    phone = _PHONE.search(text)
+    education = _education(lines)
     return CvDraft(
         full_name=_name(lines),
         contact_email=email.group() if email else "",
         phone=" ".join(phone.group().split()) if phone else "",
-        city=next((c for c in CITIES if re.search(rf"\b{c.lower()}\b", top)), ""),
+        city=_city(lines),
         goal=_goal(text, skills),
         has_degree=True if education else None,
         education=education[:200],
@@ -109,14 +135,29 @@ CV does not say it. Use short, plain English. Keep each work summary to one sent
 
 
 def by_ai(text: str) -> CvDraft:
+    """Asks AI to fill in the form. What the rules found is used wherever AI found nothing."""
     rules = by_rules(text)
     found = ai.ask(INSTRUCTIONS, text[:20_000], AiCv)
-    lower = text.lower()
+    cv = text.lower()
 
     def in_cv(value: str) -> str:
         """Keep a fact only when the CV really holds it, so nothing invented gets through."""
-        return value.strip() if value.strip() and value.strip().lower() in lower else ""
+        value = value.strip()
+        return value if value.lower() in cv else ""
 
+    experience = []
+    for work in found.experience[:8]:
+        if in_cv(work.title) or in_cv(work.company):
+            experience.append(
+                WorkEntry(
+                    title=work.title.strip()[:120],
+                    company=work.company.strip()[:120],
+                    period=work.period.strip()[:60],
+                    summary=work.summary.strip()[:300],
+                )
+            )
+
+    # The numbers in [:120] are the longest texts that we save.
     return CvDraft(
         full_name=(in_cv(found.full_name) or rules.full_name)[:120],
         contact_email=rules.contact_email or in_cv(found.contact_email)[:254],
@@ -127,16 +168,7 @@ def by_ai(text: str) -> CvDraft:
         education=(found.education.strip() or rules.education)[:200],
         years_experience=min(max(found.years_of_paid_work, 0), 50),
         about=(found.about.strip() or rules.about)[:600],
-        experience=[
-            WorkEntry(
-                title=work.title.strip()[:120],
-                company=work.company.strip()[:120],
-                period=work.period.strip()[:60],
-                summary=work.summary.strip()[:300],
-            )
-            for work in found.experience[:8]
-            if in_cv(work.title) or in_cv(work.company)
-        ],
+        experience=experience,
         skills=rules.skills,
         by_ai=True,
     )

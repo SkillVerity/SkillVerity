@@ -84,6 +84,14 @@ def job_summary(job: Job, fit: MatchOut) -> dict:
     }
 
 
+def _best_match_first(pair: tuple[Job, MatchOut]) -> tuple:
+    """For sorting. A minus sign puts the highest number first."""
+    job, fit = pair
+    # For equal matches, the job where the student has shown the most comes first.
+    average = sum(skill.score for skill in fit.skills) / len(fit.skills)
+    return -fit.percent, -average, -job.posted_at.timestamp()
+
+
 def matched_jobs(
     db: Session, student: Profile, scores: dict[str, int]
 ) -> list[tuple[Job, MatchOut]]:
@@ -93,20 +101,14 @@ def matched_jobs(
         select(Job)
         .where(
             is_open(),
+            # "overlap" means that the two lists have at least one skill in common.
             or_(Job.required_skills.overlap(known), Job.preferred_skills.overlap(known)),
         )
         .order_by(Job.posted_at.desc())
         .limit(500)
     )
     found = [(job, match(job, student, scores)) for job in jobs]
-    found.sort(
-        key=lambda pair: (
-            -pair[1].percent,
-            # For equal matches, the job where the student has shown the most comes first.
-            -sum(skill.score for skill in pair[1].skills) / len(pair[1].skills),
-            -pair[0].posted_at.timestamp(),
-        )
-    )
+    found.sort(key=_best_match_first)
     # Internships are few, so none of them is cut off.
     rest = [pair for pair in found[SHOWN:] if INTERNSHIP.search(pair[0].title)]
     return found[:SHOWN] + rest

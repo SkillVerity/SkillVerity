@@ -7,7 +7,6 @@ frontend/src/lib/scoring-rules.json, and a test checks that the two are the same
 """
 
 import json
-from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -49,38 +48,60 @@ class SkillScore:
 
 
 def step(steps: list[list[float]], amount: float) -> float:
-    """The value of the highest step that the amount reaches, or 0 below the first one."""
-    return max((value for start, value in steps if amount >= start), default=0)
+    """The value of the highest step that the amount reaches, or 0 below the first one.
+
+    Example: with steps [[1, 0.2], [10, 0.6]], an amount of 12 gives 0.6.
+    """
+    best = 0
+    for start, value in steps:
+        if amount >= start and value > best:
+            best = value
+    return best
 
 
 def recency(worked_at: datetime | None, now: datetime) -> float:
+    """Newer work counts for more. Work without a date keeps all its points."""
     if worked_at is None:
         return 1
     days = (now - worked_at).days
-    return next(
-        band["share"]
-        for band in RULES["recency"]
-        if band["up_to_days"] is None or days <= band["up_to_days"]
-    )
+    for band in RULES["recency"]:
+        # The last band has no end, so there is always an answer.
+        if band["up_to_days"] is None or days <= band["up_to_days"]:
+            return band["share"]
+    return 1
 
 
 def points(item: Evidence, now: datetime) -> float:
     return SOURCE_POINTS[item.source] * item.depth * recency(item.worked_at, now)
 
 
+def _round_half_up(value: float) -> int:
+    # The tiny amount stops 12.5 from landing on either side by chance.
+    return int(value + 0.5 + 1e-6)
+
+
 def score_skills(evidence: Iterable[Evidence], now: datetime) -> list[SkillScore]:
-    sums: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    # Step 1: add up the points for each skill, separately for each source.
+    sums: dict[str, dict[str, float]] = {}
     for item in evidence:
+        if item.skill not in sums:
+            sums[item.skill] = {"github": 0, "leetcode": 0, "cv": 0}
         sums[item.skill][item.source] += points(item, now)
-    scores = [
-        SkillScore(
-            skill,
-            # The tiny amount stops 12.5 from landing on either side by chance.
-            **{s: min(limit, int(got[s] + 0.5 + 1e-6)) for s, limit in SOURCE_POINTS.items()},
+
+    # Step 2: no source can give more than its limit.
+    scores = []
+    for skill, got in sums.items():
+        score = SkillScore(
+            skill=skill,
+            github=min(SOURCE_POINTS["github"], _round_half_up(got["github"])),
+            leetcode=min(SOURCE_POINTS["leetcode"], _round_half_up(got["leetcode"])),
+            cv=min(SOURCE_POINTS["cv"], _round_half_up(got["cv"])),
         )
-        for skill, got in sums.items()
-    ]
-    return sorted(scores, key=lambda score: (-score.total, score.skill))
+        scores.append(score)
+
+    # Step 3: the highest score first, and the same scores in alphabetical order.
+    scores.sort(key=lambda score: (-score.total, score.skill))
+    return scores
 
 
 def overall_score(goal: str | None, totals: dict[str, int]) -> int | None:
@@ -88,4 +109,7 @@ def overall_score(goal: str | None, totals: dict[str, int]) -> int | None:
     if goal not in GOALS:
         return None
     needed = GOALS[goal]
-    return int(sum(totals.get(skill, 0) for skill in needed) / len(needed) + 0.5)
+    total = 0
+    for skill in needed:
+        total += totals.get(skill, 0)
+    return int(total / len(needed) + 0.5)

@@ -43,28 +43,40 @@ NEW_UPDATES = (
 )
 
 
+def _changes(before: dict[str, int], now: dict[str, int]) -> list[ScoreChange]:
+    """The skills whose score is different now, with the biggest change first."""
+    changes = []
+    for skill in sorted(set(before) | set(now)):
+        old, new = before.get(skill, 0), now.get(skill, 0)
+        if old != new:
+            changes.append(ScoreChange(skill=skill, before=old, now=new))
+    changes.sort(key=lambda change: -abs(change.now - change.before))
+    return changes
+
+
 def _score_updates(db: Session, student: uuid.UUID, since: datetime) -> list[UpdateOut]:
+    """Compares each check of the student's work with the one before it."""
     checks = db.scalars(
         select(Evaluation)
         .where(Evaluation.profile_id == student, Evaluation.status == "scored")
         .order_by(Evaluation.scored_at)
         .options(selectinload(Evaluation.scores))
     ).all()
-    found, before = [], None
-    for check in checks:
+    updates = []
+    before: dict[str, int] = {}
+    for number, check in enumerate(checks):
         now = {row.skill: row.total for row in check.scores}
         if check.scored_at > since:
-            changes = [
-                ScoreChange(skill=skill, before=(before or {}).get(skill, 0), now=now.get(skill, 0))
-                for skill in sorted({*now, *(before or {})})
-                if now.get(skill, 0) != (before or {}).get(skill, 0)
-            ]
-            changes.sort(key=lambda change: -abs(change.now - change.before))
-            found.append(
-                UpdateOut(kind="scores", at=check.scored_at, first=before is None, changes=changes)
+            updates.append(
+                UpdateOut(
+                    kind="scores",
+                    at=check.scored_at,
+                    first=number == 0,
+                    changes=_changes(before, now),
+                )
             )
         before = now
-    return found
+    return updates
 
 
 def read_updates(db: Session, student: Profile) -> list[UpdateOut]:

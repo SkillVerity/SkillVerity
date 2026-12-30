@@ -93,21 +93,32 @@ def _notebook_code(text: str) -> str:
         return ""
 
 
+def _json_libraries(text: str) -> set[str]:
+    """The libraries in package.json (JavaScript) or composer.json (PHP)."""
+    libraries = set()
+    try:
+        data = json.loads(text)
+        for group in ("dependencies", "devDependencies", "require"):
+            for library in data.get(group) or {}:
+                libraries.add(library.lower())
+    except (ValueError, AttributeError, TypeError):
+        return set()  # The file is damaged.
+    return libraries
+
+
 def _libraries(name: str, text: str) -> set[str]:
+    """The names of the libraries that a project says it needs."""
     if name in ("package.json", "composer.json"):
-        try:
-            data = json.loads(text)
-            groups = ("dependencies", "devDependencies", "require")
-            return {library.lower() for group in groups for library in data.get(group) or {}}
-        except (ValueError, AttributeError, TypeError):
-            return set()
+        return _json_libraries(text)
     if name == "pom.xml":
-        return {found.lower() for found in re.findall(r"<artifactId>([^<]+)</artifactId>", text)}
-    if name in ("build.gradle", "build.gradle.kts"):
-        return {found.lower() for found in re.findall(r"['\"][\w.-]+:([\w.-]+)", text)}
-    if name.endswith(".csproj"):
-        return {found.lower() for found in re.findall(r"Include=\"([\w.-]+)", text)}
-    return {found.lower() for found in _REQUIREMENT.findall(text)}
+        found = re.findall(r"<artifactId>([^<]+)</artifactId>", text)
+    elif name in ("build.gradle", "build.gradle.kts"):
+        found = re.findall(r"['\"][\w.-]+:([\w.-]+)", text)
+    elif name.endswith(".csproj"):
+        found = re.findall(r"Include=\"([\w.-]+)", text)
+    else:
+        found = _REQUIREMENT.findall(text)
+    return {library.lower() for library in found}
 
 
 def _lists_libraries(name: str) -> bool:
@@ -119,106 +130,129 @@ def _lists_libraries(name: str) -> bool:
     )
 
 
+def _is_kubernetes(text: str) -> bool:
+    has_version = re.search(r"^apiVersion:", text, re.M)
+    has_kind = re.search(r"^kind:\s*(?:Deployment|Service|StatefulSet)\b", text, re.M)
+    return bool(has_version and has_kind)
+
+
+def _look_for_tools(repo: Repository, path: PurePosixPath, text: str, in_migrations: bool) -> None:
+    """Docker, Kubernetes, libraries and databases show in files that are not program code."""
+    name = path.name
+    lower = name.lower()
+    if lower == "dockerfile" or lower.endswith(".dockerfile"):
+        repo.dockerfile = True
+    elif re.fullmatch(r"(?:docker-)?compose(?:\.[\w-]+)?\.ya?ml", lower):
+        repo.docker_compose = True
+    elif path.suffix in (".yaml", ".yml") and _is_kubernetes(text):
+        repo.kubernetes = True
+
+    if _lists_libraries(name):
+        repo.libraries |= _libraries(name, text)
+    if path.suffix == ".sql" or (in_migrations and name != "__init__.py"):
+        repo.database_files += 1
+    if path.suffix != ".md" and re.search(r"\bpostgres(?:ql)?\b", text, re.IGNORECASE):
+        repo.names_postgres = True
+
+
 def inspect(files: Iterator[tuple[PurePosixPath, bytes]], seen: set[bytes]) -> Repository:
     """Counts the facts. `seen` holds the files of earlier repositories, so that copying the
     same file into several projects earns nothing extra."""
     repo = Repository()
     for path, data in files:
-        name, folders = path.name, {part.lower() for part in path.parts[:-1]}
-        lower = name.lower()
         text = data.decode("utf-8", errors="ignore")
-        in_migrations = bool(folders & {"migrations", "migration"})
+        folders = {part.lower() for part in path.parts[:-1]}
+        in_migrations = "migrations" in folders or "migration" in folders
+        _look_for_tools(repo, path, text, in_migrations)
 
-        if lower == "dockerfile" or lower.endswith(".dockerfile"):
-            repo.dockerfile = True
-        elif re.fullmatch(r"(?:docker-)?compose(?:\.[\w-]+)?\.ya?ml", lower):
-            repo.docker_compose = True
-        elif path.suffix in (".yaml", ".yml"):
-            repo.kubernetes |= bool(
-                re.search(r"^apiVersion:", text, re.M)
-                and re.search(r"^kind:\s*(?:Deployment|Service|StatefulSet)\b", text, re.M)
-            )
-        if _lists_libraries(name):
-            repo.libraries |= _libraries(name, text)
-        if path.suffix == ".sql" or (in_migrations and name != "__init__.py"):
-            repo.database_files += 1
-        if path.suffix != ".md" and re.search(r"\bpostgres(?:ql)?\b", text, re.IGNORECASE):
-            repo.names_postgres = True
-
+        # From here on, only code that a person wrote.
         language = LANGUAGES.get(path.suffix.lower())
-        if language is None or in_migrations or ".min." in lower:
+        if language is None or in_migrations or ".min." in path.name.lower():
             continue
+        # The hash is a short fingerprint: two files with the same content have the same one.
         fingerprint = hashlib.sha256(data).digest()
         if fingerprint in seen:
             continue
         seen.add(fingerprint)
+
         if path.suffix == ".ipynb":
             text = _notebook_code(text)
         repo.code_bytes[language] += len(text.encode())
-        if _TEST_FILE.search(name):
+        if _TEST_FILE.search(path.name):
             repo.test_files += 1
         elif language in _ENDPOINTS:
             repo.endpoints += len(_ENDPOINTS[language].findall(text))
     return repo
 
 
-def _count(amount: int, one: str, many: str | None = None) -> str:
-    return f"{amount} {one if amount == 1 else many or one + 's'}"
+def _count(amount: int, one: str) -> str:
+    """Such as "1 endpoint" or "3 endpoints"."""
+    return f"{amount} {one}" if amount == 1 else f"{amount} {one}s"
+
+
+def _docker(repo: Repository, rules: dict) -> tuple[float, str]:
+    depth = 0
+    parts = []
+    if repo.dockerfile:
+        depth += rules["dockerfile"]
+        parts.append("Dockerfile")
+    if repo.docker_compose:
+        depth += rules["docker_compose"]
+        parts.append("Compose file")
+    return depth, " and ".join(parts)
 
 
 def repository_evidence(
     name: str, repo: Repository, own_commits: int, worked_at: datetime
 ) -> list[Evidence]:
+    """Turns the facts of one repository into evidence, one piece for each skill."""
     rules = RULES["github_depth"]
-    # Work that arrives in one or two commits may be someone else's, so it earns less.
-    share = step(rules["own_commits_share"], own_commits)
+    # For each skill: how deep the work is (0 to 1), and one line that explains it.
     found: dict[str, tuple[float, str]] = {}
 
     for language, size in repo.code_bytes.items():
         kb = size / 1024
         found[language] = (step(rules["code_kb"], kb), f"{max(1, round(kb))} KB of code")
-    for library in sorted(repo.libraries & LIBRARY_SKILLS.keys()):
-        found.setdefault(
-            LIBRARY_SKILLS[library], (rules["uses_library"], f"Uses {library} in the project")
-        )
+    for library in sorted(repo.libraries):
+        skill = LIBRARY_SKILLS.get(library)
+        if skill and skill not in found:
+            found[skill] = (rules["uses_library"], f"Uses {library} in the project")
     if repo.endpoints:
-        found["REST APIs"] = (
-            step(rules["endpoints"], repo.endpoints),
-            _count(repo.endpoints, "endpoint"),
-        )
+        depth = step(rules["endpoints"], repo.endpoints)
+        found["REST APIs"] = (depth, _count(repo.endpoints, "endpoint"))
     if "PostgreSQL" in found or (repo.names_postgres and repo.database_files):
-        detail = (
-            _count(repo.database_files, "database file")
-            if repo.database_files
-            else "Connects to PostgreSQL"
-        )
+        detail = "Connects to PostgreSQL"
+        if repo.database_files:
+            detail = _count(repo.database_files, "database file")
         found["PostgreSQL"] = (step(rules["database_files"], repo.database_files), detail)
     if repo.dockerfile or repo.docker_compose:
-        parts = ["Dockerfile"] * repo.dockerfile + ["Compose file"] * repo.docker_compose
-        depth = rules["dockerfile"] * repo.dockerfile
-        depth += rules["docker_compose"] * repo.docker_compose
-        found["Docker"] = (depth, " and ".join(parts))
+        found["Docker"] = _docker(repo, rules)
     if repo.kubernetes:
         found["Kubernetes"] = (rules["uses_library"], "Kubernetes settings")
     if repo.test_files:
-        found["Testing"] = (
-            step(rules["test_files"], repo.test_files),
-            _count(repo.test_files, "test file"),
-        )
+        depth = step(rules["test_files"], repo.test_files)
+        found["Testing"] = (depth, _count(repo.test_files, "test file"))
 
-    evidence = [
-        Evidence(skill, "github", name, detail, round(depth * share, 4), worked_at)
-        for skill, (depth, detail) in found.items()
-        if depth
-    ]
-    if git := step(rules["commits"], own_commits):
+    # Work that arrives in one or two commits may be someone else's, so it earns less.
+    share = step(rules["own_commits_share"], own_commits)
+    evidence = []
+    for skill, (depth, detail) in found.items():
+        if depth:
+            depth = round(depth * share, 4)
+            evidence.append(Evidence(skill, "github", name, detail, depth, worked_at))
+
+    git_depth = step(rules["commits"], own_commits)
+    if git_depth:
         commits = "100 or more commits" if own_commits >= 100 else _count(own_commits, "commit")
-        evidence.append(Evidence("Git", "github", name, commits, git, worked_at))
+        evidence.append(Evidence("Git", "github", name, commits, git_depth, worked_at))
     return evidence
 
 
 def unpack(archive: bytes) -> Iterator[tuple[PurePosixPath, bytes]]:
-    """Reads files from the archive in memory, with limits so a huge one cannot fill it."""
+    """Reads files from the archive in memory, with limits so a huge one cannot fill it.
+
+    `yield` hands over one file at a time, so all files are never in memory together.
+    """
     total = 0
     try:
         with tarfile.open(fileobj=io.BytesIO(archive), mode="r|gz") as tar:
@@ -226,14 +260,15 @@ def unpack(archive: bytes) -> Iterator[tuple[PurePosixPath, bytes]]:
                 total += member.size
                 if number >= MAX_FILES or total > MAX_UNPACKED_BYTES:
                     return
-                path = PurePosixPath(*PurePosixPath(member.name).parts[1:])
-                if (
-                    not member.isfile()
-                    or member.size > MAX_FILE_BYTES
-                    or {part.lower() for part in path.parts[:-1]} & SKIPPED_FOLDERS
-                ):
+                if not member.isfile() or member.size > MAX_FILE_BYTES:
                     continue
-                if file := tar.extractfile(member):
+                # GitHub puts everything in one folder. Leave its name out.
+                path = PurePosixPath(*PurePosixPath(member.name).parts[1:])
+                folders = {part.lower() for part in path.parts[:-1]}
+                if folders & SKIPPED_FOLDERS:
+                    continue
+                file = tar.extractfile(member)
+                if file:
                     yield path, file.read()
     except (tarfile.TarError, EOFError, OSError):
         return
@@ -241,7 +276,8 @@ def unpack(archive: bytes) -> Iterator[tuple[PurePosixPath, bytes]]:
 
 def _client() -> httpx.Client:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "SkillVerity"}
-    if token := get_settings().github_token:
+    token = get_settings().github_token
+    if token:
         headers["Authorization"] = f"Bearer {token}"
     return httpx.Client(headers=headers, timeout=30, follow_redirects=True)
 
@@ -326,7 +362,20 @@ def _report(username: str, listed: list[dict], own: list[dict], unread: list[str
     return [" ".join(lines)]
 
 
+def _own_projects(listed: list[dict]) -> list[dict]:
+    own = []
+    for repo in listed:
+        # A fork is mostly someone else's work.
+        if repo["fork"] or not repo["size"] or not repo["pushed_at"]:
+            continue
+        # The name becomes part of a web address, so it may only have safe letters.
+        if _SAFE_NAME.match(repo["full_name"]):
+            own.append(repo)
+    return own
+
+
 def github_evidence(username: str) -> GitHubWork:
+    """Reads the public projects of one GitHub account."""
     stop_at = time.monotonic() + MAX_SECONDS
     work = GitHubWork()
     unread: list[str] = []
@@ -339,31 +388,23 @@ def github_evidence(username: str) -> GitHubWork:
         if response.is_error:
             raise GitHubUnavailable("We could not find your GitHub work. Try again in a moment.")
         listed = [repo for repo in response.json() if not repo["private"]]
-        # A fork is mostly someone else's work.
-        own = [
-            repo
-            for repo in listed
-            if not repo["fork"]
-            and repo["size"]
-            and repo["pushed_at"]
-            and _SAFE_NAME.match(repo["full_name"])
-        ]
+        own = _own_projects(listed)
         for repo in own[:MAX_REPOSITORIES]:
             full_name, name = repo["full_name"], repo["name"]
+            # Step 1: the student's own commits.
             answer = _get(client, f"/repos/{full_name}/commits", author=username, per_page=100)
             commits = [] if answer.is_error else answer.json()
             for day, count in _commits_by_day(commits, since).items():
                 work.activity.append({"day": day.isoformat(), "repository": name, "commits": count})
+            # Step 2: the files. They are read as text and never run.
             archive = _download(full_name, repo["default_branch"], stop_at)
             if archive is None:
                 unread.append(name)
                 continue
-            work.evidence += repository_evidence(
-                name,
-                inspect(unpack(archive), seen),
-                len(commits),
-                datetime.fromisoformat(repo["pushed_at"]),
-            )
+            facts = inspect(unpack(archive), seen)
+            # Step 3: turn what was found into evidence.
+            pushed_at = datetime.fromisoformat(repo["pushed_at"])
+            work.evidence += repository_evidence(name, facts, len(commits), pushed_at)
     work.activity.sort(key=lambda item: (item["day"], item["commits"]), reverse=True)
     work.notes = _report(username, listed, own, unread)
     return work

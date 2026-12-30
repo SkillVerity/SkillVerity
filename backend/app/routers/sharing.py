@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.auth import Student
 from app.db import DbSession
 from app.hiring import latest_evaluations, study
-from app.models import Profile, SharedPage, log_action
+from app.models import Evaluation, Profile, SharedPage, log_action
 from app.schemas import ShareIn, ShareOut, SheetOut, SheetSkill, UpdateOut
 from app.scoring import PROVEN_FROM, RULES, overall_score
 from app.updates import read_updates
@@ -35,34 +35,60 @@ def mark_updates_read(student: Student, db: DbSession) -> None:
     db.commit()
 
 
+def _is_shown(show: ShareIn | SharedPage, in_goal: bool, proven: bool) -> bool:
+    """Whether the student chose to show a skill like this one."""
+    if not in_goal and not show.show_other_skills:
+        return False
+    return proven or show.show_unproven
+
+
+def _sheet_skill(
+    check: Evaluation, skill: str, total: int, in_goal: bool, proven: bool
+) -> SheetSkill:
+    """One line of the page. Lines from the CV are counted, never quoted."""
+    repositories = set()
+    cv_lines = 0
+    for item in check.evidence:
+        if item.skill == skill and item.source == "github":
+            repositories.add(item.title)
+        elif item.skill == skill and item.source == "cv":
+            cv_lines += 1
+    return SheetSkill(
+        skill=skill,
+        total=total,
+        proven=proven,
+        in_goal=in_goal,
+        repositories=len(repositories),
+        cv_lines=cv_lines,
+    )
+
+
 def _sheet(db: Session, student: Profile, show: ShareIn | SharedPage) -> SheetOut | None:
-    """Only what the student chose. Lines from the CV are counted, never quoted."""
+    """The page with scores. It holds only what the student chose to show."""
     check = latest_evaluations(db, [student.id]).get(student.id)
     if check is None:
         return None
-    needed = RULES["goals"].get(student.goal, [])
     totals = {row.skill: row.total for row in check.scores}
+    needed = RULES["goals"].get(student.goal, [])
+    # A skill the goal needs is listed too when nothing was found for it, with 0 points.
+    for skill in needed:
+        totals.setdefault(skill, 0)
+
     skills = []
-    for skill in sorted({*totals, *needed}, key=lambda name: (-totals.get(name, 0), name)):
-        total = totals.get(skill, 0)
+    # The highest score first, and the same scores in alphabetical order.
+    for skill, total in sorted(totals.items(), key=lambda pair: (-pair[1], pair[0])):
         # Without a goal, every skill belongs to the page.
         in_goal = skill in needed or not needed
-        if (not in_goal and not show.show_other_skills) or (
-            total < PROVEN_FROM and not show.show_unproven
-        ):
-            continue
-        proof = [item for item in check.evidence if item.skill == skill]
-        skills.append(
-            SheetSkill(
-                skill=skill,
-                total=total,
-                proven=total >= PROVEN_FROM,
-                in_goal=in_goal,
-                repositories=len({item.title for item in proof if item.source == "github"}),
-                cv_lines=sum(item.source == "cv" for item in proof),
-            )
-        )
-    repositories = sorted({item.title for item in check.evidence if item.source == "github"})
+        proven = total >= PROVEN_FROM
+        if _is_shown(show, in_goal, proven):
+            skills.append(_sheet_skill(check, skill, total, in_goal, proven))
+
+    links = []
+    if show.show_links and check.github_username:
+        repositories = {item.title for item in check.evidence if item.source == "github"}
+        for name in sorted(repositories):
+            links.append(f"https://github.com/{check.github_username}/{name}")
+
     return SheetOut(
         name=student.full_name,
         goal=student.goal,
@@ -70,9 +96,7 @@ def _sheet(db: Session, student: Profile, show: ShareIn | SharedPage) -> SheetOu
         study=study(student) if student.has_degree else "",
         overall=overall_score(student.goal, totals),
         skills=skills,
-        links=[f"https://github.com/{check.github_username}/{name}" for name in repositories]
-        if show.show_links and check.github_username
-        else [],
+        links=links,
         scored_at=check.scored_at,
     )
 

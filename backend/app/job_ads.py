@@ -78,25 +78,37 @@ def _is_heading(line: str) -> bool:
 
 
 def read_asks(text: str) -> Asks:
-    required: dict[str, None] = {}
-    preferred: dict[str, None] = {}
+    """Finds the skills, years and degree that a job ad asks for."""
+    required: list[str] = []
+    preferred: list[str] = []
     under_preferred = False
-    for line in (raw.strip() for raw in text.splitlines()):
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
         if not line:
             continue
+        # Everything under a heading such as "Nice to have" is preferred, until the next heading.
         if _is_heading(line):
             under_preferred = bool(_PREFERRED.search(line))
-        # Sentences, because "We use Python. Docker is a plus." holds both kinds.
+        # Look at each sentence, because "We use Python. Docker is a plus." holds both kinds.
         for sentence in re.split(r"(?<=[.;!?])\s+", line):
-            wanted = under_preferred or _PREFERRED.search(sentence)
+            is_preferred = under_preferred or _PREFERRED.search(sentence)
+            skills = preferred if is_preferred else required
             for skill in skills_in_order(sentence):
-                (preferred if wanted else required).setdefault(skill)
-    years = [int(a or b) for a, b in _YEARS.findall(text)]
+                if skill not in skills:
+                    skills.append(skill)
+
+    # The pattern finds "3 years of experience" and "experience of 3 years".
+    years = []
+    for before, after in _YEARS.findall(text):
+        number = int(before or after)
+        if number <= 20:
+            years.append(number)
+
     return Asks(
-        required=list(required),
+        required=required,
         preferred=[skill for skill in preferred if skill not in required],
         # The lowest number is what someone needs at the least.
-        min_years=min((year for year in years if year <= 20), default=None),
+        min_years=min(years) if years else None,
         needs_degree=bool(_DEGREE.search(text)) and not _NO_DEGREE.search(text),
     )
 

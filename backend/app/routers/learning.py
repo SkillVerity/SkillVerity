@@ -188,26 +188,39 @@ def mark_step(body: StepIn, student: Student, db: DbSession) -> None:
 
 @trends_router.get("/me/trends")
 def read_trends(student: Student, db: DbSession) -> TrendsOut:
-    found: dict[str, dict[tuple[int, int], int]] = {}
+    # figures["Python"][(2026, 2)] is the number of developers in that quarter.
+    figures: dict[str, dict[tuple[int, int], int]] = {}
+    quarters = set()
     for row in db.scalars(select(Trend)):
-        found.setdefault(row.skill, {})[row.year, row.quarter] = row.developers
-    quarters = sorted({key for figures in found.values() for key in figures})[-QUARTERS:]
+        quarter = (row.year, row.quarter)
+        quarters.add(quarter)
+        figures.setdefault(row.skill, {})[quarter] = row.developers
+    shown = sorted(quarters)[-QUARTERS:]
+
+    # How many of the student's matched jobs name each skill.
     scores = latest_scores(db, student)
     jobs = matched_jobs(db, student, scores) if scores else []
-    named = Counter(skill.skill for _, fit in jobs for skill in fit.skills)
-    return TrendsOut(
-        quarters=[Quarter(year=year, quarter=quarter) for year, quarter in quarters],
-        trends=[
-            TrendOut(
-                skill=skill,
-                developers=[figures[key] for key in quarters],
-                score=scores.get(skill, 0),
-                jobs=named[skill],
+    named: Counter[str] = Counter()
+    for _, fit in jobs:
+        for skill in fit.skills:
+            named[skill.skill] += 1
+
+    trends = []
+    for skill, by_quarter in sorted(figures.items()):
+        developers = [by_quarter.get(quarter) for quarter in shown]
+        # A line with a gap could not be compared, so it is left out.
+        if None not in developers:
+            trends.append(
+                TrendOut(
+                    skill=skill,
+                    developers=developers,
+                    score=scores.get(skill, 0),
+                    jobs=named[skill],
+                )
             )
-            for skill, figures in sorted(found.items())
-            # A line with a gap could not be compared.
-            if all(key in figures for key in quarters)
-        ],
+    return TrendsOut(
+        quarters=[Quarter(year=year, quarter=quarter) for year, quarter in shown],
+        trends=trends,
         matched_jobs=len(jobs),
         checked_at=db.scalar(select(SourceRun.finished_at).where(SourceRun.source == SOURCE)),
     )

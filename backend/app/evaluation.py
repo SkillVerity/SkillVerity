@@ -167,38 +167,48 @@ def _what_changed(db: Session, scored: Evaluation) -> str | None:
     return "cv" if cv_at and cv_at > scored.created_at else None
 
 
-def describe(db: Session, profile_id: uuid.UUID, goal: str | None) -> EvaluationsOut:
-    newest = latest(db, profile_id)
-    scored = newest if newest and newest.status == "scored" else None
-    if newest and not scored:
-        scored = latest(db, profile_id, "scored")
+def _describe_pending(newest: Evaluation, scored: Evaluation | None) -> PendingEvaluation:
+    """A check that is not finished yet. The scores in it are only a preview."""
+    now = datetime.now(UTC)
+    preview = score_skills([as_evidence(item) for item in newest.evidence], now)
+    # Start from last time's answer, so nobody has to remove the same skill twice.
+    removed_before = scored.removed_skills if scored else []
+    removed_skills = [row.skill for row in preview if row.skill in removed_before]
+    stale = is_stale(newest)
+    return PendingEvaluation(
+        id=newest.id,
+        status="failed" if stale else newest.status,
+        problem=STOPPED if stale else newest.problem,
+        notes=newest.notes,
+        skills=_skills(newest, preview, now),
+        removed_skills=removed_skills,
+    )
 
-    pending = None
-    if newest and newest.status != "scored":
-        now = datetime.now(UTC)
-        stale = is_stale(newest)
-        previously_removed = scored.removed_skills if scored else []
-        found = score_skills([as_evidence(item) for item in newest.evidence], now)
-        pending = PendingEvaluation(
-            id=newest.id,
-            status="failed" if stale else newest.status,
-            problem=STOPPED if stale else newest.problem,
-            notes=newest.notes,
-            skills=_skills(newest, found, now),
-            # Start from last time's answer, so nobody has to remove the same skill twice.
-            removed_skills=[row.skill for row in found if row.skill in previously_removed],
-        )
-    if scored is None:
-        return EvaluationsOut(pending=pending, scored=None)
+
+def _describe_scored(db: Session, scored: Evaluation, goal: str | None) -> ScoredEvaluation:
+    # The highest score first, and the same scores in alphabetical order.
     rows = sorted(scored.scores, key=lambda row: (-row.total, row.skill))
+    totals = {row.skill: row.total for row in rows}
+    return ScoredEvaluation(
+        scored_at=scored.scored_at,
+        overall=overall_score(goal, totals),
+        notes=scored.notes,
+        changed=_what_changed(db, scored),
+        activity=scored.activity,
+        skills=_skills(scored, rows, scored.scored_at),
+    )
+
+
+def describe(db: Session, profile_id: uuid.UUID, goal: str | None) -> EvaluationsOut:
+    """The latest scores, and the check that is still open, if there is one."""
+    newest = latest(db, profile_id)
+    if newest is None:
+        return EvaluationsOut(pending=None, scored=None)
+    if newest.status == "scored":
+        return EvaluationsOut(pending=None, scored=_describe_scored(db, newest, goal))
+    # The old scores stay until the student has confirmed the new ones.
+    scored = latest(db, profile_id, "scored")
     return EvaluationsOut(
-        pending=pending,
-        scored=ScoredEvaluation(
-            scored_at=scored.scored_at,
-            overall=overall_score(goal, {row.skill: row.total for row in rows}),
-            notes=scored.notes,
-            changed=_what_changed(db, scored),
-            activity=scored.activity,
-            skills=_skills(scored, rows, scored.scored_at),
-        ),
+        pending=_describe_pending(newest, scored),
+        scored=_describe_scored(db, scored, goal) if scored else None,
     )

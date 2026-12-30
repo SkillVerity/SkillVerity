@@ -97,6 +97,14 @@ def online_events(client: httpx.Client) -> Iterator[dict]:
         }
 
 
+def _registration_closes(event: dict) -> datetime | None:
+    """The end of the last day to register, when the list gives one."""
+    for step in event.get("schedule") or []:
+        if step.get("date") and "registration closes" in step["event"].lower():
+            return datetime.fromisoformat(f"{step['date']}T23:59:00+05:00")
+    return None
+
+
 def pakistan_hackathons(client: httpx.Client) -> Iterator[dict]:
     now = datetime.now(UTC)
     for item in get(client, "https://pakistanhackathons.com/data.json").json()["events"]:
@@ -106,17 +114,10 @@ def pakistan_hackathons(client: httpx.Client) -> Iterator[dict]:
         if _NOT_FOR_ALL.search(item.get("event_summary") or ""):
             continue
         starts = datetime.fromisoformat(item["start_at"])
-        last_day = next(
-            (
-                datetime.fromisoformat(f"{step['date']}T23:59:00+05:00")
-                for step in item.get("schedule") or []
-                if step.get("date") and "registration closes" in step["event"].lower()
-            ),
-            None,
-        )
-        if (last_day or starts) <= now:
+        closes = _registration_closes(item) or starts
+        if closes <= now:
             continue
-        city = (item.get("location") or {}).get("city")
+        location = item.get("location") or {}
         yield {
             "source": "pakistan-hackathons",
             "external_id": item["id"],
@@ -124,8 +125,8 @@ def pakistan_hackathons(client: httpx.Client) -> Iterator[dict]:
             "title": item["title"][:200],
             "organiser": (item.get("organizer") or "the event's own team")[:160],
             "summary": "Check who can join, the closing date and the price on its own page.",
-            "place": city or "Online",
+            "place": location.get("city") or "Online",
             "url": link,
             "starts_at": starts,
-            "closes_at": last_day or starts,
+            "closes_at": closes,
         }
