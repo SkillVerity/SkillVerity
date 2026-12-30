@@ -67,7 +67,7 @@ def clean_tables(engine):
         db.execute(
             text(
                 "truncate auth.users, app.audit_log, app.jobs, app.opportunities, app.source_runs,"
-                " app.trends,"
+                " app.trends, app.rule_versions, app.skill_aliases,"
                 " storage.objects cascade"
             )
         )

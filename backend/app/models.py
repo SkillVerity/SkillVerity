@@ -43,6 +43,8 @@ class Profile(Base):
     )
     visible_to_companies: Mapped[bool] = mapped_column(server_default=text("false"))
     updates_read_at: Mapped[datetime | None]
+    # An admin stopped this account. Nothing is deleted.
+    paused_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
@@ -224,6 +226,7 @@ class SourceRun(Base):
     finished_at: Mapped[datetime | None]
     found: Mapped[int] = mapped_column(server_default=text("0"))
     problem: Mapped[str | None]
+    paused: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class TeamMember(Base):
@@ -378,4 +381,27 @@ class SharedPage(Base):
     show_links: Mapped[bool]
     days: Mapped[int | None]
     expires_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class RuleVersion(Base):
+    """Scoring rules that an admin saved. The newest one is in use."""
+
+    __tablename__ = "rule_versions"
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    # {"match": {...}, "recency": [...]}
+    rules: Mapped[dict[str, Any]]
+    note: Mapped[str]
+    created_by_name: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class SkillAlias(Base):
+    """Another way to write a skill, added by an admin."""
+
+    __tablename__ = "skill_aliases"
+
+    alias: Mapped[str] = mapped_column(primary_key=True)
+    skill: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -38,14 +38,31 @@ NAMES: dict[str, tuple[str, ...]] = {
     "Testing": ("pytest", "unit test", "unit tests", "unit testing", "test automation"),
 }
 
-_ALIASES = {alias: skill for skill, aliases in NAMES.items() for alias in aliases}
-_PATTERN = re.compile(
+
+def _make_pattern(aliases: dict[str, str]) -> re.Pattern[str]:
     # Longest first, so "react native" style names never match half of a longer one.
-    r"(?<![\w.#+-])(?:"
-    + "|".join(re.escape(a) for a in sorted(_ALIASES, key=len, reverse=True))
-    + r")(?![\w#+]|\.\w|-\w)",
-    re.IGNORECASE,
-)
+    names = sorted(aliases, key=len, reverse=True)
+    return re.compile(
+        r"(?<![\w.#+-])(?:" + "|".join(re.escape(name) for name in names) + r")(?![\w#+]|\.\w|-\w)",
+        re.IGNORECASE,
+    )
+
+
+_BUILT_IN = {alias: skill for skill, aliases in NAMES.items() for alias in aliases}
+_ALIASES = dict(_BUILT_IN)
+_PATTERN = _make_pattern(_ALIASES)
+
+
+def use_aliases(added: dict[str, str]) -> None:
+    """Adds the names that an admin saved to the ones above."""
+    global _ALIASES, _PATTERN
+    _ALIASES = _BUILT_IN | added
+    _PATTERN = _make_pattern(_ALIASES)
+
+
+def is_known(word: str) -> bool:
+    return word.lower() in _ALIASES
+
 
 # The language each kind of file is written in.
 LANGUAGES = {

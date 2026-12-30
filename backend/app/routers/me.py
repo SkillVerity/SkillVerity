@@ -43,6 +43,9 @@ def describe(db: Session, account: Account) -> MeOut:
         return MeOut(email=account.email, role=None, full_name=None)
     profile, cv, company, github, new_updates = row
     me = MeOut(email=account.email, role=profile.role, full_name=profile.full_name)
+    if profile.paused_at:
+        me.paused = True
+        return me
     if profile.role == "student":
         me.student = student_details(profile, cv, github, new_updates)
     elif company:

@@ -204,7 +204,9 @@ def set_hide_names(
 def _people_we_may_show(db: DbSession, company: Company) -> list[Profile]:
     """Only students who chose to be seen by checked companies."""
     visible = db.scalars(
-        select(Profile).where(Profile.role == "student", Profile.visible_to_companies).limit(2000)
+        select(Profile)
+        .where(Profile.role == "student", Profile.visible_to_companies, Profile.paused_at.is_(None))
+        .limit(2000)
     ).all()
     # Some of them applied for a job with hidden names. Seeing them here, with the same scores,
     # would give the name away.
@@ -297,7 +299,10 @@ def invite_to_apply(body: JobInviteIn, employer: Employer, db: DbSession) -> Non
         raise HTTPException(status.HTTP_409_CONFLICT, "This job is closed.")
     person = db.scalar(
         select(Profile).where(
-            Profile.id == body.person_id, Profile.role == "student", Profile.visible_to_companies
+            Profile.id == body.person_id,
+            Profile.role == "student",
+            Profile.visible_to_companies,
+            Profile.paused_at.is_(None),
         )
     )
     if person is None:

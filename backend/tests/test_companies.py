@@ -27,7 +27,7 @@ def test_matching_website_goes_to_a_person_to_check(client, person, engine):
     assert [row["id"] for row in waiting] == [company["id"]]
     assert decide(client, admin, company["id"], decision="approved").json()["status"] == "approved"
     assert decide(client, admin, company["id"], decision="approved").status_code == 409
-    assert client.get("/admin/companies", headers=admin.headers).json() == []
+    assert client.get("/admin/companies?status=pending", headers=admin.headers).json() == []
 
     me = client.get("/me", headers=employer.headers).json()
     assert me["company"]["status"] == "approved"

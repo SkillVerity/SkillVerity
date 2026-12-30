@@ -2,10 +2,14 @@ import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy.orm import Session
 
+from app.admin import load_admin_settings
 from app.config import get_settings
+from app.db import get_engine
 from app.job_sources import keep_collecting
 from app.routers import (
+    admin,
     applications,
     companies,
     evaluations,
@@ -21,6 +25,8 @@ from app.trends import collect_trends
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    with Session(get_engine()) as db:
+        load_admin_settings(db)
     stop = threading.Event()
     if get_settings().collect_jobs:
         threading.Thread(target=keep_collecting, args=(stop, [collect_trends]), daemon=True).start()
@@ -29,6 +35,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="SkillVerity API", lifespan=lifespan)
+app.include_router(admin.router)
 app.include_router(me.router)
 app.include_router(companies.router)
 app.include_router(evaluations.router)

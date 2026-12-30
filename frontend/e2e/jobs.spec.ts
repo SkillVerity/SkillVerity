@@ -21,20 +21,11 @@ test("a checked company posts a job and a student sees how it fits", async ({ pa
   const adminEmail = newEmail("admin");
   await createAdmin(admin, adminEmail);
   await signIn(admin, adminEmail);
+  await admin.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Companies" }).click();
+  await admin.getByRole("link", { name: new RegExp(name) }).click();
   const decision = admin.getByRole("form", { name: `Decision for ${name}` });
-  await decision.getByRole("button", { name: "Approve" }).click();
+  await decision.getByRole("button", { name: "Verify" }).click();
   await expect(decision).toBeHidden();
-  await admin.getByLabel("Name").fill("Lahore Code Sprint");
-  await admin.getByLabel("Organiser").fill("Ravi Tech Hub");
-  await admin.getByLabel("Place").fill("Lahore");
-  await admin.getByLabel("Link").fill("sprint.example");
-  await admin.getByLabel("Closing date").fill("2099-01-05");
-  await admin.getByRole("button", { name: "Add opportunity" }).click();
-  await expect(admin.getByText("Enter a full link that starts with https://.")).toBeVisible();
-  await expect(admin.getByLabel("Name")).toHaveValue("Lahore Code Sprint");
-  await admin.getByLabel("Link").fill("https://sprint.example");
-  await admin.getByRole("button", { name: "Add opportunity" }).click();
-  await expect(admin.getByRole("button", { name: "Remove Lahore Code Sprint" })).toBeVisible();
 
   await company.goto("/company/jobs");
   await company.getByRole("link", { name: "Post a job" }).click();
@@ -76,9 +67,6 @@ test("a checked company posts a job and a student sees how it fits", async ({ pa
   await page.getByRole("button", { name: "Check this ad" }).click();
   await expect(page.getByText("Asks for 3 years")).toBeVisible();
   await expect(page.getByRole("heading", { name: "How the 39% adds up" })).toBeVisible();
-
-  await page.goto("/opportunities");
-  await expect(page.getByRole("link", { name: "Open Lahore Code Sprint" })).toHaveAttribute("href", "https://sprint.example");
 
   await company.getByRole("button", { name: /Close Junior backend developer/ }).click();
   await expect(company.getByText(/Posted .*, closed/)).toBeVisible();

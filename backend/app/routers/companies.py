@@ -1,14 +1,11 @@
-import uuid
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from app.auth import Admin, CurrentAccount, Employer
+from app.auth import CurrentAccount, Employer
 from app.db import DbSession
 from app.hiring import company_of
 from app.models import Company, log_action
-from app.schemas import CompanyDecision, CompanyDetails, CompanyOut, CompanyStatus
+from app.schemas import CompanyDetails, CompanyOut
 
 router = APIRouter(tags=["companies"])
 
@@ -48,37 +45,6 @@ def submit_company(
         status=company.status,
         different_domain=body.different_domain,
     )
-    db.commit()
-    db.refresh(company)
-    return CompanyOut.model_validate(company)
-
-
-@router.get("/admin/companies")
-def list_companies(_: Admin, db: DbSession, status: CompanyStatus = "pending") -> list[CompanyOut]:
-    rows = db.scalars(
-        select(Company).where(Company.status == status).order_by(Company.updated_at).limit(100)
-    )
-    return [CompanyOut.model_validate(row) for row in rows]
-
-
-@router.post("/admin/companies/{company_id}/decision")
-def decide_company(
-    company_id: uuid.UUID, body: CompanyDecision, admin: Admin, db: DbSession
-) -> CompanyOut:
-    if body.decision != "approved" and not body.note:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Write a note so the company knows why."
-        )
-    company = db.scalar(select(Company).where(Company.id == company_id).with_for_update())
-    if company is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "This company was not found.")
-    if company.status != "pending":
-        raise HTTPException(status.HTTP_409_CONFLICT, "This company was already decided.")
-    company.status = body.decision
-    company.review_note = body.note or None
-    if body.decision == "approved":
-        company.approved_at = datetime.now(UTC)
-    log_action(db, admin.id, f"company.{body.decision}", company.id, note=body.note)
     db.commit()
     db.refresh(company)
     return CompanyOut.model_validate(company)

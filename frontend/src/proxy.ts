@@ -39,6 +39,7 @@ export const config = {
     "/interviews",
     "/updates",
     "/company/:path*",
-    "/admin",
+    "/admin/:path*",
+    "/paused",
   ],
 };

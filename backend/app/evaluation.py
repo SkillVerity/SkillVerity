@@ -108,7 +108,7 @@ def score(evaluation: Evaluation, removed: list[str]) -> list[SkillScoreRow]:
 
 
 def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
-    proven_from = (evaluation.rules or RULES)["proven_from"]
+    rules = evaluation.rules or RULES
     return [
         SkillOut(
             skill=row.skill,
@@ -116,14 +116,14 @@ def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
             leetcode=row.leetcode,
             cv=row.cv,
             total=row.total,
-            proven=row.total >= proven_from,
+            proven=row.total >= rules["proven_from"],
             evidence=[
                 EvidenceOut(
                     source=item.source,
                     title=item.title,
                     detail=item.detail,
                     worked_at=item.worked_at,
-                    points=round(points(as_evidence(item), now), 1),
+                    points=round(points(as_evidence(item), now, rules), 1),
                 )
                 for item in evaluation.evidence
                 if item.skill == row.skill

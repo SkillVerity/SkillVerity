@@ -59,20 +59,21 @@ def step(steps: list[list[float]], amount: float) -> float:
     return best
 
 
-def recency(worked_at: datetime | None, now: datetime) -> float:
+def recency(worked_at: datetime | None, now: datetime, rules: dict[str, Any] = RULES) -> float:
     """Newer work counts for more. Work without a date keeps all its points."""
     if worked_at is None:
         return 1
     days = (now - worked_at).days
-    for band in RULES["recency"]:
+    for band in rules["recency"]:
         # The last band has no end, so there is always an answer.
         if band["up_to_days"] is None or days <= band["up_to_days"]:
             return band["share"]
     return 1
 
 
-def points(item: Evidence, now: datetime) -> float:
-    return SOURCE_POINTS[item.source] * item.depth * recency(item.worked_at, now)
+def points(item: Evidence, now: datetime, rules: dict[str, Any] = RULES) -> float:
+    """`rules` can be the rules of an older check, so its points still add up."""
+    return rules["source_points"][item.source] * item.depth * recency(item.worked_at, now, rules)
 
 
 def _round_half_up(value: float) -> int:

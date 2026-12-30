@@ -285,6 +285,7 @@ def claim(db: Session, name: str, every: timedelta) -> bool:
         update(SourceRun)
         .where(
             SourceRun.source == name,
+            ~SourceRun.paused,
             or_(
                 SourceRun.started_at.is_(None),
                 SourceRun.started_at < now - every,

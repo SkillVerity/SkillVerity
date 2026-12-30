@@ -34,7 +34,7 @@ from app.schemas import (
     QuestionOut,
     SkillOut,
 )
-from app.scoring import points
+from app.scoring import RULES, points
 
 DELETED = "Deleted account"
 # From this stage on the company has asked to meet the person, so the name is shown.
@@ -135,7 +135,7 @@ def candidates(db: Session, company: Company, *conditions) -> list[Candidate]:
         select(Application, Job, Profile)
         .join(Job, Job.id == Application.job_id)
         .join(Profile, Profile.id == Application.profile_id)
-        .where(Job.company_id == company.id, *conditions)
+        .where(Job.company_id == company.id, Profile.paused_at.is_(None), *conditions)
     ).all()
     met = set(
         db.scalars(select(Interview.application_id).where(Interview.company_id == company.id))
@@ -179,8 +179,10 @@ def proof(person: Candidate) -> list[SkillOut]:
     CV lines are left out too, because they can give the person away."""
     evaluation = person.evaluation
     if evaluation is None:
-        scores, evidence = {}, []
+        scores, evidence, rules = {}, [], RULES
     else:
+        # The rules of that time, so that the points still add up.
+        rules = evaluation.rules or RULES
         scores = {row.skill: row for row in evaluation.scores}
         evidence = evaluation.evidence
 
@@ -202,7 +204,7 @@ def proof(person: Candidate) -> list[SkillOut]:
                 title=title,
                 detail=item.detail,
                 worked_at=item.worked_at,
-                points=round(points(as_evidence(item), evaluation.scored_at), 1),
+                points=round(points(as_evidence(item), evaluation.scored_at, rules), 1),
             )
         )
 

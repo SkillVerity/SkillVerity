@@ -126,10 +126,12 @@ test("a company is corrected, checked and approved", async ({ page, browser }) =
   const adminEmail = newEmail("admin");
   await createAdmin(admin, adminEmail);
   await signIn(admin, adminEmail);
+  await admin.getByRole("link", { name: /Companies to check/ }).click();
+  await admin.getByRole("link", { name: new RegExp(name) }).click();
   const decision = admin.getByRole("form", { name: `Decision for ${name}` });
-  await decision.getByRole("button", { name: "Refuse" }).click();
+  await decision.getByRole("button", { name: "Turn down" }).click();
   await expect(decision.getByText("Write a note so the company knows why.")).toBeVisible();
-  await decision.getByRole("button", { name: "Approve" }).click();
+  await decision.getByRole("button", { name: "Verify" }).click();
   await expect(decision).toBeHidden();
 
   await page.reload();
@@ -162,12 +164,12 @@ test("a password can be reset, and only from the email", async ({ page }) => {
 });
 
 test("signed-in pages are closed to others, and roles stay apart", async ({ page, context }) => {
-  for (const path of ["/home", "/profile", "/profile/check", "/settings", "/company", "/admin", "/welcome"]) {
+  for (const path of ["/home", "/profile", "/profile/check", "/settings", "/company", "/admin", "/admin/people", "/paused", "/welcome"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/sign-in");
   }
   await signUp(page, newEmail("student"));
-  for (const path of ["/company", "/admin", "/welcome", "/sign-in", "/sign-up"]) {
+  for (const path of ["/company", "/admin", "/admin/people", "/admin/scoring", "/paused", "/welcome", "/sign-in", "/sign-up"]) {
     await page.goto(path);
     await expect(page).toHaveURL("/home");
   }

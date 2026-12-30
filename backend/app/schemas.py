@@ -1,7 +1,7 @@
 import re
 import uuid
 from datetime import UTC, date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -181,6 +181,8 @@ class MeOut(BaseModel):
     owns_company: bool = False
     # The company that asked this person to join its team, if any.
     team_invite: str | None = None
+    # An admin paused this account, so every page is closed.
+    paused: bool = False
 
 
 class EvidenceOut(BaseModel):
@@ -380,6 +382,9 @@ class SourceOut(BaseModel):
     finished_at: datetime | None
     found: int
     problem: str | None
+    paused: bool = False
+    # Jobs or opportunities from this source that students can see now.
+    shown: int = 0
 
 
 class CompanySettings(BaseModel):
@@ -743,3 +748,146 @@ class AdzunaOut(BaseModel):
     ready: bool
     jobs: list[AdzunaJob]
     problem: bool = False
+
+
+class AdminCompanyOut(CompanyOut):
+    contact_name: str
+    jobs: int
+
+
+class PersonRow(BaseModel):
+    """What an admin sees about an account. Never a CV, a phone number or an answer."""
+
+    id: uuid.UUID
+    name: str
+    email: str
+    role: Literal["student", "employer", "admin"]
+    github: bool
+    leetcode: bool
+    cv: bool
+    applied: bool
+    joined_at: datetime
+    paused: bool
+
+
+class PeoplePage(BaseModel):
+    people: list[PersonRow]
+    total: int
+    # How many accounts each role has.
+    counts: dict[str, int]
+
+
+class PauseIn(BaseModel):
+    paused: bool
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class SourceSwitch(BaseModel):
+    paused: bool
+
+
+class JobSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    source: str
+    title: str
+    company_name: str
+    place: str
+    required_skills: list[str]
+    posted_at: datetime
+
+
+class RepeatOut(BaseModel):
+    first: JobSummary
+    second: JobSummary
+
+
+class RepeatIn(BaseModel):
+    first: uuid.UUID
+    second: uuid.UUID
+    same: bool
+
+
+class SkillRowOut(BaseModel):
+    skill: str
+    names: list[str]
+    # Added by an admin, so they can be removed again.
+    added: list[str]
+    open_jobs: int
+
+
+class WordOut(BaseModel):
+    word: str
+    jobs: int
+
+
+class SkillsPage(BaseModel):
+    skills: list[SkillRowOut]
+    # Technologies that job ads name, and that we do not score.
+    words: list[WordOut]
+
+
+class AliasIn(BaseModel):
+    alias: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=40)]
+    skill: str
+
+
+class ChangeableRules(BaseModel):
+    """The part of the rules that an admin can change."""
+
+    required: int = Field(ge=0, le=100)
+    preferred: int = Field(ge=0, le=100)
+    experience: int = Field(ge=0, le=100)
+    education: int = Field(ge=0, le=100)
+    location: int = Field(ge=0, le=100)
+    # The share of its points, in percent, that older work keeps.
+    after_month: int = Field(ge=0, le=100)
+    after_half_year: int = Field(ge=0, le=100)
+    after_year: int = Field(ge=0, le=100)
+
+
+class RulesIn(ChangeableRules):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
+class RuleVersionOut(BaseModel):
+    id: int
+    note: str
+    by: str
+    at: datetime
+    rules: ChangeableRules
+
+
+class ScoringPage(BaseModel):
+    current: ChangeableRules
+    source_points: dict[str, int]
+    proven_from: int
+    versions: list[RuleVersionOut]
+
+
+class ActivityRow(BaseModel):
+    id: int
+    at: datetime
+    action: str
+    details: dict[str, Any]
+    # Empty for something that was done on the server.
+    by: str
+    role: str
+    company: str
+
+
+class AdminHome(BaseModel):
+    companies_waiting: int
+    oldest_company: str
+    oldest_since: datetime | None
+    repeats: int
+    problems: list[SourceOut]
+    students: int
+    # New students in each of the last twelve weeks, oldest first.
+    weeks: list[int]
+    connected: int
+    proved: int
+    applied: int
+    shortlisted: int
+    sources: list[SourceOut]
+    activity: list[ActivityRow]

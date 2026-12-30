@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { signOut } from "@/lib/auth-actions";
 
 const PAGES = {
   student: [
@@ -24,6 +25,16 @@ const PAGES = {
     { label: "Reports", href: "/company/reports" },
     { label: "Company", href: "/company" },
   ],
+  admin: [
+    { label: "Home", href: "/admin" },
+    { label: "Companies", href: "/admin/companies" },
+    { label: "People", href: "/admin/people" },
+    { label: "Job sources", href: "/admin/sources" },
+    { label: "Skills", href: "/admin/skills" },
+    { label: "Scoring", href: "/admin/scoring" },
+    { label: "Opportunities", href: "/admin/opportunities" },
+    { label: "Activity", href: "/admin/activity" },
+  ],
 };
 
 export type Area = keyof typeof PAGES;
@@ -34,7 +45,7 @@ const BELONGS_TO: Record<string, string> = { "/company/compare": "/company/candi
 const LINK =
   "inline-flex min-h-11 items-center rounded-[10px] px-[13px] font-medium whitespace-nowrap hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold max-[1199px]:-mx-[13px]";
 
-/** The menu of the student or company area. It folds behind a button when there is no room. */
+/** The menu of the student, company or admin area. It folds behind a button when there is no room. */
 export function AppNav({ area, updates }: { area: Area; updates: number }) {
   const path = usePathname();
   // The page stored here is the one the menu was opened on, so it closes after a click on a link.
@@ -81,6 +92,12 @@ export function AppNav({ area, updates }: { area: Area; updates: number }) {
               </span>
             )}
           </Link>
+        )}
+        {/* Students and companies sign out on their settings page. */}
+        {area === "admin" && (
+          <form action={signOut}>
+            <button className={LINK}>Sign out</button>
+          </form>
         )}
       </nav>
     </>

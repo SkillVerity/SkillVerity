@@ -345,6 +345,72 @@ export type JobSource = {
   finished_at: string | null;
   found: number;
   problem: string | null;
+  paused: boolean;
+  /** What students can see now from this source. */
+  shown: number;
+};
+
+export type AdminCompany = Company & { contact_name: string; jobs: number; updated_at: string };
+
+export type PersonRow = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  github: boolean;
+  leetcode: boolean;
+  cv: boolean;
+  applied: boolean;
+  joined_at: string;
+  paused: boolean;
+};
+
+type JobSummary = Pick<Job, "id" | "source" | "title" | "company_name" | "place" | "posted_at"> & { required_skills: string[] };
+export type Repeat = { first: JobSummary; second: JobSummary };
+
+export type AdminSkills = {
+  skills: { skill: string; names: string[]; added: string[]; open_jobs: number }[];
+  words: { word: string; jobs: number }[];
+};
+
+/** The rules that an admin can change. All of them are whole numbers from 0 to 100. */
+export type Rules = Record<
+  "required" | "preferred" | "experience" | "education" | "location" | "after_month" | "after_half_year" | "after_year",
+  number
+>;
+
+export type Scoring = {
+  current: Rules;
+  source_points: Record<Source, number>;
+  proven_from: number;
+  versions: { id: number; note: string; by: string; at: string; rules: Rules }[];
+};
+
+export type LogRow = {
+  id: number;
+  at: string;
+  action: string;
+  details: Record<string, unknown>;
+  by: string;
+  role: string;
+  company: string;
+};
+
+export type AdminHome = {
+  companies_waiting: number;
+  oldest_company: string;
+  oldest_since: string | null;
+  repeats: number;
+  problems: JobSource[];
+  students: number;
+  /** New students in each of the last twelve weeks, oldest first. */
+  weeks: number[];
+  connected: number;
+  proved: number;
+  applied: number;
+  shortlisted: number;
+  sources: JobSource[];
+  activity: LogRow[];
 };
 
 export type Me = {
@@ -357,6 +423,8 @@ export type Me = {
   owns_company: boolean;
   /** The company that asked this person to join its team. */
   team_invite: string | null;
+  /** An admin paused this account, so every page is closed. */
+  paused: boolean;
 };
 
 /** An answer from the API that is safe to show to the person. */
@@ -437,6 +505,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
 export async function requireMe<R extends Role>(role: R): Promise<Me & { role: R; full_name: string }> {
   const me = await getMe();
   if (!me) redirect("/sign-in");
+  if (me.paused) redirect("/paused");
   if (!me.role) redirect("/welcome");
   if (me.role !== role) redirect(HOME[me.role]);
   return me as Me & { role: R; full_name: string };

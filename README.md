@@ -21,7 +21,8 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Jobs abroad:** a public page with remote and foreign jobs from Adzuna, once its key is set
 - **Opportunities:** scholarships, internships, hackathons and competitions checked on the organiser's own page, Erasmus Mundus degrees, Codeforces contests, online events, more contests from CLIST once its key is set, and anything an admin adds
 - **Hiring:** students apply with their scores. Companies see candidates ranked by fixed rules, can hide names, compare people, find students who agreed to be found, plan interviews and work as a team. A person makes every decision, and the record of decisions cannot be changed
-- **Company checks:** employers send their details, and an admin approves, refuses or asks for a correction
+- **Company checks:** employers send their details, and an admin verifies them, turns them down or asks for details
+- **Admin pages:** what waits for a decision, companies, people (with a pause button), job sources and repeated ads, other names for skills, scoring rules with versions, opportunities, and a record of who did what
 
 LeetCode points are not built yet.
 

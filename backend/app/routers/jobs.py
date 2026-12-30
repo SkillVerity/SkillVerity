@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
@@ -8,11 +8,10 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, undefer
 
 from app.adzuna import Country, Field, find_jobs
-from app.auth import Admin, Employer, Student
+from app.auth import Employer, Student
 from app.db import DbSession
 from app.hiring import approved_company, job_rows, not_found
 from app.job_ads import fingerprint, read_asks
-from app.job_sources import LINKS, SITES
 from app.matching import match
 from app.models import (
     Application,
@@ -22,7 +21,6 @@ from app.models import (
     Opportunity,
     Profile,
     SkillScoreRow,
-    SourceRun,
     log_action,
 )
 from app.schemas import (
@@ -35,11 +33,9 @@ from app.schemas import (
     JobPost,
     JobsOut,
     MatchOut,
-    OpportunityIn,
     OpportunityOut,
-    SourceOut,
 )
-from app.trends import SOURCE as TRENDS
+from app.scoring import RULES
 
 router = APIRouter(tags=["jobs"])
 
@@ -204,6 +200,12 @@ def read_company_jobs(employer: Employer, db: DbSession) -> list[CompanyJobOut]:
     return job_rows(db, approved_company(db, employer))
 
 
+@router.get("/me/company/match-parts")
+def read_match_parts(_: Employer) -> dict[str, float]:
+    """How much each part of a match counts now. An admin can change it."""
+    return RULES["match"]
+
+
 @router.post("/me/company/jobs/skills")
 def find_ad_skills(body: JobAd, _: Employer) -> FoundSkills:
     asks = read_asks(body.text)
@@ -267,59 +269,3 @@ def close_job(job_id: uuid.UUID, employer: Employer, db: DbSession) -> CompanyJo
         log_action(db, employer.id, "job.closed", job.id)
         db.commit()
     return CompanyJobOut.model_validate(job)
-
-
-@router.get("/admin/sources")
-def read_sources(_: Admin, db: DbSession) -> list[SourceOut]:
-    runs = {run.source: run for run in db.scalars(select(SourceRun))}
-    ready = {name: site.is_ready() for name, site in SITES.items()} | {TRENDS: True, LINKS: True}
-    return [
-        SourceOut(
-            source=name,
-            ready=is_ready,
-            finished_at=runs[name].finished_at if name in runs else None,
-            found=runs[name].found if name in runs else 0,
-            problem=runs[name].problem if name in runs else None,
-        )
-        for name, is_ready in ready.items()
-    ]
-
-
-@router.get("/admin/opportunities")
-def read_added_opportunities(_: Admin, db: DbSession) -> list[OpportunityOut]:
-    rows = db.scalars(
-        select(Opportunity).where(Opportunity.source == "admin").order_by(Opportunity.closes_at)
-    )
-    return [OpportunityOut.model_validate(row) for row in rows]
-
-
-@router.post("/admin/opportunities", status_code=status.HTTP_201_CREATED)
-def add_opportunity(body: OpportunityIn, admin: Admin, db: DbSession) -> OpportunityOut:
-    # Open until the end of that day in Pakistan.
-    closes_at = datetime.combine(body.closes_on, time(23, 59), PAKISTAN)
-    if closes_at < datetime.now(UTC):
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Choose a closing date that has not passed."
-        )
-    row = Opportunity(
-        source="admin",
-        external_id=str(uuid.uuid4()),
-        closes_at=closes_at,
-        **body.model_dump(exclude={"closes_on"}),
-    )
-    db.add(row)
-    db.flush()
-    log_action(db, admin.id, "opportunity.added", row.id)
-    db.commit()
-    db.refresh(row)
-    return OpportunityOut.model_validate(row)
-
-
-@router.delete("/admin/opportunities/{opportunity_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_opportunity(opportunity_id: uuid.UUID, admin: Admin, db: DbSession) -> None:
-    row = db.get(Opportunity, opportunity_id)
-    if row is None or row.source != "admin":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "This opportunity was not found.")
-    log_action(db, admin.id, "opportunity.removed", row.id, title=row.title)
-    db.delete(row)
-    db.commit()

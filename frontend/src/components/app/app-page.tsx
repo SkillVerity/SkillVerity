@@ -22,7 +22,7 @@ type PageProps = {
   children: React.ReactNode;
 };
 
-const START: Record<Area, string> = { student: "/home", employer: "/company/home" };
+const START: Record<Area, string> = { student: "/home", employer: "/company/home", admin: "/admin" };
 
 /** The frame around every signed-in page. */
 export async function AppPage({ name, title, intro, area, back, aside, tabs, children }: PageProps) {

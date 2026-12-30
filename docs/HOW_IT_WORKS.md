@@ -36,6 +36,7 @@ Every other button works the same way: component, action, `api(...)`, router, da
 | Collecting jobs and events | | `job_sources.py`, `job_boards.py`, `events.py` |
 | Roadmaps and trends | `app/(signed-in)/roadmaps/`, `trends/` | `roadmaps.py`, `trends.py`, `routers/learning.py` |
 | Practice interviews | `app/(signed-in)/interviews/` | `questions.py`, `practice.py`, `routers/practice.py` |
+| Admin pages | `app/(signed-in)/admin/`, `lib/admin-actions.ts` | `admin.py`, `routers/admin.py` |
 | Hiring | `app/(signed-in)/company/` | `hiring.py`, `routers/hiring.py` |
 | AI | | `ai.py` |
 | Tables | | `models.py`, and `migrations/` for changes to them |
@@ -55,7 +56,7 @@ points = points the source can give  x  depth of the work  x  how recent it is
 
 Example: a project with a depth of 0.6 that changed last week gives 50 x 0.6 x 1 = 30 points.
 
-All the numbers are in `scoring_rules.json`. AI never sets a score.
+All the numbers start in `scoring_rules.json`. An admin can change the match and older-work numbers on the Scoring page, and each change is saved as a new version. AI never sets a score.
 
 ## How a job match is made
 

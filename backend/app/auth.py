@@ -66,6 +66,8 @@ def get_profile(account: CurrentAccount, db: DbSession) -> Profile:
     profile = db.get(Profile, account.id)
     if profile is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Finish creating your account first.")
+    if profile.paused_at:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is paused.")
     return profile
 
 

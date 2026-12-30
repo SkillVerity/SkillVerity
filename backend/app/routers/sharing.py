@@ -151,6 +151,7 @@ def read_shared(token: Annotated[str, Path(max_length=64)], db: DbSession) -> Sh
         .join(Profile, Profile.id == SharedPage.profile_id)
         .where(
             SharedPage.token == token,
+            Profile.paused_at.is_(None),
             or_(SharedPage.expires_at.is_(None), SharedPage.expires_at > func.now()),
         )
     ).first()

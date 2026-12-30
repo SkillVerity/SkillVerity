@@ -66,12 +66,6 @@ export async function submitCompany(_: ActionState, form: FormData): Promise<Act
   return change(() => api("/me/company", { method: "PUT", json: details }));
 }
 
-export async function decideCompany(_: ActionState, form: FormData): Promise<ActionState> {
-  const id = encodeURIComponent(text(form, "company_id"));
-  const json = { decision: text(form, "decision"), note: text(form, "note") };
-  return change(() => api(`/admin/companies/${id}/decision`, { method: "POST", json }));
-}
-
 export async function startEvaluation(): Promise<ActionState> {
   const result = await change(() => api("/me/evaluation", { method: "POST" }));
   if (result.error) return result;
@@ -161,19 +155,6 @@ export async function postJob(_: ActionState, form: FormData): Promise<ActionSta
 export async function closeJob(form: FormData) {
   const id = encodeURIComponent(text(form, "job_id"));
   await change(() => api(`/me/company/jobs/${id}/close`, { method: "POST" }));
-}
-
-export async function addOpportunity(_: ActionState, form: FormData): Promise<ActionState> {
-  const names = ["kind", "title", "organiser", "summary", "place", "url", "closes_on"] as const;
-  const json = Object.fromEntries(names.map((name) => [name, text(form, name)]));
-  if (!json.title || !json.organiser || !json.place || !json.closes_on) return { error: "Fill in every box to continue." };
-  if (!/^https?:\/\/\S+\.\S+$/.test(json.url ?? "")) return { error: "Enter a full link that starts with https://." };
-  return change(() => api("/admin/opportunities", { method: "POST", json }), "Added.");
-}
-
-export async function removeOpportunity(form: FormData) {
-  const id = encodeURIComponent(text(form, "opportunity_id"));
-  await change(() => api(`/admin/opportunities/${id}`, { method: "DELETE" }));
 }
 
 /** Sends the CV text to the AI service. Only called when the student presses the button that says so. */

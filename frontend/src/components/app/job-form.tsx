@@ -3,7 +3,6 @@
 import { useId, useState, useTransition } from "react";
 import { smallChoice, ErrorText, inputClass, Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
 import { findAdSkills, postJob } from "@/lib/profile-actions";
-import rules from "@/lib/scoring-rules.json";
 
 type Choice = "required" | "preferred" | "out";
 const CHOICES: { id: Choice; label: string }[] = [
@@ -12,9 +11,10 @@ const CHOICES: { id: Choice; label: string }[] = [
   { id: "out", label: "Leave out" },
 ];
 
-const { required, preferred, experience, education, location } = rules.match;
+/** How much each part of a match counts, out of 100. */
+export type MatchParts = Record<"required" | "preferred" | "experience" | "education" | "location", number>;
 
-export function JobForm({ city }: { city: string }) {
+export function JobForm({ city, parts }: { city: string; parts: MatchParts }) {
   const id = useId();
   const [ad, setAd] = useState("");
   const [years, setYears] = useState("0");
@@ -143,8 +143,8 @@ export function JobForm({ city }: { city: string }) {
               </label>
             </div>
             <p className="text-base text-mute">
-              A match counts required skills {required}, preferred skills {preferred}, experience {experience}, education {education} and
-              location {location}. The same rule is used for everyone.
+              A match counts required skills {parts.required}, preferred skills {parts.preferred}, experience {parts.experience}, education{" "}
+              {parts.education} and location {parts.location}. The same rule is used for everyone.
             </p>
             <ErrorText>{error}</ErrorText>
             <button disabled={pending} className={`${primaryButton} self-start max-sm:w-full`}>

@@ -4,7 +4,8 @@ import { useActionState, useId } from "react";
 import { ErrorText, inputClass, primaryButton, smallButton } from "@/components/app/ui";
 import type { ActionState } from "@/lib/action-tools";
 import type { Company } from "@/lib/api";
-import { decideCompany, submitCompany } from "@/lib/profile-actions";
+import { decideCompany } from "@/lib/admin-actions";
+import { submitCompany } from "@/lib/profile-actions";
 
 function Input({ label, ...props }: { label: string } & React.ComponentProps<"input">) {
   const id = useId();
@@ -63,17 +64,17 @@ export function DecisionForm({ companyId, companyName }: { companyId: string; co
         Note to the company
       </label>
       <textarea id={id} name="note" maxLength={500} rows={2} className={`${inputClass} py-3`} />
-      <p className="text-base text-mute">Needed when you ask for a correction or refuse.</p>
+      <p className="text-base text-mute">Needed when you ask for details or turn it down.</p>
       <ErrorText>{state.error}</ErrorText>
       <div className="flex flex-wrap gap-2">
         <button name="decision" value="approved" disabled={pending} className={smallButton}>
-          Approve
+          Verify
         </button>
         <button name="decision" value="needs_correction" disabled={pending} className={smallButton}>
-          Ask for a correction
+          Ask for details
         </button>
         <button name="decision" value="rejected" disabled={pending} className={`${smallButton} text-red`}>
-          Refuse
+          Turn down
         </button>
       </div>
     </form>
