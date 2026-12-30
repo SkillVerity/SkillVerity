@@ -56,20 +56,21 @@ def _location(job: Job, student: Profile) -> MatchPart:
     return _part(name, "location", WEIGHTS["other_city_share"], reason)
 
 
-def match(job: Job, student: Profile, scores: dict[str, int]) -> MatchOut:
-    def compare(names: list[str], required: bool) -> list[SkillMatch]:
-        return [
-            SkillMatch(
-                skill=name,
-                required=required,
-                score=scores.get(name, 0),
-                proven=scores.get(name, 0) >= PROVEN_FROM,
-            )
-            for name in names
-        ]
+def compare(names: list[str], scores: dict[str, int], *, required: bool) -> list[SkillMatch]:
+    return [
+        SkillMatch(
+            skill=name,
+            required=required,
+            score=scores.get(name, 0),
+            proven=scores.get(name, 0) >= PROVEN_FROM,
+        )
+        for name in names
+    ]
 
-    required = compare(job.required_skills, True)
-    preferred = compare(job.preferred_skills, False)
+
+def match(job: Job, student: Profile, scores: dict[str, int]) -> MatchOut:
+    required = compare(job.required_skills, scores, required=True)
+    preferred = compare(job.preferred_skills, scores, required=False)
     parts = [
         _skills_part("Required skills", "required", required),
         _skills_part("Preferred skills", "preferred", preferred),

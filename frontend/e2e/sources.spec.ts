@@ -24,7 +24,8 @@ test("a student finds official programmes and internships", async ({ browser }) 
 
 test("anyone can look at jobs abroad, without an account", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("contentinfo").getByRole("link", { name: "Jobs abroad" }).click();
+  await expect(page.getByRole("link", { name: "Jobs abroad" })).toHaveCount(0); // Hidden while it is off.
+  await page.goto("/jobs-abroad");
   await expect(page.getByRole("heading", { name: "Coming soon" })).toBeVisible();
   await page.request.post("http://127.0.0.1:54329/test/adzuna");
   await page.reload();

@@ -4,7 +4,7 @@ import { RoadmapMaker } from "@/components/app/roadmap-maker";
 import { RoadmapMap } from "@/components/app/roadmap-map";
 import { proofLine } from "@/components/app/skill-row";
 import { AppPage } from "@/components/app/app-page";
-import { Panel, PanelTitle, smallChoice } from "@/components/app/ui";
+import { Panel, PanelTitle, choiceLink } from "@/components/app/ui";
 import { api, requireMe, type Evaluations, type Roadmap, type Roadmaps } from "@/lib/api";
 import { longDate } from "@/lib/sources";
 
@@ -83,7 +83,7 @@ export default async function RoadmapsPage({ searchParams }: PageProps<"/roadmap
                       href={`/roadmaps?skill=${encodeURIComponent(skill)}`}
                       scroll={false}
                       aria-current={skill === open?.skill ? "page" : undefined}
-                      className={`${smallChoice} inline-flex items-center px-4 hover:bg-stone aria-[current=page]:inset-ring-2 aria-[current=page]:inset-ring-ink`}
+                      className={choiceLink}
                     >
                       {skill}
                     </Link>

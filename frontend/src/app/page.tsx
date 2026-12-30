@@ -10,6 +10,7 @@ import { SkillExplorer } from "@/components/home/skill-explorer";
 import { StartForm } from "@/components/home/start-form";
 import { StatusIcon, TickIcon } from "@/components/icons";
 import { PROVEN_FROM } from "@/lib/scoring";
+import { env } from "@/lib/env";
 
 const DUTIES = [
   { who: "AI finds", text: "Reads your work, explains gaps and runs practice interviews.", example: "3 Python repositories" },
@@ -221,7 +222,7 @@ export default function HomePage() {
                   {section.label}
                 </a>
               ))}
-              <Link href="/jobs-abroad">Jobs abroad</Link>
+              {env.adzunaLive && <Link href="/jobs-abroad">Jobs abroad</Link>}
               <Link href="/sign-in">Sign in</Link>
             </nav>
           </div>

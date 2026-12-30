@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app import evaluation as service
 from app.auth import CurrentAccount, Student
 from app.db import DbSession
-from app.models import AuditLog, Cv, Evaluation, Profile
+from app.models import Cv, Evaluation, Profile, log_action
 from app.schemas import EvaluationConfirm, EvaluationsOut
 from app.students import GITHUB_USERNAME
 
@@ -78,13 +78,8 @@ def confirm_evaluation(body: EvaluationConfirm, profile: Student, db: DbSession)
             status.HTTP_409_CONFLICT, "These skills were already scored or replaced by a new check."
         )
     db.add_all(service.score(evaluation, body.removed_skills))
-    db.add(
-        AuditLog(
-            actor_id=profile.id,
-            action="evaluation.scored",
-            entity_id=evaluation.id,
-            details={"removed_skills": evaluation.removed_skills},
-        )
+    log_action(
+        db, profile.id, "evaluation.scored", evaluation.id, removed_skills=evaluation.removed_skills
     )
     db.commit()
     db.expire_all()

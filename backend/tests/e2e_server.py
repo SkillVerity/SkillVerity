@@ -305,6 +305,7 @@ def connect_adzuna():
     from app.schemas import AdzunaJob
 
     settings = adzuna.get_settings()
+    settings.adzuna_live = True
     settings.adzuna_app_id = settings.adzuna_app_key = "test"
     job = AdzunaJob(
         id="7",

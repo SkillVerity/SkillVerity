@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Panel, PanelTitle, secondaryButton, smallButton, smallChoice } from "@/components/app/ui";
+import { Panel, PanelTitle, secondaryButton, smallButton, choiceLink } from "@/components/app/ui";
 import { Brand } from "@/components/brand";
 import { getAdzuna } from "@/lib/api";
 import { shortDate } from "@/lib/sources";
@@ -70,7 +70,7 @@ export default async function JobsAbroadPage({ searchParams }: PageProps<"/jobs-
                   // Each choice is a question to Adzuna, so none is asked before someone wants it.
                   prefetch={false}
                   aria-current={chosen[name] === id ? "page" : undefined}
-                  className={`${smallChoice} inline-flex items-center px-4 hover:bg-stone aria-[current=page]:inset-ring-2 aria-[current=page]:inset-ring-ink`}
+                  className={choiceLink}
                 >
                   {text}
                 </Link>

@@ -1,30 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, ApiError, requireMe, type CvDraft, type Match, type WorkEntry } from "./api";
+import { attempt, change, isEmail, text, type ActionState } from "./action-tools";
+import { api, requireMe, type CvDraft, type Match, type WorkEntry } from "./api";
 import { env } from "./env";
 import { createSupabase } from "./supabase";
-
-export type ActionState = { error?: string; done?: string };
-
-const text = (form: FormData, name: string) => {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-};
-
-/** Runs one change, then shows the area it belongs to again with fresh details. */
-async function change(path: "/home" | "/company" | "/admin", run: () => Promise<unknown>, done?: string): Promise<ActionState> {
-  try {
-    await run();
-  } catch (error) {
-    if (error instanceof ApiError) return { error: error.message };
-    throw error;
-  }
-  // The pages of one area show parts of the same data, so they all start fresh.
-  revalidatePath(path === "/admin" ? path : "/", path === "/admin" ? "page" : "layout");
-  return { done };
-}
 
 export async function connectGitHub() {
   await requireMe("student");
@@ -50,13 +30,13 @@ export async function uploadCv(_: ActionState, form: FormData): Promise<ActionSt
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or Word (.docx) file." };
   const body = new FormData();
   body.set("file", file);
-  const result = await change("/home", () => api("/me/cv", { method: "PUT", body }));
+  const result = await change(() => api("/me/cv", { method: "PUT", body }));
   if (result.error) return result;
   redirect("/profile/details?from=cv");
 }
 
 export async function removeCv(): Promise<ActionState> {
-  return change("/home", () => api("/me/cv", { method: "DELETE" }));
+  return change(() => api("/me/cv", { method: "DELETE" }));
 }
 
 export async function saveLeetCode(_: ActionState, form: FormData): Promise<ActionState> {
@@ -64,13 +44,13 @@ export async function saveLeetCode(_: ActionState, form: FormData): Promise<Acti
   if (username && !/^[A-Za-z0-9_-]{1,40}$/.test(username)) {
     return { error: "Enter only your username, not a link. It has letters, numbers, - or _." };
   }
-  return change("/home", () =>
+  return change(() =>
     api("/me/student", { method: "PATCH", json: { leetcode_username: username || null } }),
   );
 }
 
 export async function saveGoal(form: FormData) {
-  await change("/home", () => api("/me/student", { method: "PATCH", json: { goal: text(form, "goal") } }));
+  await change(() => api("/me/student", { method: "PATCH", json: { goal: text(form, "goal") } }));
 }
 
 export async function submitCompany(_: ActionState, form: FormData): Promise<ActionState> {
@@ -83,17 +63,17 @@ export async function submitCompany(_: ActionState, form: FormData): Promise<Act
   };
   if (!details.name || !details.secp_number || !details.city) return { error: "Fill in every box to continue." };
   if (!/\S+\.\S+/.test(details.website)) return { error: "Enter your website, like company.com." };
-  return change("/company", () => api("/me/company", { method: "PUT", json: details }));
+  return change(() => api("/me/company", { method: "PUT", json: details }));
 }
 
 export async function decideCompany(_: ActionState, form: FormData): Promise<ActionState> {
   const id = encodeURIComponent(text(form, "company_id"));
   const json = { decision: text(form, "decision"), note: text(form, "note") };
-  return change("/admin", () => api(`/admin/companies/${id}/decision`, { method: "POST", json }));
+  return change(() => api(`/admin/companies/${id}/decision`, { method: "POST", json }));
 }
 
 export async function startEvaluation(): Promise<ActionState> {
-  const result = await change("/home", () => api("/me/evaluation", { method: "POST" }));
+  const result = await change(() => api("/me/evaluation", { method: "POST" }));
   if (result.error) return result;
   redirect("/profile/check");
 }
@@ -103,7 +83,7 @@ export async function confirmSkills(_: ActionState, form: FormData): Promise<Act
     evaluation_id: text(form, "evaluation_id"),
     removed_skills: form.getAll("removed").filter((value) => typeof value === "string"),
   };
-  const result = await change("/home", () => api("/me/evaluation/confirm", { method: "POST", json }));
+  const result = await change(() => api("/me/evaluation/confirm", { method: "POST", json }));
   if (result.error) return result;
   redirect("/profile");
 }
@@ -122,9 +102,7 @@ export async function saveDetails(_: ActionState, form: FormData): Promise<Actio
     years_experience: years,
     visible_to_companies: text(form, "visible") === "yes",
   };
-  return change(
-    "/home",
-    async () => {
+  return change(async () => {
       await api("/me", { method: "PATCH", json: { full_name: fullName } });
       await api("/me/student", { method: "PATCH", json });
     },
@@ -134,12 +112,8 @@ export async function saveDetails(_: ActionState, form: FormData): Promise<Actio
 
 export async function deleteAccount(_: ActionState, form: FormData): Promise<ActionState> {
   if (text(form, "confirm").toLowerCase() !== "delete") return { error: "Type the word delete to go on." };
-  try {
-    await api("/me", { method: "DELETE" });
-  } catch (error) {
-    if (error instanceof ApiError) return { error: error.message };
-    throw error;
-  }
+  const { error } = await attempt(() => api("/me", { method: "DELETE" }));
+  if (error) return { error };
   const supabase = await createSupabase();
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");
@@ -149,24 +123,18 @@ export async function checkAd(_: { error?: string; match?: Match }, form: FormDa
   const ad = text(form, "ad");
   if (!ad) return { error: "Paste a job ad first." };
   if (ad.length > 20_000) return { error: "This ad is too long. Paste only the part that says what the job needs." };
-  try {
-    return { match: await api<Match>("/me/job-ad", { method: "POST", json: { text: ad } }) };
-  } catch (error) {
-    if (error instanceof ApiError) return { error: error.message };
-    throw error;
-  }
+  const { value, error } = await attempt(() => api<Match>("/me/job-ad", { method: "POST", json: { text: ad } }));
+  return { match: value, error };
 }
 
-export type AdSkills = { required: string[]; preferred: string[]; min_years: number | null; needs_degree: boolean };
+type AdSkills = { required: string[]; preferred: string[]; min_years: number | null; needs_degree: boolean };
 
 export async function findAdSkills(ad: string): Promise<AdSkills | null> {
   if (!ad.trim()) return null;
-  try {
-    return await api<AdSkills>("/me/company/jobs/skills", { method: "POST", json: { text: ad.slice(0, 20_000) } });
-  } catch (error) {
-    if (error instanceof ApiError) return null;
-    throw error;
-  }
+  const { value } = await attempt(() =>
+    api<AdSkills>("/me/company/jobs/skills", { method: "POST", json: { text: ad.slice(0, 20_000) } }),
+  );
+  return value ?? null;
 }
 
 export async function postJob(_: ActionState, form: FormData): Promise<ActionState> {
@@ -185,14 +153,14 @@ export async function postJob(_: ActionState, form: FormData): Promise<ActionSta
   if (!Number.isInteger(json.min_years) || json.min_years < 0 || json.min_years > 20) {
     return { error: "Enter the years of experience as a number from 0 to 20." };
   }
-  const result = await change("/company", () => api("/me/company/jobs", { method: "POST", json }));
+  const result = await change(() => api("/me/company/jobs", { method: "POST", json }));
   if (result.error) return result;
   redirect("/company/jobs");
 }
 
 export async function closeJob(form: FormData) {
   const id = encodeURIComponent(text(form, "job_id"));
-  await change("/company", () => api(`/me/company/jobs/${id}/close`, { method: "POST" }));
+  await change(() => api(`/me/company/jobs/${id}/close`, { method: "POST" }));
 }
 
 export async function addOpportunity(_: ActionState, form: FormData): Promise<ActionState> {
@@ -200,22 +168,18 @@ export async function addOpportunity(_: ActionState, form: FormData): Promise<Ac
   const json = Object.fromEntries(names.map((name) => [name, text(form, name)]));
   if (!json.title || !json.organiser || !json.place || !json.closes_on) return { error: "Fill in every box to continue." };
   if (!/^https?:\/\/\S+\.\S+$/.test(json.url ?? "")) return { error: "Enter a full link that starts with https://." };
-  return change("/admin", () => api("/admin/opportunities", { method: "POST", json }), "Added.");
+  return change(() => api("/admin/opportunities", { method: "POST", json }), "Added.");
 }
 
 export async function removeOpportunity(form: FormData) {
   const id = encodeURIComponent(text(form, "opportunity_id"));
-  await change("/admin", () => api(`/admin/opportunities/${id}`, { method: "DELETE" }));
+  await change(() => api(`/admin/opportunities/${id}`, { method: "DELETE" }));
 }
 
 /** Sends the CV text to the AI service. Only called when the student presses the button that says so. */
 export async function readCvWithAi(): Promise<{ draft?: CvDraft; error?: string }> {
-  try {
-    return { draft: await api<CvDraft>("/me/cv/read", { method: "POST", json: { use_ai: true } }) };
-  } catch (error) {
-    if (error instanceof ApiError) return { error: error.message };
-    throw error;
-  }
+  const { value, error } = await attempt(() => api<CvDraft>("/me/cv/read", { method: "POST", json: { use_ai: true } }));
+  return { draft: value, error };
 }
 
 export type Details = {
@@ -235,7 +199,7 @@ export async function saveCvDetails(details: Details): Promise<ActionState> {
   const { full_name, years_experience, contact_email, phone, city, ...rest } = details;
   const years = Number(years_experience || "0");
   if (!full_name.trim()) return { error: "Enter your name." };
-  if (contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email.trim())) return { error: "Check your contact email." };
+  if (contact_email && !isEmail(contact_email.trim())) return { error: "Check your contact email." };
   if (phone && !/^\+?[\d\s()-]{7,25}$/.test(phone.trim())) return { error: "Check your phone number. It can have digits, spaces and +." };
   if (!Number.isInteger(years) || years < 0 || years > 50) return { error: "Enter your years of experience, like 0 or 2." };
   if (rest.experience.some((work) => !work.title.trim())) return { error: "Give each job a title, or remove it." };
@@ -246,7 +210,7 @@ export async function saveCvDetails(details: Details): Promise<ActionState> {
     phone: phone.trim() || null,
     city: city.trim() || null,
   };
-  const result = await change("/home", async () => {
+  const result = await change(async () => {
     await api("/me", { method: "PATCH", json: { full_name: full_name.trim() } });
     await api("/me/student", { method: "PATCH", json });
   });

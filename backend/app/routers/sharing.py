@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.auth import Student
 from app.db import DbSession
 from app.hiring import latest_evaluations, study
-from app.models import AuditLog, Profile, SharedPage
+from app.models import Profile, SharedPage, log_action
 from app.schemas import ShareIn, ShareOut, SheetOut, SheetSkill, UpdateOut
 from app.scoring import PROVEN_FROM, RULES, overall_score
 from app.updates import read_updates
@@ -104,7 +104,7 @@ def share(body: ShareIn, student: Student, db: DbSession) -> ShareOut:
         db.expire_all()
         page = SharedPage(profile_id=student.id, token=secrets.token_urlsafe(24))
         db.add(page)
-        db.add(AuditLog(actor_id=student.id, action="profile.shared", details={}))
+        log_action(db, student.id, "profile.shared")
     for name, value in body.model_dump().items():
         setattr(page, name, value)
     page.expires_at = datetime.now(UTC) + timedelta(days=body.days) if body.days else None
@@ -115,7 +115,7 @@ def share(body: ShareIn, student: Student, db: DbSession) -> ShareOut:
 @router.delete("/me/share", status_code=status.HTTP_204_NO_CONTENT)
 def stop_sharing(student: Student, db: DbSession) -> None:
     db.execute(delete(SharedPage).where(SharedPage.profile_id == student.id))
-    db.add(AuditLog(actor_id=student.id, action="profile.share_stopped", details={}))
+    log_action(db, student.id, "profile.share_stopped")
     db.commit()
 
 

@@ -738,7 +738,7 @@ class AdzunaJob(BaseModel):
 
 
 class AdzunaOut(BaseModel):
-    # False until the key is in the .env file.
+    # False until ADZUNA_LIVE is on and the key is in the .env file.
     ready: bool
     jobs: list[AdzunaJob]
     problem: bool = False

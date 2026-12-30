@@ -17,7 +17,7 @@ JOB = {
 @pytest.fixture
 def site(monkeypatch):
     settings = adzuna.get_settings().model_copy(
-        update={"adzuna_app_id": "id", "adzuna_app_key": "secret-key"}
+        update={"adzuna_live": True, "adzuna_app_id": "id", "adzuna_app_key": "secret-key"}
     )
     monkeypatch.setattr(adzuna, "get_settings", lambda: settings)
     monkeypatch.setattr(adzuna, "_kept", {})
@@ -60,3 +60,10 @@ def test_a_failure_is_told_and_the_key_is_never_written_down(client, site, caplo
 def test_without_a_key_or_with_a_made_up_choice(client):
     assert client.get("/adzuna").json() == {"ready": False, "jobs": [], "problem": False}
     assert client.get("/adzuna", params={"country": "xx"}).status_code == 422
+
+
+def test_a_saved_key_is_not_used_while_the_switch_is_off(client, site, monkeypatch):
+    off = adzuna.get_settings().model_copy(update={"adzuna_live": False})
+    monkeypatch.setattr(adzuna, "get_settings", lambda: off)
+    assert client.get("/adzuna").json()["ready"] is False
+    assert site["asked"] == []

@@ -11,7 +11,7 @@ from app import ai, cv_details, cv_files
 from app.auth import Account, CurrentAccount, CurrentProfile, Student
 from app.cv_evidence import UnreadableCv, read_text
 from app.db import DbSession
-from app.models import AuditLog, Company, Cv, Profile, TeamMember
+from app.models import Company, Cv, Profile, TeamMember, log_action
 from app.schemas import (
     AiOut,
     CompanyOut,
@@ -80,14 +80,7 @@ def create_me(body: ProfileCreate, account: CurrentAccount, db: DbSession) -> Me
     except IntegrityError as error:  # The account was deleted, but its sign-in is still fresh.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.") from error
     if created:
-        db.add(
-            AuditLog(
-                actor_id=account.id,
-                action="profile.created",
-                entity_id=account.id,
-                details={"role": body.role},
-            )
-        )
+        log_action(db, account.id, "profile.created", account.id, role=body.role)
         db.commit()
     me = describe(db, account)
     if me.role != body.role:
@@ -120,7 +113,7 @@ def delete_me(profile: CurrentProfile, account: CurrentAccount, db: DbSession) -
             status.HTTP_502_BAD_GATEWAY,
             "Your CV could not be removed, so we kept your account. Try again in a moment.",
         )
-    db.add(AuditLog(actor_id=None, action="account.deleted", details={"role": profile.role}))
+    log_action(db, None, "account.deleted", role=profile.role)
     db.execute(text("delete from auth.users where id = :id"), {"id": account.id})
     db.commit()
 

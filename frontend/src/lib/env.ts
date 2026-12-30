@@ -19,6 +19,10 @@ export const env = {
   get apiUrl() {
     return required("API_URL");
   },
+  /** Whether the page with Adzuna jobs is open. The API checks the same switch. */
+  get adzunaLive() {
+    return /^(1|on|true|yes)$/i.test(process.env.ADZUNA_LIVE ?? "");
+  },
   /** "code" shows a box for the 6-digit code. "link" asks the person to open the email. */
   get emailMode() {
     return process.env.AUTH_EMAIL_MODE === "code" ? "code" : "link";

@@ -15,7 +15,6 @@ export type Company = {
   city: string;
   status: "pending" | "needs_correction" | "approved" | "rejected";
   review_note: string | null;
-  updated_at: string;
   about: string;
   hide_names: boolean;
   ask_reason: boolean;
@@ -123,7 +122,7 @@ export type JobDetail = Job & {
   stage: Stage | null;
 };
 
-export type Decided = { decision: Stage; by: string; reason: string; at: string };
+type Decided = { decision: Stage; by: string; reason: string; at: string };
 
 export type Interview = {
   id: string;
@@ -136,7 +135,7 @@ export type Interview = {
   status: "waiting" | "accepted" | "declined" | "another_time" | "cancelled";
 };
 
-export type Question = { skill: string; text: string; covers: string[] };
+type Question = { skill: string; text: string; covers: string[] };
 
 export type Candidate = {
   id: string;
@@ -413,7 +412,7 @@ async function publicApi<T>(path: string): Promise<T | null> {
 export const getShared = (token: string) => publicApi<Sheet>(`/shared/${encodeURIComponent(token)}`);
 
 export type Adzuna = {
-  /** False until the key is in the .env file. */
+  /** False until ADZUNA_LIVE is on and the key is in the .env file. */
   ready: boolean;
   problem: boolean;
   jobs: { id: string; title: string; company: string; place: string; summary: string; url: string; posted_at: string }[];

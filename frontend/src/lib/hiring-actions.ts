@@ -1,28 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, ApiError } from "./api";
-import type { ActionState } from "./profile-actions";
+import { change, isEmail, text, type ActionState } from "./action-tools";
+import { api } from "./api";
 
-const text = (form: FormData, name: string) => {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-};
 const id = (form: FormData, name: string) => encodeURIComponent(text(form, name));
-
-async function change(run: () => Promise<unknown>, done?: string): Promise<ActionState> {
-  let error: string | undefined;
-  try {
-    await run();
-  } catch (problem) {
-    if (!(problem instanceof ApiError)) throw problem;
-    error = problem.message;
-  }
-  // Also after a refusal, because it usually means that someone else changed something first.
-  revalidatePath("/", "layout");
-  return error ? { error } : { done };
-}
 
 export async function decide(_: ActionState, form: FormData): Promise<ActionState> {
   const json = { decision: text(form, "decision"), reason: text(form, "reason") };
@@ -67,7 +49,7 @@ export async function saveCompany(_: ActionState, form: FormData): Promise<Actio
 
 export async function addToTeam(_: ActionState, form: FormData): Promise<ActionState> {
   const email = text(form, "email");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a work email." };
+  if (!isEmail(email)) return { error: "Enter a work email." };
   return change(() => api("/me/company/team", { method: "POST", json: { email } }), "Added.");
 }
 

@@ -1,14 +1,13 @@
 import re
 import uuid
 from datetime import UTC, datetime, time, timedelta
-from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
-from app.adzuna import find_jobs
+from app.adzuna import Country, Field, find_jobs
 from app.auth import Admin, Employer, Student
 from app.db import DbSession
 from app.hiring import approved_company, job_rows, not_found
@@ -17,7 +16,6 @@ from app.job_sources import LINKS, SITES
 from app.matching import match
 from app.models import (
     Application,
-    AuditLog,
     Company,
     Evaluation,
     Job,
@@ -25,6 +23,7 @@ from app.models import (
     Profile,
     SkillScoreRow,
     SourceRun,
+    log_action,
 )
 from app.schemas import (
     AdzunaOut,
@@ -124,8 +123,8 @@ def read_jobs(student: Student, db: DbSession) -> JobsOut:
 
 @router.get("/adzuna")
 def read_adzuna(
-    country: Literal["gb", "us", "ca", "au", "de", "sg"] = "gb",
-    field: Literal["software", "web", "mobile", "data", "internship"] = "software",
+    country: Country = "gb",
+    field: Field = "software",
     remote: bool = True,
 ) -> AdzunaOut:
     """No sign-in, because Adzuna allows its jobs only on a public page."""
@@ -141,6 +140,7 @@ def read_job(job_id: uuid.UUID, student: Student, db: DbSession) -> JobDetail:
             Application, (Application.job_id == Job.id) & (Application.profile_id == student.id)
         )
         .where(Job.id == job_id)
+        .options(undefer(Job.description))
     ).one_or_none()
     if row is None:
         raise not_found("job")
@@ -248,7 +248,7 @@ def post_job(body: JobPost, employer: Employer, db: DbSession) -> CompanyJobOut:
     )
     db.add(job)
     db.flush()
-    db.add(AuditLog(actor_id=employer.id, action="job.posted", entity_id=job.id, details={}))
+    log_action(db, employer.id, "job.posted", job.id)
     db.commit()
     db.refresh(job)
     return CompanyJobOut.model_validate(job)
@@ -262,7 +262,7 @@ def close_job(job_id: uuid.UUID, employer: Employer, db: DbSession) -> CompanyJo
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This job was not found.")
     if job.closed_at is None:
         job.closed_at = datetime.now(UTC)
-        db.add(AuditLog(actor_id=employer.id, action="job.closed", entity_id=job.id, details={}))
+        log_action(db, employer.id, "job.closed", job.id)
         db.commit()
     return CompanyJobOut.model_validate(job)
 
@@ -307,7 +307,7 @@ def add_opportunity(body: OpportunityIn, admin: Admin, db: DbSession) -> Opportu
     )
     db.add(row)
     db.flush()
-    db.add(AuditLog(actor_id=admin.id, action="opportunity.added", entity_id=row.id, details={}))
+    log_action(db, admin.id, "opportunity.added", row.id)
     db.commit()
     db.refresh(row)
     return OpportunityOut.model_validate(row)
@@ -318,13 +318,6 @@ def remove_opportunity(opportunity_id: uuid.UUID, admin: Admin, db: DbSession) -
     row = db.get(Opportunity, opportunity_id)
     if row is None or row.source != "admin":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This opportunity was not found.")
-    db.add(
-        AuditLog(
-            actor_id=admin.id,
-            action="opportunity.removed",
-            entity_id=row.id,
-            details={"title": row.title},
-        )
-    )
+    log_action(db, admin.id, "opportunity.removed", row.id, title=row.title)
     db.delete(row)
     db.commit()

@@ -7,6 +7,7 @@ counted. Showing them behind a sign-in needs a commercial licence.
 
 import logging
 import time
+from typing import Literal
 
 import httpx
 
@@ -17,23 +18,24 @@ from app.source_tools import open_client, web_link
 
 log = logging.getLogger(__name__)
 
-COUNTRIES = ("gb", "us", "ca", "au", "de", "sg")
-SEARCHES = {
+Country = Literal["gb", "us", "ca", "au", "de", "sg"]
+Field = Literal["software", "web", "mobile", "data", "internship"]
+SEARCHES: dict[Field, str] = {
     "software": "software developer",
     "web": "web developer",
     "mobile": "mobile developer",
     "data": "data analyst",
     "internship": "software intern",
 }
-# At most 60 different pages a day, so the free key is enough.
+# Only a visitor's click asks Adzuna, and at most 60 different pages a day.
 # shortcut: kept in memory, share it when the API runs on more than one server.
 KEEP_FOR = 24 * 60 * 60
 _kept: dict[tuple[str, str, bool], tuple[float, list[AdzunaJob]]] = {}
 
 
-def find_jobs(country: str, field: str, remote: bool) -> AdzunaOut:
+def find_jobs(country: Country, field: Field, remote: bool) -> AdzunaOut:
     settings = get_settings()
-    if not (settings.adzuna_app_id and settings.adzuna_app_key):
+    if not (settings.adzuna_live and settings.adzuna_app_id and settings.adzuna_app_key):
         return AdzunaOut(ready=False, jobs=[])
     page = (country, field, remote)
     read_at, jobs = _kept.get(page, (0.0, []))

@@ -2,8 +2,9 @@
 
 import { useActionState, useId } from "react";
 import { ErrorText, inputClass, primaryButton, smallButton } from "@/components/app/ui";
+import type { ActionState } from "@/lib/action-tools";
 import type { Company } from "@/lib/api";
-import { decideCompany, submitCompany, type ActionState } from "@/lib/profile-actions";
+import { decideCompany, submitCompany } from "@/lib/profile-actions";
 
 function Input({ label, ...props }: { label: string } & React.ComponentProps<"input">) {
   const id = useId();

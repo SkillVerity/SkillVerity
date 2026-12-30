@@ -10,7 +10,7 @@ from app import hiring
 from app.auth import Student
 from app.db import DbSession
 from app.matching import match
-from app.models import Application, AuditLog, Interview, Job, JobInvite
+from app.models import Application, Decision, Interview, Job, JobInvite, log_action
 from app.routers.jobs import job_summary, latest_scores
 from app.schemas import (
     ApplicationOut,
@@ -34,20 +34,34 @@ def read_applications(student: Student, db: DbSession) -> ApplicationsOut:
         .where(Application.profile_id == student.id)
         .order_by(Application.applied_at.desc())
     ).all()
+    ids = [application.id for application, _ in rows]
+    history: dict[uuid.UUID, list[HistoryOut]] = {}
+    for item in db.scalars(
+        select(Decision).where(Decision.application_id.in_(ids)).order_by(Decision.id.desc())
+    ):
+        # The reasons and names are the company's own record, so they stay there.
+        history.setdefault(item.application_id, []).append(
+            HistoryOut(decision=item.decision, by="", reason="", at=item.created_at)
+        )
+    # Oldest first, so the newest one is what stays.
+    interviews = {
+        item.application_id: item
+        for item in db.scalars(
+            select(Interview)
+            .where(Interview.application_id.in_(ids), Interview.status != "cancelled")
+            .order_by(Interview.created_at)
+        )
+    }
     applications = []
     for application, job in rows:
-        interview = hiring.latest_interview(db, application.id)
+        interview = interviews.get(application.id)
         applications.append(
             ApplicationOut(
                 id=application.id,
                 job=JobOut(**job_summary(job, match(job, student, scores))),
                 stage=application.stage,
                 applied_at=application.applied_at,
-                # The reasons and names are the company's own record, so they stay there.
-                history=[
-                    HistoryOut(decision=row.decision, by="", reason="", at=row.at)
-                    for row in hiring.history(db, application.id)
-                ],
+                history=history.get(application.id, []),
                 interview=InterviewOut(
                     id=interview.id,
                     application_id=application.id,
@@ -114,7 +128,7 @@ def apply(job_id: uuid.UUID, student: Student, db: DbSession) -> None:
             )
         )
         db.add(Application(job_id=job.id, profile_id=student.id, number=last + 1))
-    db.add(AuditLog(actor_id=student.id, action="job.applied", entity_id=job.id, details={}))
+    log_action(db, student.id, "job.applied", job.id)
     db.commit()
 
 
@@ -153,11 +167,7 @@ def withdraw(application_id: uuid.UUID, student: Student, db: DbSession) -> None
         )
         .values(status="cancelled")
     )
-    db.add(
-        AuditLog(
-            actor_id=student.id, action="job.withdrawn", entity_id=application.job_id, details={}
-        )
-    )
+    log_action(db, student.id, "job.withdrawn", application.job_id)
     db.commit()
 
 

@@ -4,7 +4,7 @@ from typing import Any
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, MetaData, String, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 # Supabase's public data API only serves the "public" schema, so these tables
 # can be reached through this backend and nowhere else.
@@ -95,6 +95,17 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+def log_action(
+    db: Session,
+    actor: uuid.UUID | None,
+    action: str,
+    entity: uuid.UUID | None = None,
+    **details: Any,
+) -> None:
+    """Write down who did what. It is saved together with the change itself."""
+    db.add(AuditLog(actor_id=actor, action=action, entity_id=entity, details=details))
+
+
 class Evaluation(Base):
     """One look at a student's work: collecting, then review, then scored (or failed)."""
 
@@ -169,7 +180,8 @@ class Job(Base):
     place: Mapped[str]
     remote: Mapped[bool] = mapped_column(server_default=text("false"))
     employment_type: Mapped[str | None]
-    description: Mapped[str]
+    # Long, and only one page shows it, so lists do not load it.
+    description: Mapped[str] = mapped_column(deferred=True)
     source_url: Mapped[str | None]
     # Empty for jobs posted here: students apply inside SkillVerity.
     apply_url: Mapped[str | None]

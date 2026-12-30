@@ -2,7 +2,8 @@
 
 import { useActionState, useId, useRef, useState, useTransition } from "react";
 import { ErrorText, inputClass, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
-import { removeCv, saveLeetCode, uploadCv, type ActionState } from "@/lib/profile-actions";
+import type { ActionState } from "@/lib/action-tools";
+import { removeCv, saveLeetCode, uploadCv } from "@/lib/profile-actions";
 
 const MAX_CV_BYTES = 5 * 1024 * 1024;
 

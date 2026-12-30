@@ -7,15 +7,15 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app import hiring
 from app.auth import CurrentAccount, Employer
 from app.db import DbSession
+from app.matching import compare
 from app.models import (
     Application,
-    AuditLog,
     Company,
     Decision,
     Interview,
@@ -23,6 +23,7 @@ from app.models import (
     JobInvite,
     Profile,
     TeamMember,
+    log_action,
 )
 from app.schemas import (
     CandidateDetail,
@@ -39,11 +40,9 @@ from app.schemas import (
     PeopleOut,
     PersonOut,
     ReportOut,
-    SkillMatch,
     TeamEmail,
     TeamOut,
 )
-from app.scoring import PROVEN_FROM
 from app.skills import NAMES
 
 router = APIRouter(prefix="/me/company", tags=["hiring"])
@@ -184,14 +183,7 @@ def set_hide_names(
     job = _own_job(db, company, job_id)
     if job.hide_names != body.hide:
         job.hide_names = body.hide
-        db.add(
-            AuditLog(
-                actor_id=employer.id,
-                action="job.names_hidden" if body.hide else "job.names_shown",
-                entity_id=job.id,
-                details={},
-            )
-        )
+        log_action(db, employer.id, "job.names_hidden" if body.hide else "job.names_shown", job.id)
         db.commit()
     return body
 
@@ -237,15 +229,7 @@ def find_people(
         if city and (profile.city or "").strip().lower() != city.strip().lower():
             continue
         scores = {row.skill: row.total for row in evaluation.scores}
-        skills = [
-            SkillMatch(
-                skill=name,
-                required=True,
-                score=scores.get(name, 0),
-                proven=scores.get(name, 0) >= PROVEN_FROM,
-            )
-            for name in wanted
-        ]
+        skills = compare(wanted, scores, required=True)
         missing = [item for item in skills if not item.proven]
         # Close means one chosen skill is not proven yet, but something was found for it.
         if len(missing) > 1 or any(item.score == 0 for item in missing):
@@ -283,14 +267,7 @@ def invite_to_apply(body: JobInviteIn, employer: Employer, db: DbSession) -> Non
         raise hiring.not_found("person")
     if db.get(JobInvite, (job.id, person.id)) is None:
         db.add(JobInvite(job_id=job.id, profile_id=person.id))
-        db.add(
-            AuditLog(
-                actor_id=employer.id,
-                action="job.invited",
-                entity_id=job.id,
-                details={"person": str(person.id)},
-            )
-        )
+        log_action(db, employer.id, "job.invited", job.id, person=str(person.id))
         db.commit()
 
 
@@ -373,14 +350,7 @@ def cancel_interview(interview_id: uuid.UUID, employer: Employer, db: DbSession)
         raise hiring.not_found("interview")
     if interview.status in hiring.OPEN_INTERVIEW:
         interview.status = "cancelled"
-        db.add(
-            AuditLog(
-                actor_id=employer.id,
-                action="interview.cancelled",
-                entity_id=interview.application_id,
-                details={},
-            )
-        )
+        log_action(db, employer.id, "interview.cancelled", interview.application_id)
         db.commit()
 
 
@@ -469,7 +439,7 @@ def add_to_team(body: TeamEmail, employer: Employer, db: DbSession) -> None:
     if len(known) >= MAX_TEAM:
         raise HTTPException(status.HTTP_409_CONFLICT, f"A team can have {MAX_TEAM} people.")
     db.add(TeamMember(company_id=company.id, email=body.email))
-    db.add(AuditLog(actor_id=employer.id, action="team.invited", entity_id=company.id, details={}))
+    log_action(db, employer.id, "team.invited", company.id)
     db.commit()
 
 
@@ -482,7 +452,7 @@ def remove_from_team(member_id: uuid.UUID, employer: Employer, db: DbSession) ->
     if member is None:
         raise hiring.not_found("person")
     db.delete(member)
-    db.add(AuditLog(actor_id=employer.id, action="team.removed", entity_id=company.id, details={}))
+    log_action(db, employer.id, "team.removed", company.id)
     db.commit()
 
 
@@ -497,7 +467,7 @@ def join_team(employer: Employer, account: CurrentAccount, db: DbSession) -> Non
         .where(
             TeamMember.email == account.email,
             TeamMember.profile_id.is_(None),
-            or_(Company.status == "approved"),
+            Company.status == "approved",
         )
         .order_by(TeamMember.created_at)
         .limit(1)
@@ -506,9 +476,5 @@ def join_team(employer: Employer, account: CurrentAccount, db: DbSession) -> Non
     if member is None:
         raise hiring.not_found("invitation")
     member.profile_id = employer.id
-    db.add(
-        AuditLog(
-            actor_id=employer.id, action="team.joined", entity_id=member.company_id, details={}
-        )
-    )
+    log_action(db, employer.id, "team.joined", member.company_id)
     db.commit()

@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import AuditLog
+from app.models import AuditLog, log_action
 
 log = logging.getLogger(__name__)
 Answer = TypeVar("Answer", bound=BaseModel)
@@ -50,7 +50,7 @@ def count_use(db: Session, person: uuid.UUID, action: str, a_day: int) -> None:
     )
     if used >= a_day:
         raise AiUnavailable(f"You can use this {a_day} times a day. Try again tomorrow.")
-    db.add(AuditLog(actor_id=person, action=action, details={}))
+    log_action(db, person, action)
     db.commit()
 
 

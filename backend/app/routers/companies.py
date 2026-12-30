@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.auth import Admin, CurrentAccount, Employer
 from app.db import DbSession
 from app.hiring import company_of
-from app.models import AuditLog, Company
+from app.models import Company, log_action
 from app.schemas import CompanyDecision, CompanyDetails, CompanyOut, CompanyStatus
 
 router = APIRouter(tags=["companies"])
@@ -40,13 +40,13 @@ def submit_company(
         company.status = "needs_correction"
         company.review_note = "We could not match your website to your work email."
     db.flush()
-    db.add(
-        AuditLog(
-            actor_id=profile.id,
-            action="company.submitted",
-            entity_id=company.id,
-            details={"status": company.status, "different_domain": body.different_domain},
-        )
+    log_action(
+        db,
+        profile.id,
+        "company.submitted",
+        company.id,
+        status=company.status,
+        different_domain=body.different_domain,
     )
     db.commit()
     db.refresh(company)
@@ -78,14 +78,7 @@ def decide_company(
     company.review_note = body.note or None
     if body.decision == "approved":
         company.approved_at = datetime.now(UTC)
-    db.add(
-        AuditLog(
-            actor_id=admin.id,
-            action=f"company.{body.decision}",
-            entity_id=company.id,
-            details={"note": body.note},
-        )
-    )
+    log_action(db, admin.id, f"company.{body.decision}", company.id, note=body.note)
     db.commit()
     db.refresh(company)
     return CompanyOut.model_validate(company)

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
-import { Panel, PanelTitle, primaryButton, secondaryButton, smallChoice } from "@/components/app/ui";
+import { Panel, PanelTitle, primaryButton, secondaryButton, choiceLink } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
 import { api, requireMe, type Job } from "@/lib/api";
+import { env } from "@/lib/env";
 import { jobTabs } from "@/lib/hiring";
 import { sourceName } from "@/lib/sources";
 
@@ -30,9 +31,11 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       tabs={jobTabs("jobs")}
       aside={
         <div className="flex flex-wrap gap-2">
-          <Link href="/jobs-abroad" className={secondaryButton}>
-            Jobs abroad
-          </Link>
+          {env.adzunaLive && (
+            <Link href="/jobs-abroad" className={secondaryButton}>
+              Jobs abroad
+            </Link>
+          )}
           {has_scores && (
             <Link href="/jobs/check" className={primaryButton}>
               Check a job ad
@@ -60,7 +63,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
               key={href}
               href={href}
               aria-current={current ? "page" : undefined}
-              className={`${smallChoice} inline-flex items-center px-4 hover:bg-stone aria-[current=page]:inset-ring-2 aria-[current=page]:inset-ring-ink`}
+              className={choiceLink}
             >
               {label}
             </Link>

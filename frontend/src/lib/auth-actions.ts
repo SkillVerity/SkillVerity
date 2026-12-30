@@ -2,7 +2,8 @@
 
 import { isAuthApiError, isAuthWeakPasswordError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { api, ApiError, HOME, type Me } from "./api";
+import { attempt, isEmail } from "./action-tools";
+import { api, HOME, type Me } from "./api";
 import { env } from "./env";
 import { finishSignIn } from "./finish-sign-in";
 import { clearNote, readNote, writeNote } from "./sign-up-cookie";
@@ -24,7 +25,6 @@ const field = (form: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 const roleFrom = (form: FormData) => (field(form, "role") === "employer" ? "employer" : "student");
-const isEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 function checkPassword(password: string) {
   // Supabase stores passwords with bcrypt, which reads at most 72 bytes.
@@ -193,13 +193,9 @@ export async function continueWith(form: FormData) {
 export async function chooseRole(_: FormState, form: FormData): Promise<FormState> {
   const fullName = field(form, "full_name").trim();
   if (!fullName || fullName.length > 120) return { errors: { full_name: "Enter your name." }, values: { full_name: fullName } };
-  let me: Me;
-  try {
-    me = await api<Me>("/me", { method: "POST", json: { role: roleFrom(form), full_name: fullName } });
-  } catch (error) {
-    if (error instanceof ApiError) return { message: error.message, values: { full_name: fullName } };
-    throw error;
-  }
+  const json = { role: roleFrom(form), full_name: fullName };
+  const { value: me, error } = await attempt(() => api<Me>("/me", { method: "POST", json }));
+  if (error) return { message: error, values: { full_name: fullName } };
   await clearNote();
-  redirect(me.role ? HOME[me.role] : "/welcome");
+  redirect(me?.role ? HOME[me.role] : "/welcome");
 }

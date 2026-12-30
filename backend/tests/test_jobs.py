@@ -3,13 +3,14 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app import job_sources
 from app.job_ads import fingerprint
 from app.matching import match
 from app.models import Evaluation, Job, Profile, SkillScoreRow, SourceRun
+from app.routers.jobs import matched_jobs
 
 NOW = datetime.now(UTC)
 POST = {
@@ -379,3 +380,12 @@ def test_matching_details_are_saved(client, person):
     )
     bad = client.patch("/me/student", json={"years_experience": 99}, headers=user.headers)
     assert bad.status_code == 422
+
+
+def test_lists_do_not_load_the_long_text_of_every_job(engine, person):
+    add(engine, make_job(description="Python " * 1000))
+    with Session(engine) as db:
+        student = db.get(Profile, person("student").id)
+        ((job, _),) = matched_jobs(db, student, {"Python": 60})
+        assert "description" in inspect(job).unloaded
+        assert job.description.startswith("Python")

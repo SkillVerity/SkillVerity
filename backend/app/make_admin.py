@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
-from app.models import AuditLog, Profile
+from app.models import Profile, log_action
 
 
 def make_admin(db: Session, email: str) -> bool:
@@ -29,7 +29,7 @@ def make_admin(db: Session, email: str) -> bool:
         .values(id=account_id, role="admin", full_name="Admin")
         .on_conflict_do_update(index_elements=[Profile.id], set_={"role": "admin"})
     )
-    db.add(AuditLog(actor_id=None, action="admin.granted", entity_id=account_id))
+    log_action(db, None, "admin.granted", account_id)
     db.commit()
     return True
 

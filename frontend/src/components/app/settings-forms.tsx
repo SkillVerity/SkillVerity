@@ -2,8 +2,9 @@
 
 import { useActionState, useId, useState } from "react";
 import { choiceClass, ErrorText, inputClass, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
+import type { ActionState } from "@/lib/action-tools";
 import type { Student } from "@/lib/api";
-import { deleteAccount, saveDetails, type ActionState } from "@/lib/profile-actions";
+import { deleteAccount, saveDetails } from "@/lib/profile-actions";
 import { GOALS } from "@/lib/scoring";
 
 /** One row of Settings: what it is about on the left, its controls on the right. */

@@ -9,6 +9,8 @@ const CHOICE =
   "rounded-[10px] bg-white px-3 text-base leading-tight font-semibold inset-ring inset-ring-line enabled:hover:bg-stone aria-pressed:inset-ring-2 aria-pressed:inset-ring-ink";
 export const choiceClass = `${CHOICE} min-h-13`;
 export const smallChoice = `${CHOICE} min-h-11`;
+/** The same look for a link that chooses what a page shows. */
+export const choiceLink = `${smallChoice} inline-flex items-center px-4 hover:bg-stone aria-[current=page]:inset-ring-2 aria-[current=page]:inset-ring-ink`;
 
 export function Panel({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return <section className={`rounded-2xl border border-line bg-white ${className}`}>{children}</section>;

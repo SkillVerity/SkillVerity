@@ -64,7 +64,7 @@ The API collects by itself while it runs: jobs twice a day and scholarships once
 
 `backend/app/official_opportunities.json` holds scholarships, internships and competitions that were read on the organiser's own page. Leave out rounds that are closed, and programmes that Pakistani students cannot join. Entries without a closing date disappear after the `check_again` date, so check them all again before it.
 
-**Adzuna** jobs are only on the public page `/jobs-abroad`. Its terms allow that without a licence, with "Adzuna" as a link on every advert. Never show them after sign-in, match them with students, or count them: that needs a commercial licence.
+**Adzuna** jobs are only on the public page `/jobs-abroad`. Its terms allow that without a licence, with "Adzuna" as a link on every advert. Never show them after sign-in, match them with students, or count them: that needs a commercial licence. The page is off until `ADZUNA_LIVE=yes`, because a new account has only 25 test calls.
 
 Jooble is not used, because it needs written permission first.
 
