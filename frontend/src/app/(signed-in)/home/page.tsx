@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FirstDay } from "@/components/app/first-day";
-import { StartButton } from "@/components/app/evaluation-forms";
+import { BAR, ChangedBar } from "@/components/app/changed-bar";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
 import { StatusIcon } from "@/components/icons";
@@ -182,8 +182,6 @@ function NextSkill({ next, goal }: { next?: SkillLine; goal: string | null }) {
   );
 }
 
-const BAR = "flex flex-wrap items-center gap-x-6 gap-y-3 border-line bg-peach px-[clamp(20px,2.1vw,32px)] py-3.5 not-first:border-t";
-
 function PendingBar({ status }: { status: "collecting" | "review" | "failed" }) {
   const [strong, rest, button] = {
     collecting: ["We are reading your work.", "This can take a few minutes.", "See progress"],
@@ -198,18 +196,6 @@ function PendingBar({ status }: { status: "collecting" | "review" | "failed" }) 
       <Link href="/profile/check" className={smallButton}>
         {button}
       </Link>
-    </div>
-  );
-}
-
-function ChangedBar({ changed, canCheck }: { changed: "github" | "cv"; canCheck: boolean }) {
-  return (
-    <div className={BAR}>
-      <p className="flex-[1_1_300px]">
-        <b className="font-semibold">{changed === "github" ? "You connected another GitHub account." : "You uploaded a new CV."}</b> Your
-        scores still come from the old one.
-      </p>
-      {canCheck && <StartButton quiet>Check my work again</StartButton>}
     </div>
   );
 }

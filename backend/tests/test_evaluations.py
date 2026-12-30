@@ -90,6 +90,9 @@ def test_changes_after_scoring_are_pointed_out(client, student, engine):
             {"id": student.id, "data": '{"user_name": "other"}'},
         )
     assert read(client, student)["scored"]["changed"] == "github"
+    with engine.begin() as db:
+        db.execute(text("update app.evaluations set github_username = null"))
+    assert read(client, student)["scored"]["changed"] == "old"
 
 
 def test_old_scores_stay_until_new_ones_are_confirmed(client, student):

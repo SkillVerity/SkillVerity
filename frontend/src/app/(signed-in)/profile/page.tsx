@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Activity } from "@/components/app/activity";
+import { ChangedBar } from "@/components/app/changed-bar";
+import { SourceBody } from "@/components/app/first-day";
 import { StartButton } from "@/components/app/evaluation-forms";
 import { SkillRow } from "@/components/app/skill-row";
 import { AppPage } from "@/components/app/app-page";
@@ -49,9 +51,17 @@ export default async function ProfilePage() {
     >
       {scored ? (
         <div className="flex flex-col gap-6">
+          {scored.changed && !waiting && (
+            <Panel className="overflow-hidden">
+              <ChangedBar changed={scored.changed} canCheck={student.ready_for_evaluation} />
+            </Panel>
+          )}
           <Scores scored={scored} goal={student.goal} />
           <Notes notes={scored.notes} />
-          <Activity items={scored.activity} until={scored.scored_at} />
+          <Panel className="px-[clamp(20px,2.8vw,40px)] py-6">
+            <SourceBody id="github" student={student} />
+          </Panel>
+          <Activity items={scored.activity} until={scored.scored_at} username={student.github_username} />
         </div>
       ) : (
         <Panel className="flex max-w-3xl flex-col items-start gap-4 px-5 py-6 sm:px-8">

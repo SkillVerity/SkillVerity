@@ -20,7 +20,7 @@ export function SourceBody({ id, student }: { id: StepId; student: Student }) {
             <>
               <p>
                 Connected as <b className="font-semibold">{student.github_username}</b>
-                <span className="block text-base text-mute">We read public work only.</span>
+                <span className="block text-base text-mute">We read this account’s own public projects.</span>
               </p>
               <button className={smallButton}>Use a different GitHub account</button>
             </>

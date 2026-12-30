@@ -8,7 +8,7 @@ const DAY = 86_400_000;
 const label = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
 /** Commits on each of the last four weeks before the evaluation. */
-export function Activity({ items, until }: { items: Item[]; until: string }) {
+export function Activity({ items, until, username }: { items: Item[]; until: string; username: string | null }) {
   const last = new Date(new Date(until).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" })).getTime();
   const days = Array.from({ length: DAYS }, (_, index) => new Date(last - (DAYS - 1 - index) * DAY));
   const counts = new Map<string, number>();
@@ -19,7 +19,7 @@ export function Activity({ items, until }: { items: Item[]; until: string }) {
     <Panel className="px-[clamp(20px,2.8vw,40px)] py-8">
       <h2 className="text-[clamp(28px,2.6vw,38px)] leading-[1.1] font-semibold tracking-[-0.03em]">Activity</h2>
       <p className="mt-2 text-mute">
-        {label.format(days[0])} to {label.format(days[DAYS - 1])}, from your last check. New work can raise your scores.
+        {label.format(days[0])} to {label.format(days[DAYS - 1])}, from your last check. New commits show here after your next check.
       </p>
       <div className="mt-7 grid items-center gap-x-6 gap-y-3 lg:grid-cols-[142px_minmax(0,1fr)]">
         <p>
@@ -67,7 +67,7 @@ export function Activity({ items, until }: { items: Item[]; until: string }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-6 border-t border-line pt-4 text-mute">We saw no commits on your public projects in these four weeks.</p>
+        <p className="mt-6 border-t border-line pt-4 text-mute">{`We saw no commits by ${username ?? "you"} on your own public projects in these four weeks. Commits in private projects, and in projects of other people, are not counted.`}</p>
       )}
     </Panel>
   );

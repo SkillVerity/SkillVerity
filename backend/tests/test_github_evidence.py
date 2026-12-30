@@ -189,3 +189,22 @@ def test_activity_counts_commits_on_pakistani_days():
         {},
     ]
     assert github._commits_by_day(commits, since) == {since: 2}
+
+
+def test_commits_of_another_account_are_explained(monkeypatch):
+    fake_github(monkeypatch, [repository("shop")])
+
+    def answer(request):
+        if request.url.path.endswith("/repos"):
+            return httpx.Response(200, json=[repository("shop")])
+        if "author" in request.url.params:
+            return httpx.Response(200, json=[])
+        commits = [{"author": {"login": "Old-Account"}}, {"author": {"login": "Ayesha"}}, {}]
+        return httpx.Response(200, json=commits)
+
+    monkeypatch.setattr(
+        github, "_client", lambda: httpx.Client(transport=httpx.MockTransport(answer))
+    )
+    work = github.github_evidence("ayesha")
+    assert work.activity == []
+    assert "No commits in shop belong to ayesha. They belong to Old-Account" in work.notes[1]

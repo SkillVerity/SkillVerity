@@ -161,7 +161,9 @@ def _what_changed(db: Session, scored: Evaluation) -> str | None:
         .outerjoin(Cv, Cv.profile_id == Profile.id)
         .where(Profile.id == scored.profile_id)
     ).one()
-    if scored.github_username and github and github != scored.github_username:
+    if github and scored.github_username is None:
+        return "old"  # This check is from before we read the activity on GitHub.
+    if github and github != scored.github_username:
         return "github"
     # An unfinished check may have started before a new CV, so compare with its start.
     return "cv" if cv_at and cv_at > scored.created_at else None

@@ -362,6 +362,31 @@ def _report(username: str, listed: list[dict], own: list[dict], unread: list[str
     return [" ".join(lines)]
 
 
+def _other_authors(client: httpx.Client, full_name: str, username: str) -> set[str]:
+    """The GitHub accounts that the commits of a project belong to, without this student's."""
+    answer = _get(client, f"/repos/{full_name}/commits", per_page=100)
+    if answer.is_error:
+        return set()
+    names = set()
+    for commit in answer.json():
+        author = commit.get("author") or {}
+        name = author.get("login")
+        if name and name.lower() != username.lower():
+            names.add(name)
+    return names
+
+
+def _note_about_authors(username: str, others: dict[str, set[str]]) -> str:
+    """Explains why a project gives few points: its commits are by another account."""
+    projects = ", ".join(sorted(others))
+    accounts = ", ".join(sorted(set().union(*others.values())))
+    return (
+        f"No commits in {projects} belong to {username}. They belong to {accounts}, so they are"
+        " not in your activity, and the project earns less. If that is also your account, connect"
+        " it on your profile, then check your work again."
+    )
+
+
 def _own_projects(listed: list[dict]) -> list[dict]:
     own = []
     for repo in listed:
@@ -380,6 +405,7 @@ def github_evidence(username: str) -> GitHubWork:
     work = GitHubWork()
     unread: list[str] = []
     seen: set[bytes] = set()
+    others: dict[str, set[str]] = {}
     since = datetime.now(PAKISTAN).date() - timedelta(days=ACTIVITY_DAYS - 1)
     with _client() as client:
         response = _get(
@@ -396,6 +422,10 @@ def github_evidence(username: str) -> GitHubWork:
             commits = [] if answer.is_error else answer.json()
             for day, count in _commits_by_day(commits, since).items():
                 work.activity.append({"day": day.isoformat(), "repository": name, "commits": count})
+            if not commits:
+                authors = _other_authors(client, full_name, username)
+                if authors:
+                    others[name] = authors
             # Step 2: the files. They are read as text and never run.
             archive = _download(full_name, repo["default_branch"], stop_at)
             if archive is None:
@@ -407,4 +437,6 @@ def github_evidence(username: str) -> GitHubWork:
             work.evidence += repository_evidence(name, facts, len(commits), pushed_at)
     work.activity.sort(key=lambda item: (item["day"], item["commits"]), reverse=True)
     work.notes = _report(username, listed, own, unread)
+    if others:
+        work.notes.append(_note_about_authors(username, others))
     return work

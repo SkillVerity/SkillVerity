@@ -84,7 +84,7 @@ export type Evaluations = {
     overall: number | null;
     notes: string[];
     /** What the student changed since, so the scores are out of date. */
-    changed: "github" | "cv" | null;
+    changed: "github" | "cv" | "old" | null;
     activity: { day: string; repository: string; commits: number }[];
     skills: SkillScore[];
   } | null;

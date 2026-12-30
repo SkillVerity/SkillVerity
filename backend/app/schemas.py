@@ -222,7 +222,8 @@ class ScoredEvaluation(BaseModel):
     overall: int | None
     notes: list[str]
     # What the student changed since, so the scores are out of date.
-    changed: Literal["github", "cv"] | None
+    # "old" means that the check is from before we could read everything.
+    changed: Literal["github", "cv", "old"] | None
     activity: list[ActivityOut]
     skills: list[SkillOut]
 
