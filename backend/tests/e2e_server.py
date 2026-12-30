@@ -265,6 +265,29 @@ def pick_projects():
     return RedirectResponse("http://localhost:3009/profile")
 
 
+@fake.post("/test/quiz")
+def add_quiz_questions():
+    """Every multiple choice question has "Yes" as its right answer."""
+    from sqlalchemy.orm import Session
+
+    from app.load_quiz import read_questions
+    from tests.test_quizzes import QUESTIONS
+
+    questions = QUESTIONS
+    for number in range(10):
+        questions = questions.replace(f"+ right {number}", "+ Yes")
+    with Session(database) as db:
+        db.execute(text("delete from app.quiz_questions"))
+        db.add_all(read_questions("Python", questions) + read_questions("Docker", questions))
+        db.commit()
+
+
+@fake.post("/test/quiz-over")
+def end_quizzes():
+    with database.begin() as db:
+        db.execute(text("update app.quizzes set ends_at = now() where status = 'open'"))
+
+
 @fake.post("/test/stop")
 def stop():
     """Windows would keep Postgres running after the tests end, so they ask it to stop."""
@@ -296,6 +319,11 @@ async def fake_ai(request: Request):
         "AiFeedback": {"covered": [1], "follow_up": "How would you check the port mapping?"},
     }
     name = body["response_format"]["json_schema"]["name"]
+    if name == "_AllMarked":
+        # Two of the three points for each theory answer of a quiz.
+        lines = body["messages"][1]["content"].splitlines()
+        numbers = [int(line.split()[1]) for line in lines if line.startswith("ANSWER ")]
+        answers[name] = {"answers": [{"number": n, "covered": [1, 2]} for n in numbers]}
     return {"choices": [{"message": {"content": json.dumps(answers[name])}}]}
 
 

@@ -19,12 +19,12 @@ test("a student gets scores after checking the skills we found", async ({ page }
 
   await expect(page.getByRole("heading", { name: "Skill scores" })).toBeVisible();
   await expect(page.locator("summary").filter({ hasText: "PHP" })).toHaveCount(0);
-  // Python: 50 x 0.4 + 50 x 0.32 x 75% + 20 x 0.45 = 41. The goal needs four skills: (41 + 37 + 20 + 6) / 4 = 26.
+  // Python: 30 x 0.4 + 30 x 0.32 x 75% + 15 x 0.45 = 26. The goal needs four skills: (26 + 24 + 12 + 5) / 4 = 17.
   const python = page.locator("details").filter({ hasText: "Python" }).first();
-  await expect(python.getByText("Needs proof, 41")).toBeVisible();
-  await expect(page.getByText("26", { exact: true })).toBeVisible();
+  await expect(python.getByText("Needs proof, 26")).toBeVisible();
+  await expect(page.getByText("17", { exact: true })).toBeVisible();
   await python.locator("summary").click();
-  await expect(python.getByText("32 of 50 points")).toBeVisible();
+  await expect(python.getByText("19 of 30 points")).toBeVisible();
   await expect(python.getByText("hostel-booking")).toBeVisible();
 
   await expect(page.getByText("5 commits to hostel-booking")).toBeVisible();

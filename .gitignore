@@ -34,3 +34,6 @@ Thumbs.db
 # Browser test output
 test-results/
 playwright-report/
+
+# The quiz questions with the right answers. They are kept in the database.
+quiz-questions/

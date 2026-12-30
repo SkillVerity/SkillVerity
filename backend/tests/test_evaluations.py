@@ -69,9 +69,9 @@ def test_a_student_checks_the_skills_before_they_are_scored(client, student, eng
     skills = {s["skill"]: s for s in after["scored"]["skills"]}
     assert "PHP" not in skills
     python = skills["Python"]
-    assert (python["github"], python["leetcode"], python["cv"], python["total"]) == (20, 0, 18, 38)
+    assert (python["github"], python["leetcode"], python["cv"], python["total"]) == (12, 0, 14, 26)
     assert not python["proven"] and len(python["evidence"]) == 3
-    assert after["scored"]["overall"] == round((38 + 9) / 2)
+    assert after["scored"]["overall"] == int((26 + 7) / 2 + 0.5)
     assert confirm(client, student, state["pending"]["id"]).status_code == 409
     with engine.connect() as db:
         assert db.scalar(text("select rules->>'proven_from' from app.evaluations")) == "50"

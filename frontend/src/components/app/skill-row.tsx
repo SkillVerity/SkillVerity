@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { StatusIcon } from "@/components/icons";
 import type { SkillScore, Source } from "@/lib/api";
 import { SOURCE_POINTS } from "@/lib/scoring";
 
 const SOURCES: { id: Source; name: string; proven: string; unproven: string }[] = [
   { id: "github", name: "GitHub", proven: "bg-green", unproven: "bg-orange" },
+  { id: "quiz", name: "Quiz", proven: "bg-[#2f7f61]", unproven: "bg-[#d9822b]" },
   { id: "leetcode", name: "LeetCode", proven: "bg-[#4fae8a]", unproven: "bg-orange" },
   { id: "cv", name: "CV", proven: "bg-[#a9d9c4]", unproven: "bg-[#efc698]" },
 ];
@@ -16,13 +18,15 @@ export function proofLine(evidence: SkillScore["evidence"]) {
   const lines = evidence.filter((item) => item.source === "cv").length;
   const parts = [];
   if (repositories) parts.push(`${repositories} ${repositories === 1 ? "repository" : "repositories"}`);
+  const quiz = evidence.find((item) => item.source === "quiz");
+  if (quiz) parts.push(`quiz ${quiz.detail.split(" ")[0]}`);
   if (lines) parts.push(`${lines} CV ${lines === 1 ? "line" : "lines"}`);
-  if (!repositories) parts.push("no project found yet");
+  if (!repositories && !quiz) parts.push("no project found yet");
   return parts.join(", ");
 }
 
 /** A skill with its score. Opens to show where every point came from. */
-export function SkillRow({ score }: { score: SkillScore }) {
+export function SkillRow({ score, most = SOURCE_POINTS }: { score: SkillScore; most?: Partial<Record<Source, number>> }) {
   const tone = score.proven ? "text-green" : "text-amber";
   return (
     <details className="group border-t border-line">
@@ -47,16 +51,21 @@ export function SkillRow({ score }: { score: SkillScore }) {
           {score.total}
         </span>
       </summary>
-      <div className="grid gap-5 bg-stone px-[clamp(20px,2.8vw,40px)] py-5 text-base sm:grid-cols-3">
+      <div className="grid gap-5 bg-stone px-[clamp(20px,2.8vw,40px)] py-5 text-base sm:grid-cols-2 xl:grid-cols-4">
         {SOURCES.map(({ id, name }) => {
           const items = score.evidence.filter((item) => item.source === id);
           return (
             <div key={id} className="min-w-0">
               <h3 className="font-semibold">
-                {name} <span className="font-normal text-mute">{`${score[id]} of ${SOURCE_POINTS[id]} points`}</span>
+                {name} <span className="font-normal text-mute">{`${score[id]} of ${most[id] ?? 0} points`}</span>
               </h3>
               {id === "leetcode" && <p className="mt-1 text-mute">Not counted yet.</p>}
-              {id !== "leetcode" && !items.length && <p className="mt-1 text-mute">Nothing found for this skill.</p>}
+              {id === "quiz" && !items.length && (
+                <Link href={`/quizzes?skill=${encodeURIComponent(score.skill)}`} className="mt-1 inline-block font-semibold underline underline-offset-4">
+                  Take the quiz
+                </Link>
+              )}
+              {(id === "github" || id === "cv") && !items.length && <p className="mt-1 text-mute">Nothing found for this skill.</p>}
               {id === "github" && score.private_points > 0 && (
                 <p className="mt-1 text-mute">{score.private_points} of these points come from private projects. Companies see only this number.</p>
               )}

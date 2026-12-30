@@ -13,7 +13,16 @@ from app.auth import Account
 from app.cv_evidence import UnreadableCv, cv_evidence, read_text
 from app.db import get_engine
 from app.github_evidence import GitHubUnavailable, GitHubWork, ReadRepository, github_evidence
-from app.models import Cv, Evaluation, EvidenceItem, Profile, SavedRepository, SkillScoreRow
+from app.models import (
+    Cv,
+    Evaluation,
+    EvidenceItem,
+    Profile,
+    Quiz,
+    SavedRepository,
+    SkillScoreRow,
+)
+from app.quizzes import best_results, day_of
 from app.schemas import (
     EvaluationsOut,
     EvidenceOut,
@@ -127,33 +136,84 @@ def as_evidence(item: EvidenceItem) -> Evidence:
 
 def points_from_private(evaluation: Evaluation, skill: str, github: int, now: datetime) -> int:
     """How many of the GitHub points of a skill come from private projects only."""
-    items = [as_evidence(item) for item in evaluation.evidence if item.skill == skill]
+    items = [as_evidence(item) for item in counted(evaluation) if item.skill == skill]
     return private_points(items, github, now, evaluation.rules or RULES)
 
 
-def score(evaluation: Evaluation, removed: list[str]) -> list[SkillScoreRow]:
-    """Mark the evaluation as scored and return the rows to save."""
-    now = datetime.now(UTC)
-    found = {item.skill for item in evaluation.evidence}
-    evaluation.removed_skills = sorted(found & set(removed))
-    evaluation.rules = RULES
-    evaluation.status, evaluation.scored_at = "scored", now
-    kept = [
-        as_evidence(item)
-        for item in evaluation.evidence
-        if item.skill not in evaluation.removed_skills
+def counted(evaluation: Evaluation) -> list[EvidenceItem]:
+    """The evidence behind the scores. A quiz counts even for a skill the student removed,
+    because the student answered it."""
+    removed = evaluation.removed_skills
+    return [
+        item for item in evaluation.evidence if item.source == "quiz" or item.skill not in removed
     ]
+
+
+def _quiz_evidence(quiz: Quiz) -> EvidenceItem:
+    detail = f"{quiz.percent}% on {day_of(quiz.finished_at)}"
+    return EvidenceItem(
+        skill=quiz.skill,
+        source="quiz",
+        title="Best result",
+        detail=detail,
+        depth=quiz.percent / 100,
+    )
+
+
+def _score_rows(evaluation: Evaluation, items: list[EvidenceItem]) -> list[SkillScoreRow]:
+    rows = score_skills(map(as_evidence, items), evaluation.scored_at, evaluation.rules)
     return [
         SkillScoreRow(
             evaluation_id=evaluation.id,
             skill=row.skill,
             github=row.github,
+            quiz=row.quiz,
             leetcode=row.leetcode,
             cv=row.cv,
             total=row.total,
         )
-        for row in score_skills(kept, now)
+        for row in rows
     ]
+
+
+def score(db: Session, evaluation: Evaluation, removed: list[str]) -> None:
+    """Scores what was found, together with the best quiz for each skill."""
+    found = {item.skill for item in evaluation.evidence}
+    evaluation.removed_skills = sorted(found & set(removed))
+    evaluation.rules = RULES
+    evaluation.status, evaluation.scored_at = "scored", datetime.now(UTC)
+    for quiz in best_results(db, evaluation.profile_id).values():
+        evaluation.evidence.append(_quiz_evidence(quiz))
+    db.add_all(_score_rows(evaluation, counted(evaluation)))
+
+
+def add_quiz(db: Session, profile_id: uuid.UUID, skill: str) -> None:
+    """Puts the best quiz result of a skill into the scores that the student has now."""
+    scored = latest(db, profile_id, "scored")
+    quiz = best_results(db, profile_id).get(skill)
+    # Without scores, or with scores from before the quizzes, the next check counts it.
+    if quiz is None or scored is None or "quiz" not in (scored.rules or RULES)["source_points"]:
+        return
+    scored.rules = scored.rules or RULES
+    db.execute(
+        delete(EvidenceItem).where(
+            EvidenceItem.evaluation_id == scored.id,
+            EvidenceItem.skill == skill,
+            EvidenceItem.source == "quiz",
+        )
+    )
+    db.execute(
+        delete(SkillScoreRow).where(
+            SkillScoreRow.evaluation_id == scored.id, SkillScoreRow.skill == skill
+        )
+    )
+    item = _quiz_evidence(quiz)
+    item.evaluation_id = scored.id
+    others = [old for old in counted(scored) if old.skill == skill and old.source != "quiz"]
+    rows = _score_rows(scored, [*others, item])
+    db.expunge_all()  # The old lines are gone from the database, so forget them here too.
+    db.add(item)
+    db.add_all(rows)
 
 
 def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
@@ -162,6 +222,7 @@ def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
         SkillOut(
             skill=row.skill,
             github=row.github,
+            quiz=row.quiz,
             leetcode=row.leetcode,
             cv=row.cv,
             total=row.total,
@@ -176,7 +237,7 @@ def _skills(evaluation: Evaluation, scores, now: datetime) -> list[SkillOut]:
                     points=round(points(as_evidence(item), now, rules), 1),
                     private=item.private,
                 )
-                for item in evaluation.evidence
+                for item in counted(evaluation)
                 if item.skill == row.skill
             ],
         )
@@ -216,8 +277,8 @@ def _what_changed(db: Session, scored: Evaluation) -> str | None:
         return "old"  # This check is from before we read the activity on GitHub.
     if github and github != scored.github_username:
         return "github"
-    if scored.rules and "library_files" not in scored.rules["github_depth"]:
-        return "old"  # From before we looked at how well a library is used.
+    if scored.rules and "quiz" not in scored.rules["source_points"]:
+        return "old"  # From before the quizzes, when the points were different.
     if private_at and private_at > scored.created_at:
         return "private_on"
     if not private_at and any(item.private for item in scored.evidence):
@@ -255,6 +316,7 @@ def _describe_scored(db: Session, scored: Evaluation, goal: str | None) -> Score
         changed=_what_changed(db, scored),
         activity=scored.activity,
         skills=_skills(scored, rows, scored.scored_at),
+        source_points=(scored.rules or RULES)["source_points"],
     )
 
 

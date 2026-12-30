@@ -19,6 +19,7 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Updates:** what companies decided about an application, invitations to apply, and changed scores, with a count of what is new
 - **Shared profile:** a student can share one page with scores by a private link that ends when they choose, or save it as a PDF. The CV, email and phone number are never on it
 - **Jobs abroad:** a public page with remote and foreign jobs from Adzuna, once its key is set
+- **Quizzes:** 30 minutes for each skill, with multiple choice, theory and code. Python, JavaScript and SQL answers really run, in a sandbox without files, network or keys. The server keeps the time and never sends the right answers
 - **Opportunities:** scholarships, internships, hackathons and competitions checked on the organiser's own page, Erasmus Mundus degrees, Codeforces contests, online events, more contests from CLIST once its key is set, and anything an admin adds
 - **Hiring:** students apply with their scores. Companies see candidates ranked by fixed rules, can hide names, compare people, find students who agreed to be found, plan interviews and work as a team. A person makes every decision, and the record of decisions cannot be changed
 - **Company checks:** employers send their details, and an admin verifies them, turns them down or asks for details
@@ -41,7 +42,7 @@ Supabase provides sign-in, the PostgreSQL database and private CV storage. The b
 
 `points = points the source can give x depth of the work x how recent it is`
 
-- GitHub gives up to 50 points, LeetCode 30 and the CV 20. A skill is proven from 50.
+- A quiz gives up to 40 points, GitHub 30, LeetCode 15 and the CV 15. A skill is proven from 50.
 - Work from the last 30 days keeps all of its points. Older work keeps 90%, 75% or 50%.
 - All of the student's own repositories count. Each one is read once, and again only after it changed. Forks, library folders and repeated files earn nothing. Work added in only a few commits earns less.
 - A library such as React earns points for how it is used: in how many files, and how many different parts of it. Only listing it earns nothing.
@@ -135,3 +136,11 @@ A student can only share private repositories after SkillVerity has its own GitH
 1. Register the app on GitHub under **Settings > Developer settings > GitHub Apps**. Give it the repository permission **Contents: Read-only**, turn the webhook off, let any account install it, and set the setup URL to `http://localhost:3000/profile`.
 2. Generate a private key there and move the `.pem` file into the project folder. Git ignores it.
 3. Fill in `GITHUB_APP_ID`, `GITHUB_APP_NAME` (the last part of the app's public link) and `GITHUB_APP_KEY` (the name of the `.pem` file) in `.env`, then start the app again.
+
+## Quiz questions
+
+The questions and their right answers are not in this repository, because anyone could read them. They are in the database, and the text files are in the folder `quiz-questions`, which Git ignores. Its README explains how a question is written. To load them after a change, run this in `backend`:
+
+```powershell
+.venv\Scripts\python -m app.load_quiz
+```

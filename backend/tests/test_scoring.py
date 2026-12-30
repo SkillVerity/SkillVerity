@@ -20,7 +20,7 @@ def test_the_website_shows_the_same_rules():
 
 
 def test_the_approved_sample_student_gets_the_approved_scores():
-    """Ayesha from the designs: Python 36 + 27 + 15 = 78, and Docker 6."""
+    """Ayesha from the designs: GitHub 22, LeetCode 14 and CV 11. A quiz adds up to 40."""
     scores = {
         row.skill: row
         for row in score_skills(
@@ -37,8 +37,8 @@ def test_the_approved_sample_student_gets_the_approved_scores():
         )
     }
     python = scores["Python"]
-    assert (python.github, python.leetcode, python.cv, python.total) == (36, 27, 15, 78)
-    assert scores["Docker"].total == 6
+    assert (python.github, python.leetcode, python.cv, python.total) == (22, 14, 11, 47)
+    assert scores["Docker"].total == 5
 
 
 @pytest.mark.parametrize(
@@ -50,8 +50,8 @@ def test_older_work_counts_for_less(days, share):
 
 
 def test_no_source_gives_more_than_its_limit():
-    (row,) = score_skills([item(s, 1, 0) for s in ("github", "leetcode", "cv")] * 5, NOW)
-    assert (row.github, row.leetcode, row.cv, row.total) == (50, 30, 20, 100)
+    (row,) = score_skills([item(s, 1, 0) for s in ("github", "quiz", "leetcode", "cv")] * 5, NOW)
+    assert (row.github, row.quiz, row.leetcode, row.cv, row.total) == (30, 40, 15, 15, 100)
 
 
 def test_a_cv_alone_never_proves_a_skill():

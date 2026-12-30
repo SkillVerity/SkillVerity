@@ -1,5 +1,5 @@
 {
-  "source_points": { "github": 50, "leetcode": 30, "cv": 20 },
+  "source_points": { "github": 30, "quiz": 40, "leetcode": 15, "cv": 15 },
   "proven_from": 50,
   "recency": [
     { "up_to_days": 30, "share": 1 },

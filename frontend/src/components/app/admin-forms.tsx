@@ -298,6 +298,7 @@ export function ScoringForm({ current, source_points, proven_from, versions }: S
   const heading = "flex items-baseline justify-between gap-4 px-[clamp(20px,2.1vw,30px)] pt-6 pb-4";
   const fixed = [
     ["GitHub", "Code in public repositories", source_points.github],
+    ["Quiz", "30 minutes for each skill", source_points.quiz],
     ["LeetCode", "Problems solved. Not counted yet", source_points.leetcode],
     ["CV", "What the student wrote, without proof", source_points.cv],
     ["A skill is proven from", "A CV alone can never reach this", proven_from],
@@ -335,7 +336,7 @@ export function ScoringForm({ current, source_points, proven_from, versions }: S
           ))}
         </ul>
         <p className="border-t border-line bg-stone px-[clamp(20px,2.1vw,30px)] py-4 text-base text-mute">
-          These four numbers are part of many texts on the website, so they can only be changed in the code.
+          These five numbers are part of many texts on the website, so they can only be changed in the code.
         </p>
       </div>
       <div className="border-line bg-stone max-lg:border-t lg:border-l">

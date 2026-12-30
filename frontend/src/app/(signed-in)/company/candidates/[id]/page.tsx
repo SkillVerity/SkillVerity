@@ -15,6 +15,7 @@ const PAD = "px-[clamp(20px,2.1vw,30px)]";
 const STEPS: Stage[] = ["new", "shortlisted", "invited", "hired"];
 const SOURCES: { id: Source; name: string; bar: string; weak: string }[] = [
   { id: "github", name: "GitHub", bar: "bg-[#343a38]", weak: "bg-orange" },
+  { id: "quiz", name: "Quiz", bar: "bg-[#6a706e]", weak: "bg-[#d9822b]" },
   { id: "leetcode", name: "LeetCode", bar: "bg-[#8d9391]", weak: "bg-orange" },
   { id: "cv", name: "CV", bar: "bg-[#c8cccb]", weak: "bg-[#efc698]" },
 ];
@@ -53,7 +54,7 @@ export default async function CandidatePage({ params }: PageProps<"/company/cand
             <div className={`${PAD} flex flex-wrap items-baseline justify-between gap-x-4 py-5`}>
               <PanelTitle>Proof for each skill</PanelTitle>
               <span className="text-base text-mute">
-                GitHub {SOURCE_POINTS.github}, LeetCode {SOURCE_POINTS.leetcode}, CV {SOURCE_POINTS.cv}. Proven from 50
+                GitHub {SOURCE_POINTS.github}, quiz {SOURCE_POINTS.quiz}, LeetCode {SOURCE_POINTS.leetcode}, CV {SOURCE_POINTS.cv}. Proven from 50
               </span>
             </div>
             {person.proof.map((score) => (
@@ -142,12 +143,12 @@ function SkillProof({ score, required }: { score: SkillScore; required: boolean 
         </span>
         <span className="absolute -top-1 left-1/2 -ml-px h-5 w-0.5 bg-ink outline outline-white" />
       </div>
-      <dl className="mt-3 grid gap-x-6 gap-y-2 text-base sm:grid-cols-3">
+      <dl className="mt-3 grid gap-x-6 gap-y-2 text-base sm:grid-cols-2">
         {SOURCES.map(({ id, name }) => {
-          const titles = [...new Set(score.evidence.filter((item) => item.source === id).map((item) => item.title))];
+          const titles = [...new Set(score.evidence.filter((item) => item.source === id).map((item) => (id === "quiz" ? item.detail : item.title)))];
           const more = titles.length > 2 ? [titles[0]!, `${titles.length - 1} more`] : titles;
           const secret = id === "github" ? score.private_points : 0;
-          const none = { github: "no project found", leetcode: "not counted yet", cv: "not on the CV" }[id];
+          const none = { github: "no project found", quiz: "not taken", leetcode: "not counted yet", cv: "not on the CV" }[id];
           return (
             <div key={id} className="min-w-0 [overflow-wrap:anywhere]">
               <dt className="font-semibold">{name}</dt>

@@ -18,6 +18,7 @@ from app.routers import (
     learning,
     me,
     practice,
+    quizzes,
     sharing,
 )
 from app.trends import collect_trends
@@ -46,6 +47,7 @@ app.include_router(applications.router)
 app.include_router(learning.router)
 app.include_router(learning.trends_router)
 app.include_router(practice.router)
+app.include_router(quizzes.router)
 app.include_router(sharing.router)
 
 

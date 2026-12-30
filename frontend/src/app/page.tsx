@@ -24,7 +24,7 @@ function Hero() {
       <div className={styles.heroText}>
         <h1>Prove the skills on your CV</h1>
         <p>
-          For students and graduates. SkillVerity checks your GitHub and LeetCode work, scores each skill, and shows
+          For students and graduates. SkillVerity checks your GitHub work, tests you with a short quiz, scores each skill, and shows
           employers the proof.
         </p>
         <div className={styles.heroActions}>

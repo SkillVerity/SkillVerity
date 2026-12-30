@@ -14,7 +14,7 @@ import { longDate } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Your profile" };
 
-const MOST_FOR_NOW = SOURCE_POINTS.github + SOURCE_POINTS.cv;
+const WITHOUT_QUIZ = SOURCE_POINTS.github + SOURCE_POINTS.cv;
 
 export default async function ProfilePage() {
   const [me, { pending, scored }] = await requireMeWith("student", api<Evaluations>("/me/evaluation"));
@@ -98,7 +98,13 @@ function Scores({ scored, goal }: { scored: NonNullable<Evaluations["scored"]>; 
               The average of the {needed.length} skills a {goal!.toLowerCase()} needs. You have proven {proven} of them.
             </p>
           )}
-          <p>LeetCode is not counted yet, so a skill can reach {MOST_FOR_NOW} points at most for now.</p>
+          <p>
+            GitHub and your CV give {WITHOUT_QUIZ} points at most, so a skill needs a{" "}
+            <Link href="/quizzes" className="font-semibold text-ink underline underline-offset-4">
+              quiz
+            </Link>{" "}
+            to be proven. LeetCode is not counted yet.
+          </p>
           <p>Scored on {longDate.format(new Date(scored.scored_at))}.</p>
         </div>
         <Link href={scored.overall === null ? "/settings" : "/jobs"} className={`${primaryButton} mt-5`}>
@@ -111,7 +117,7 @@ function Scores({ scored, goal }: { scored: NonNullable<Evaluations["scored"]>; 
           <span className="text-base text-mute">Proven from {PROVEN_FROM}</span>
         </div>
         {scored.skills.map((score) => (
-          <SkillRow key={score.skill} score={score} />
+          <SkillRow key={score.skill} score={score} most={scored.source_points} />
         ))}
         {missing.map((skill) => (
           <div key={skill} className="flex items-center justify-between gap-6 border-t border-line px-[clamp(20px,2.8vw,40px)] py-4">

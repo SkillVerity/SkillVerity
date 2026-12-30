@@ -1,34 +1,34 @@
 import { PROVEN_FROM } from "@/lib/scoring";
 
 /** Every person, score and job on the homepage is a sample. */
-export type Source = "github" | "leetcode" | "cv";
+export type Source = "github" | "quiz" | "leetcode" | "cv";
 
 export const SKILLS = [
   {
     name: "Python",
-    points: { github: 36, leetcode: 27, cv: 15 },
-    proof: { github: "3 repositories, newest 4 days old", leetcode: "94 problems solved", cv: "2 projects described" },
+    points: { github: 24, quiz: 33, leetcode: 11, cv: 10 },
+    proof: { github: "3 repositories, newest 4 days old", quiz: "83% on 12 December", leetcode: "94 problems solved", cv: "2 projects described" },
   },
   {
     name: "REST APIs",
-    points: { github: 46, leetcode: 0, cv: 18 },
-    proof: { github: "23 endpoints in 2 repositories", leetcode: "No problems for this skill", cv: "1 project described" },
+    points: { github: 27, quiz: 28, leetcode: 0, cv: 9 },
+    proof: { github: "23 endpoints in 2 repositories", quiz: "70% on 14 December", leetcode: "No problems for this skill", cv: "1 project described" },
   },
   {
     name: "PostgreSQL",
-    points: { github: 32, leetcode: 18, cv: 11 },
-    proof: { github: "11 migrations in 2 repositories", leetcode: "41 SQL problems solved", cv: "1 project described" },
+    points: { github: 20, quiz: 26, leetcode: 7, cv: 8 },
+    proof: { github: "11 migrations in 2 repositories", quiz: "65% on 20 December", leetcode: "41 SQL problems solved", cv: "1 project described" },
   },
   {
     name: "Docker",
-    points: { github: 0, leetcode: 0, cv: 6 },
-    proof: { github: "No Docker files found", leetcode: "No problems for this skill", cv: "Named once" },
+    points: { github: 0, quiz: 0, leetcode: 0, cv: 6 },
+    proof: { github: "No Docker files found", quiz: "Not taken yet", leetcode: "No problems for this skill", cv: "Named once" },
   },
 ];
 
 export type Skill = (typeof SKILLS)[number];
 
-export const scoreOf = ({ points }: Skill) => points.github + points.leetcode + points.cv;
+export const scoreOf = ({ points }: Skill) => points.github + points.quiz + points.leetcode + points.cv;
 
 export const isProven = (skillName: string) => {
   const skill = SKILLS.find((item) => item.name === skillName);
@@ -36,7 +36,7 @@ export const isProven = (skillName: string) => {
 };
 
 export const HERO_CLAIMS = [
-  { claim: "Strong in Python", skill: "Python", proof: "3 repositories, 94 problems" },
+  { claim: "Strong in Python", skill: "Python", proof: "3 repositories, quiz 83%" },
   { claim: "Built REST APIs", skill: "REST APIs", proof: "23 endpoints in 2 repositories" },
   { claim: "Used PostgreSQL", skill: "PostgreSQL", proof: "11 migrations, 41 SQL problems" },
   { claim: "Know Docker", skill: "Docker", proof: "No project found yet" },

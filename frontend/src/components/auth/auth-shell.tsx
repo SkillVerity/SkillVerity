@@ -50,9 +50,10 @@ export function AuthShell({ offer, aside, children }: Props) {
 }
 
 const SAMPLE = [
-  { source: "GitHub", proof: "3 repositories", points: 36, max: SOURCE_POINTS.github, color: "#a5e3c6" },
-  { source: "LeetCode", proof: "94 problems solved", points: 27, max: SOURCE_POINTS.leetcode, color: "#6dbe9a" },
-  { source: "CV", proof: "2 projects described", points: 15, max: SOURCE_POINTS.cv, color: "#3f8e6e" },
+  { source: "GitHub", proof: "3 repositories", points: 24, max: SOURCE_POINTS.github, color: "#a5e3c6" },
+  { source: "Quiz", proof: "83% on 12 December", points: 33, max: SOURCE_POINTS.quiz, color: "#8bd2b3" },
+  { source: "LeetCode", proof: "94 problems solved", points: 11, max: SOURCE_POINTS.leetcode, color: "#6dbe9a" },
+  { source: "CV", proof: "2 projects described", points: 10, max: SOURCE_POINTS.cv, color: "#3f8e6e" },
 ];
 
 export function SampleScore() {
@@ -109,6 +110,7 @@ export function StudentNext() {
         {[
           ["GitHub", "Sign in to GitHub to show the work is yours", SOURCE_POINTS.github],
           ["CV", "PDF or Word. Only you can open the file", SOURCE_POINTS.cv],
+          ["Quiz", "30 minutes for each skill, when you are ready", SOURCE_POINTS.quiz],
           ["LeetCode", "You can add it later, before your evaluation", SOURCE_POINTS.leetcode],
         ].map(([name, text, points]) => (
           <div key={name}>

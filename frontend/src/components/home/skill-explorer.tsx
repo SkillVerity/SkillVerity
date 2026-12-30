@@ -8,6 +8,7 @@ import styles from "./home.module.css";
 
 const SOURCES: { id: Source; name: string; color: string }[] = [
   { id: "github", name: "GitHub", color: "var(--green)" },
+  { id: "quiz", name: "Quiz", color: "#2f7f61" },
   { id: "leetcode", name: "LeetCode", color: "#4fae8a" },
   { id: "cv", name: "CV", color: "#a9d9c4" },
 ];

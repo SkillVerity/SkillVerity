@@ -34,6 +34,7 @@ const ACTIONS: Record<string, string> = {
   "github.private_allowed": "Allowed private projects to be read",
   "github.private_stopped": "Stopped sharing private projects",
   "cv.read_by_ai": "Let AI read a CV",
+  "quiz.done": "Finished the {skill} quiz with {percent}%",
   "practice.checked": "Got AI feedback on a practice answer",
   "rules.changed": "Changed the scoring rules",
   "source.started": "Turned on {source}",

@@ -36,6 +36,7 @@ export const config = {
     "/opportunities",
     "/trends",
     "/roadmaps",
+    "/quizzes/:path*",
     "/interviews",
     "/updates",
     "/company/:path*",

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import Student
 from app.db import DbSession
-from app.evaluation import points_from_private
+from app.evaluation import counted, points_from_private
 from app.hiring import latest_evaluations, study
 from app.models import Evaluation, Profile, SharedPage, log_action
 from app.schemas import ShareIn, ShareOut, SheetOut, SheetSkill, UpdateOut
@@ -50,7 +50,7 @@ def _sheet_skill(
     shows only as points."""
     repositories = set()
     cv_lines = 0
-    for item in check.evidence:
+    for item in counted(check):
         if item.skill != skill:
             continue
         if item.source == "github" and not item.private:

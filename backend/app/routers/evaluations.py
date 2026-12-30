@@ -77,7 +77,7 @@ def confirm_evaluation(body: EvaluationConfirm, profile: Student, db: DbSession)
         raise HTTPException(
             status.HTTP_409_CONFLICT, "These skills were already scored or replaced by a new check."
         )
-    db.add_all(service.score(evaluation, body.removed_skills))
+    service.score(db, evaluation, body.removed_skills)
     log_action(
         db, profile.id, "evaluation.scored", evaluation.id, removed_skills=evaluation.removed_skills
     )

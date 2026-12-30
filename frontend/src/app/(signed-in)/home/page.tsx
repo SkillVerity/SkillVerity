@@ -174,12 +174,19 @@ function NextSkill({ next, goal }: { next?: SkillLine; goal: string | null }) {
       <h2 className={big}>{next ? `Prove ${next.skill}` : goal ? "You reached your goal" : "Every skill here is proven"}</h2>
       <p className="mt-2.5 mb-5 text-pretty">
         {next
-          ? `You have ${next.total} of the ${PROVEN_FROM} points it needs. Your roadmap shows what to learn, and how to prove it.`
+          ? `You have ${next.total} of the ${PROVEN_FROM} points it needs. The quiz gives the most points, and your roadmap shows what to learn first.`
           : "Look for a job that asks for these skills."}
       </p>
-      <Link href={next ? `/roadmaps?skill=${encodeURIComponent(next.skill)}` : "/jobs"} className={`${primaryButton} mt-auto`}>
-        {next ? "See the roadmap" : "See my jobs"}
-      </Link>
+      <div className="mt-auto flex flex-wrap gap-2">
+        <Link href={next ? `/quizzes?skill=${encodeURIComponent(next.skill)}` : "/jobs"} className={`${primaryButton} flex-1`}>
+          {next ? "Take the quiz" : "See my jobs"}
+        </Link>
+        {next && (
+          <Link href={`/roadmaps?skill=${encodeURIComponent(next.skill)}`} className={`${secondaryButton} flex-1`}>
+            See the roadmap
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

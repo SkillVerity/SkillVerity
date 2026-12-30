@@ -177,6 +177,41 @@ class SavedRepository(Base):
     read_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class QuizQuestion(Base):
+    """One question of the quizzes. The right answer is in the body, so it never leaves the API."""
+
+    __tablename__ = "quiz_questions"
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    skill: Mapped[str]
+    # choice, theory or code
+    kind: Mapped[str]
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class Quiz(Base):
+    """One try of a student at the quiz of a skill."""
+
+    __tablename__ = "quizzes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(Profile.id, ondelete="CASCADE"))
+    skill: Mapped[str]
+    # open, marking (the answers are in, the marks are not) or done
+    status: Mapped[str] = mapped_column(server_default="open")
+    # A copy, so that a quiz stays the same when the questions change.
+    questions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # {"0": "the chosen answer", "8": "some text"}
+    answers: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    result: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
+    percent: Mapped[int | None]
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    ends_at: Mapped[datetime]
+    finished_at: Mapped[datetime | None]
+
+
 class SkillScoreRow(Base):
     __tablename__ = "skill_scores"
 
@@ -185,6 +220,7 @@ class SkillScoreRow(Base):
     )
     skill: Mapped[str] = mapped_column(primary_key=True)
     github: Mapped[int]
+    quiz: Mapped[int] = mapped_column(server_default="0")
     leetcode: Mapped[int]
     cv: Mapped[int]
     total: Mapped[int]

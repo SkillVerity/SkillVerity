@@ -40,7 +40,7 @@ export async function AppPage({ name, title, intro, area, back, aside, tabs, chi
             <Brand />
           </Link>
           {area && <AppNav area={area} updates={updates} />}
-          <span className="max-w-60 truncate border-line font-medium max-[1319px]:hidden min-[1320px]:border-l min-[1320px]:pl-5">
+          <span className="max-w-60 truncate border-line font-medium max-[1559px]:hidden min-[1560px]:border-l min-[1560px]:pl-5">
             {name}
           </span>
           {!area && (

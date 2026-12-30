@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.evaluation import as_evidence, points_from_private
+from app.evaluation import as_evidence, counted, points_from_private
 from app.matching import match
 from app.models import (
     Application,
@@ -186,7 +186,7 @@ def proof(person: Candidate) -> list[SkillOut]:
         # The rules of that time, so that the points still add up.
         rules = evaluation.rules or RULES
         scores = {row.skill: row for row in evaluation.scores}
-        evidence = evaluation.evidence
+        evidence = counted(evaluation)
 
     # Collect the evidence of each skill.
     shown: dict[str, list[EvidenceOut]] = defaultdict(list)
@@ -223,6 +223,7 @@ def proof(person: Candidate) -> list[SkillOut]:
             SkillOut(
                 skill=skill.skill,
                 github=row.github if row else 0,
+                quiz=row.quiz if row else 0,
                 leetcode=row.leetcode if row else 0,
                 cv=row.cv if row else 0,
                 total=skill.score,

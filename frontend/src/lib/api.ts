@@ -61,7 +61,51 @@ export type Student = {
   private_projects: "not_ready" | "off" | "on";
 };
 
-export type Source = "github" | "leetcode" | "cv";
+export type Source = "github" | "quiz" | "leetcode" | "cv";
+
+export type QuizList = {
+  skills: {
+    skill: string;
+    total: number;
+    proven: boolean;
+    in_goal: boolean;
+    best: number | null;
+    best_on: string | null;
+    /** When the same quiz can be taken again. Null when it can be taken now. */
+    again_at: string | null;
+  }[];
+  open_id: string | null;
+  left_today: number;
+  ai: boolean;
+  ai_service: string;
+};
+
+export type QuizQuestion = {
+  kind: "choice" | "theory" | "code";
+  text: string;
+  /** Code that belongs to a multiple choice question. */
+  code: string;
+  options: string[];
+  /** python, javascript or sql. Empty when the code cannot run here. */
+  language: string;
+  start: string;
+  examples: { given: string; result: string }[];
+  setup: string;
+};
+
+export type Quiz = {
+  id: string;
+  skill: string;
+  status: "open" | "marking" | "done";
+  seconds_left: number;
+  questions: QuizQuestion[];
+  /** The answer to each question, by its number from 0. */
+  answers: Record<string, string>;
+  percent: number | null;
+  marks: { kind: QuizQuestion["kind"]; mark: number | null; note: string; missed: string[] }[];
+};
+
+export type CodeResult = { checks: { passed: boolean; given: string; expected: string; got: string }[]; printed: string };
 
 export type SkillScore = {
   skill: string;
@@ -92,6 +136,8 @@ export type Evaluations = {
     changed: "github" | "cv" | "old" | "private_on" | "private_off" | null;
     activity: { day: string; repository: string; commits: number }[];
     skills: SkillScore[];
+    /** The most each source could give at the time of the check. */
+    source_points: Partial<Record<Source, number>>;
   } | null;
 };
 

@@ -192,7 +192,7 @@ class MeOut(BaseModel):
 
 
 class EvidenceOut(BaseModel):
-    source: Literal["github", "leetcode", "cv"]
+    source: Literal["github", "quiz", "leetcode", "cv"]
     title: str
     detail: str
     worked_at: datetime | None
@@ -204,6 +204,7 @@ class EvidenceOut(BaseModel):
 class SkillOut(BaseModel):
     skill: str
     github: int
+    quiz: int
     leetcode: int
     cv: int
     total: int
@@ -211,6 +212,102 @@ class SkillOut(BaseModel):
     # How many of the GitHub points come from private projects only.
     private_points: int = 0
     evidence: list[EvidenceOut]
+
+
+class QuizSkill(BaseModel):
+    """One skill in the list of quizzes."""
+
+    skill: str
+    questions: int
+    # What GitHub, the CV and an earlier quiz give now.
+    total: int
+    proven: bool
+    in_goal: bool
+    best: int | None
+    best_on: datetime | None
+    # When the same quiz can be taken again. Empty when it can be taken now.
+    again_at: datetime | None
+
+
+class QuizList(BaseModel):
+    skills: list[QuizSkill]
+    # The quiz that is still running, if there is one.
+    open_id: uuid.UUID | None
+    left_today: int
+    ai: bool
+    ai_service: str
+
+
+class QuizStart(BaseModel):
+    skill: Annotated[str, _text(60)]
+
+
+class CodeExample(BaseModel):
+    given: str
+    result: str
+
+
+class QuizQuestionOut(BaseModel):
+    """What the student may see. The right answer is never in it."""
+
+    kind: Literal["choice", "theory", "code"]
+    text: str
+    code: str = ""
+    options: list[str] = []
+    # For code: python, javascript, sql, or empty when it is not run.
+    language: str = ""
+    # The first line of the function to write.
+    start: str = ""
+    examples: list[CodeExample] = []
+    setup: str = ""
+
+
+class QuizMark(BaseModel):
+    kind: Literal["choice", "theory", "code"]
+    mark: float | None
+    note: str
+    missed: list[str] = []
+
+
+class QuizOut(BaseModel):
+    id: uuid.UUID
+    skill: str
+    status: Literal["open", "marking", "done"]
+    # From the clock of the server, because the clock of a phone can be wrong.
+    seconds_left: int
+    questions: list[QuizQuestionOut]
+    answers: dict[str, str]
+    percent: int | None
+    marks: list[QuizMark]
+    # Why the marks are not there yet.
+    problem: str = ""
+
+
+AnswerText = Annotated[str, StringConstraints(max_length=8_000)]
+
+
+class QuizAnswers(BaseModel):
+    answers: Annotated[
+        dict[Annotated[str, StringConstraints(pattern=r"^\d{1,2}$")], AnswerText],
+        Field(max_length=20),
+    ]
+
+
+class CodeIn(BaseModel):
+    question: Annotated[int, Field(ge=0, le=20)]
+    code: AnswerText
+
+
+class CodeCheck(BaseModel):
+    passed: bool
+    given: str
+    expected: str
+    got: str
+
+
+class CodeResult(BaseModel):
+    checks: list[CodeCheck]
+    printed: str
 
 
 class PendingEvaluation(BaseModel):
@@ -238,6 +335,8 @@ class ScoredEvaluation(BaseModel):
     changed: Literal["github", "cv", "old", "private_on", "private_off"] | None
     activity: list[ActivityOut]
     skills: list[SkillOut]
+    # The most each source could give at the time of the check.
+    source_points: dict[str, int]
 
 
 class EvaluationsOut(BaseModel):

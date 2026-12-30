@@ -35,6 +35,7 @@ Every other button works the same way: component, action, `api(...)`, router, da
 | Jobs and matching | `app/(signed-in)/jobs/` | `matching.py`, `routers/jobs.py` |
 | Collecting jobs and events | | `job_sources.py`, `job_boards.py`, `events.py` |
 | Roadmaps and trends | `app/(signed-in)/roadmaps/`, `trends/` | `roadmaps.py`, `trends.py`, `routers/learning.py` |
+| Quizzes | `app/(signed-in)/quizzes/`, `components/app/quiz-form.tsx` | `quizzes.py`, `routers/quizzes.py`, `code_runner.py`, `sandbox.py` |
 | Practice interviews | `app/(signed-in)/interviews/` | `questions.py`, `practice.py`, `routers/practice.py` |
 | Admin pages | `app/(signed-in)/admin/`, `lib/admin-actions.ts` | `admin.py`, `routers/admin.py` |
 | Hiring | `app/(signed-in)/company/` | `hiring.py`, `routers/hiring.py` |
@@ -49,7 +50,7 @@ Every other button works the same way: component, action, `api(...)`, router, da
 points = points the source can give  x  depth of the work  x  how recent it is
 ```
 
-- GitHub can give 50 points, LeetCode 30 and the CV 20. LeetCode is not counted yet.
+- A quiz can give 40 points, GitHub 30, LeetCode 15 and the CV 15. LeetCode is not counted yet.
 - **Depth** is from 0 to 1. For example, more code and more endpoints mean more depth.
 - **Recent** work keeps all its points. Older work keeps 90%, 75% or 50%.
 - A skill is proven from 50 points.

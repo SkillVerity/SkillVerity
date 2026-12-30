@@ -219,7 +219,7 @@ li.claimRow { border-top: 1px solid var(--line); }
 .segment { border-right: 2px solid #fff; transition: width 0.3s ease; }
 .pointsBar .mark { top: -6px; bottom: -6px; }
 .pointsBar + .markLabel { margin-top: 12px; }
-.sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.sources { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .source { padding: clamp(20px, 2.2vw, 28px) var(--inset) clamp(20px, 2.6vw, 34px); }
 .source + .source { border-left: 1px solid var(--line); }
 .sourceName { display: flex; align-items: center; gap: 10px; font-weight: 600; }

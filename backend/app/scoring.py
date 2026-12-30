@@ -20,7 +20,7 @@ SOURCE_POINTS: dict[str, int] = RULES["source_points"]
 PROVEN_FROM: int = RULES["proven_from"]
 GOALS: dict[str, list[str]] = RULES["goals"]
 
-Source = Literal["github", "leetcode", "cv"]
+Source = Literal["github", "quiz", "leetcode", "cv"]
 
 
 @dataclass(frozen=True)
@@ -41,12 +41,13 @@ class Evidence:
 class SkillScore:
     skill: str
     github: int
+    quiz: int
     leetcode: int
     cv: int
 
     @property
     def total(self) -> int:
-        return self.github + self.leetcode + self.cv
+        return self.github + self.quiz + self.leetcode + self.cv
 
 
 def step(steps: list[list[float]], amount: float) -> float:
@@ -99,22 +100,26 @@ def _round_half_up(value: float) -> int:
     return int(value + 0.5 + 1e-6)
 
 
-def score_skills(evidence: Iterable[Evidence], now: datetime) -> list[SkillScore]:
+def score_skills(
+    evidence: Iterable[Evidence], now: datetime, rules: dict[str, Any] = RULES
+) -> list[SkillScore]:
     # Step 1: add up the points for each skill, separately for each source.
     sums: dict[str, dict[str, float]] = {}
     for item in evidence:
         if item.skill not in sums:
-            sums[item.skill] = {"github": 0, "leetcode": 0, "cv": 0}
-        sums[item.skill][item.source] += points(item, now)
+            sums[item.skill] = {"github": 0, "quiz": 0, "leetcode": 0, "cv": 0}
+        sums[item.skill][item.source] += points(item, now, rules)
 
     # Step 2: no source can give more than its limit.
+    most = rules["source_points"]
     scores = []
     for skill, got in sums.items():
         score = SkillScore(
             skill=skill,
-            github=min(SOURCE_POINTS["github"], _round_half_up(got["github"])),
-            leetcode=min(SOURCE_POINTS["leetcode"], _round_half_up(got["leetcode"])),
-            cv=min(SOURCE_POINTS["cv"], _round_half_up(got["cv"])),
+            github=min(most["github"], _round_half_up(got["github"])),
+            quiz=min(most["quiz"], _round_half_up(got["quiz"])),
+            leetcode=min(most["leetcode"], _round_half_up(got["leetcode"])),
+            cv=min(most["cv"], _round_half_up(got["cv"])),
         )
         scores.append(score)
 

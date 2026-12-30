@@ -13,6 +13,7 @@ const PAGES = {
     { label: "Opportunities", href: "/opportunities" },
     { label: "Trends", href: "/trends" },
     { label: "Roadmaps", href: "/roadmaps" },
+    { label: "Quizzes", href: "/quizzes" },
     { label: "Interviews", href: "/interviews" },
     { label: "Settings", href: "/settings" },
   ],
@@ -43,7 +44,7 @@ export type Area = keyof typeof PAGES;
 const BELONGS_TO: Record<string, string> = { "/company/compare": "/company/candidates" };
 
 const LINK =
-  "inline-flex min-h-11 items-center rounded-[10px] px-[13px] font-medium whitespace-nowrap hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold max-[1199px]:-mx-[13px]";
+  "inline-flex min-h-11 items-center rounded-[10px] px-[13px] font-medium whitespace-nowrap hover:bg-stone aria-[current=page]:bg-track aria-[current=page]:font-semibold max-[1279px]:-mx-[13px]";
 
 /** The menu of the student, company or admin area. It folds behind a button when there is no room. */
 export function AppNav({ area, updates }: { area: Area; updates: number }) {
@@ -64,13 +65,13 @@ export function AppNav({ area, updates }: { area: Area; updates: number }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpenOn(open ? null : path)}
-        className="min-h-11 rounded-[10px] border border-edge bg-white px-4 text-base font-semibold hover:bg-stone min-[1200px]:hidden"
+        className="min-h-11 rounded-[10px] border border-edge bg-white px-4 text-base font-semibold hover:bg-stone min-[1280px]:hidden"
       >
         {open ? "Close" : "Menu"}
       </button>
       <nav
         aria-label="Main"
-        className={`${open ? "grid" : "hidden"} order-last w-full grid-cols-2 gap-x-6 border-t border-line pt-3 min-[1200px]:order-none min-[1200px]:flex min-[1200px]:w-auto min-[1200px]:gap-1 min-[1200px]:border-0 min-[1200px]:pt-0`}
+        className={`${open ? "grid" : "hidden"} order-last w-full grid-cols-2 gap-x-6 border-t border-line pt-3 min-[1280px]:order-none min-[1280px]:flex min-[1280px]:w-auto min-[1280px]:gap-1 min-[1280px]:border-0 min-[1280px]:pt-0`}
       >
         {PAGES[area].map(({ label, href }) => (
           <Link
