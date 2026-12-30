@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.admin import load_admin_settings
 from app.config import get_settings
-from app.db import get_engine
+from app.db import get_engine, open_connections
 from app.job_sources import keep_collecting
 from app.routers import (
     admin,
@@ -27,6 +27,7 @@ from app.trends import collect_trends
 async def lifespan(_: FastAPI):
     with Session(get_engine()) as db:
         load_admin_settings(db)
+    threading.Thread(target=open_connections, daemon=True).start()
     stop = threading.Event()
     if get_settings().collect_jobs:
         threading.Thread(target=keep_collecting, args=(stop, [collect_trends]), daemon=True).start()

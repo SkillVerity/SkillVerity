@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AnswerForm, WithdrawForm } from "@/components/app/application-forms";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
-import { api, requireMe, type Applications, type Stage } from "@/lib/api";
+import { api, requireMeWith, type Applications, type Stage } from "@/lib/api";
 import { dayOf, jobTabs, momentOf, STAGE_NAMES } from "@/lib/hiring";
 import { dismissInvite } from "@/lib/hiring-actions";
 
@@ -19,8 +19,7 @@ const HAPPENED: Partial<Record<Stage, string>> = {
 };
 
 export default async function ApplicationsPage() {
-  const me = await requireMe("student");
-  const { applications, invites } = await api<Applications>("/me/applications");
+  const [me, { applications, invites }] = await requireMeWith("student", api<Applications>("/me/applications"));
   const waiting = invites.length + applications.filter((item) => item.stage === "invited" && item.interview?.status === "waiting").length;
   const intro = waiting
     ? `${waiting} ${waiting === 1 ? "invitation is" : "invitations are"} waiting for your answer.`

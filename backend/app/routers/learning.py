@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from app.auth import Student
 from app.db import DbSession
 from app.job_sources import LINKS
-from app.models import FinishedStep, Profile, Roadmap, SourceRun, Trend
+from app.models import FinishedStep, Profile, Roadmap, SourceRun
+from app.open_lists import trend_rows
 from app.roadmaps import README_GUIDE, ROADS, TOPICS, Topic
 from app.routers.jobs import latest_scores, matched_jobs
 from app.schemas import (
@@ -191,7 +192,7 @@ def read_trends(student: Student, db: DbSession) -> TrendsOut:
     # figures["Python"][(2026, 2)] is the number of developers in that quarter.
     figures: dict[str, dict[tuple[int, int], int]] = {}
     quarters = set()
-    for row in db.scalars(select(Trend)):
+    for row in trend_rows(db):
         quarter = (row.year, row.quarter)
         quarters.add(quarter)
         figures.setdefault(row.skill, {})[quarter] = row.developers

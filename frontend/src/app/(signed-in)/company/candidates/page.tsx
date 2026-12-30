@@ -4,15 +4,14 @@ import { CandidateList } from "@/components/app/candidate-list";
 import { HideNamesSwitch } from "@/components/app/decision-forms";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton } from "@/components/app/ui";
-import { api, requireCompany, type Candidate, type CompanyJob, type Stage } from "@/lib/api";
+import { api, requireCompanyWith, type Candidate, type CompanyJob, type Stage } from "@/lib/api";
 import { people, STAGE_NAMES } from "@/lib/hiring";
 
 export const metadata: Metadata = { title: "Candidates" };
 
 export default async function CandidatesPage({ searchParams }: PageProps<"/company/candidates">) {
-  const me = await requireCompany();
   const params = await searchParams;
-  const jobs = await api<CompanyJob[]>("/me/company/jobs");
+  const [me, jobs] = await requireCompanyWith(api<CompanyJob[]>("/me/company/jobs"));
   // Without a choice, start with the job that has people waiting.
   const job = jobs.find((item) => item.id === params.job) ?? jobs.find((item) => item.counts.new) ?? jobs[0];
 

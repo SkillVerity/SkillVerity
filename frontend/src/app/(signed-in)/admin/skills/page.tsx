@@ -3,15 +3,14 @@ import { SkillNameForm } from "@/components/app/admin-forms";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle } from "@/components/app/ui";
 import { removeSkillName } from "@/lib/admin-actions";
-import { api, requireMe, type AdminSkills } from "@/lib/api";
+import { api, requireMeWith, type AdminSkills } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Skills" };
 
 const PAD = "px-[clamp(20px,2.1vw,30px)]";
 
 export default async function SkillsPage() {
-  const me = await requireMe("admin");
-  const { skills, words } = await api<AdminSkills>("/admin/skills");
+  const [me, { skills, words }] = await requireMeWith("admin", api<AdminSkills>("/admin/skills"));
   const names = skills.map((item) => item.skill).sort((a, b) => a.localeCompare(b));
 
   return (

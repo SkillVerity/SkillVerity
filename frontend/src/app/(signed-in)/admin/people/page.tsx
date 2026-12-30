@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AddAdminForm, PauseForm } from "@/components/app/admin-forms";
 import { AppPage } from "@/components/app/app-page";
 import { choiceLink, inputClass, Panel, PanelTitle, smallButton } from "@/components/app/ui";
-import { api, requireMe, type PersonRow, type Role } from "@/lib/api";
+import { api, requireMeWith, type PersonRow, type Role } from "@/lib/api";
 import { dayOf } from "@/lib/hiring";
 
 export const metadata: Metadata = { title: "People" };
@@ -29,7 +29,6 @@ function connected(person: PersonRow) {
 }
 
 export default async function PeoplePage({ searchParams }: PageProps<"/admin/people">) {
-  const me = await requireMe("admin");
   const params = await searchParams;
   const role = ROLES.find((item) => item.id === params.role)?.id ?? "";
   const q = typeof params.q === "string" ? params.q.slice(0, 80) : "";
@@ -37,7 +36,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/admin/peo
 
   const query = new URLSearchParams({ q, page: String(page) });
   if (role) query.set("role", role);
-  const { people, total, counts } = await api<People>(`/admin/people?${query}`);
+  const [me, { people, total, counts }] = await requireMeWith("admin", api<People>(`/admin/people?${query}`));
   const chosen = people.find((person) => person.id === params.id) ?? people[0];
   const everyone = (counts.student ?? 0) + (counts.employer ?? 0) + (counts.admin ?? 0);
 

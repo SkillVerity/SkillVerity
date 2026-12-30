@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
 import { LogList } from "@/components/app/log-list";
 import { choiceLink, Panel, smallButton } from "@/components/app/ui";
-import { api, requireMe, type LogRow } from "@/lib/api";
+import { api, requireMeWith, type LogRow } from "@/lib/api";
 import { dayOf } from "@/lib/hiring";
 
 export const metadata: Metadata = { title: "Activity" };
@@ -29,12 +29,11 @@ function byDay(rows: LogRow[]) {
 }
 
 export default async function ActivityPage({ searchParams }: PageProps<"/admin/activity">) {
-  const me = await requireMe("admin");
   const params = await searchParams;
   const group = GROUPS.find((item) => item.id === params.group)?.id ?? "";
   const query = new URLSearchParams({ group });
   if (/^\d{1,15}$/.test(String(params.before))) query.set("before", String(params.before));
-  const rows = await api<LogRow[]>(`/admin/activity?${query}`);
+  const [me, rows] = await requireMeWith("admin", api<LogRow[]>(`/admin/activity?${query}`));
 
   return (
     <AppPage

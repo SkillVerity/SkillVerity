@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InterviewForm } from "@/components/app/interview-form";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, smallButton } from "@/components/app/ui";
-import { api, requireCompany, type Candidate, type Interview } from "@/lib/api";
+import { api, requireCompanyWith, type Candidate, type Interview } from "@/lib/api";
 import { momentOf } from "@/lib/hiring";
 import { cancelInterview } from "@/lib/hiring-actions";
 
@@ -26,7 +26,6 @@ function mondayOf(day: string) {
 }
 
 export default async function InterviewsPage({ searchParams }: PageProps<"/company/interviews">) {
-  const me = await requireCompany();
   const params = await searchParams;
   const now = pakistanNow();
   const asked = String(params.week ?? "");
@@ -35,10 +34,9 @@ export default async function InterviewsPage({ searchParams }: PageProps<"/compa
   const monday = mondayOf(valid ? asked : iso(new Date(new Date(now).getTime() + 2 * DAY)));
   const days = Array.from({ length: 5 }, (_, index) => new Date(monday.getTime() + index * DAY));
 
-  const [interviews, candidates] = await Promise.all([
-    api<Interview[]>(`/me/company/interviews?week=${iso(monday)}`),
-    api<Candidate[]>("/me/company/candidates"),
-  ]);
+  const [me, [interviews, candidates]] = await requireCompanyWith(
+    Promise.all([api<Interview[]>(`/me/company/interviews?week=${iso(monday)}`), api<Candidate[]>("/me/company/candidates")]),
+  );
   const planned = new Map(interviews.map((item) => [new Date(Date.parse(item.starts_at) + 5 * 3_600_000).toISOString().slice(0, 13), item]));
   const past = days.flatMap((day) => HOURS.map((hour) => `${iso(day)}T${hour}`)).filter((slot) => slot <= now.slice(0, 13));
   // Someone who asked for another time stays invited, so they can be chosen again.

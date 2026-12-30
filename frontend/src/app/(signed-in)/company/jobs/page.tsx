@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, primaryButton, secondaryButton } from "@/components/app/ui";
-import { api, requireCompany, type CompanyJob, type Stage } from "@/lib/api";
+import { api, requireCompanyWith, type CompanyJob, type Stage } from "@/lib/api";
 import { list, people, STAGE_NAMES } from "@/lib/hiring";
 import { closeJob } from "@/lib/profile-actions";
 import { longDate } from "@/lib/sources";
@@ -12,8 +12,7 @@ export const metadata: Metadata = { title: "Jobs" };
 const STAGES: Stage[] = ["new", "shortlisted", "invited", "hired"];
 
 export default async function CompanyJobsPage() {
-  const me = await requireCompany();
-  const jobs = await api<CompanyJob[]>("/me/company/jobs");
+  const [me, jobs] = await requireCompanyWith(api<CompanyJob[]>("/me/company/jobs"));
   return (
     <AppPage
       name={me.full_name}

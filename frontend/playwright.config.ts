@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 const backend = path.join(__dirname, "..", "backend");
 const python = process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/bin/python";
 
-/** Build first (npm run build). Everything runs locally against a stand-in for Supabase. */
+/** Build first (npm run build:test). Everything runs locally against a stand-in for Supabase. */
 export default defineConfig({
   testDir: "e2e",
   globalTeardown: "./e2e/stop.ts",
@@ -24,6 +24,7 @@ export default defineConfig({
       url: "http://localhost:3009",
       timeout: 60_000,
       env: {
+        BUILD_FOLDER: ".next-test",
         SUPABASE_URL: "http://127.0.0.1:54329",
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
         SITE_URL: "http://localhost:3009",

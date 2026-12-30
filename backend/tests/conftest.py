@@ -30,6 +30,7 @@ os.environ.update(
     CLIST_API_KEY="",
     GITHUB_TOKEN="",
     GITHUB_APP_ID="",
+    KEEP_LISTS_SECONDS="0",
     SUPABASE_URL=URL,
     SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
     DATABASE_URL="postgresql://unset",

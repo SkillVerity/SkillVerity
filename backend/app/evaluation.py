@@ -6,7 +6,7 @@ from dataclasses import asdict, fields
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app import cv_files
 from app.auth import Account
@@ -195,13 +195,13 @@ def latest(db: Session, profile_id: uuid.UUID, *statuses: str) -> Evaluation | N
     query = (
         select(Evaluation)
         .where(Evaluation.profile_id == profile_id)
-        .options(selectinload(Evaluation.evidence), selectinload(Evaluation.scores))
+        .options(selectinload(Evaluation.evidence), joinedload(Evaluation.scores))
         .order_by(Evaluation.created_at.desc())
         .limit(1)
     )
     if statuses:
         query = query.where(Evaluation.status.in_(statuses))
-    return db.scalar(query)
+    return db.scalars(query).unique().first()
 
 
 def _what_changed(db: Session, scored: Evaluation) -> str | None:

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
 import { LogList } from "@/components/app/log-list";
 import { Panel, PanelTitle } from "@/components/app/ui";
-import { api, requireMe, type AdminHome } from "@/lib/api";
+import { api, requireMeWith, type AdminHome } from "@/lib/api";
 import { dayOf, timeOf } from "@/lib/hiring";
 import { sourceName } from "@/lib/sources";
 
@@ -13,8 +13,7 @@ const PAD = "px-[clamp(20px,2.1vw,30px)]";
 const MORE = "text-base font-semibold underline underline-offset-4";
 
 export default async function AdminHomePage() {
-  const me = await requireMe("admin");
-  const home = await api<AdminHome>("/admin/home");
+  const [me, home] = await requireMeWith("admin", api<AdminHome>("/admin/home"));
   const waiting = [
     {
       count: home.companies_waiting,

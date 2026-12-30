@@ -5,7 +5,7 @@ import { RoadmapMap } from "@/components/app/roadmap-map";
 import { proofLine } from "@/components/app/skill-row";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, choiceLink } from "@/components/app/ui";
-import { api, requireMe, type Evaluations, type Roadmap, type Roadmaps } from "@/lib/api";
+import { api, requireMeWith, type Evaluations, type Roadmap, type Roadmaps } from "@/lib/api";
 import { longDate } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Roadmaps" };
@@ -21,11 +21,13 @@ function progress({ steps, hours_a_week }: Roadmap) {
 }
 
 export default async function RoadmapsPage({ searchParams }: PageProps<"/roadmaps">) {
-  const me = await requireMe("student");
-  const [{ wanted, others, roadmaps, links_checked_at }, { scored }] = await Promise.all([
-    api<Roadmaps>("/me/roadmaps"),
-    api<Evaluations>("/me/evaluation"),
-  ]);
+  const [me, [{ wanted, others, roadmaps, links_checked_at }, { scored }]] = await requireMeWith(
+    "student",
+    Promise.all([
+      api<Roadmaps>("/me/roadmaps"),
+      api<Evaluations>("/me/evaluation"),
+    ]),
+  );
   const asked = (await searchParams).skill;
   const open = roadmaps.find((item) => item.skill === asked) ?? (asked ? undefined : roadmaps.at(-1));
   // A link from a job or from Home can name a skill that has no roadmap yet.

@@ -96,7 +96,9 @@ You need Python 3.11 or newer and Node.js 22 or newer.
 
 4. In Supabase, set the site URL to `http://localhost:3000`, allow the redirect URL `http://localhost:3000/auth/callback`, and turn on GitHub sign-in and manual linking.
 
-Then run `start.cmd` and open <http://localhost:3000>.
+Then run `start.cmd`. It builds the website, which takes about a minute, and opens <http://localhost:3000>. After you changed code or pulled a new version, close its two windows and run it again.
+
+While you write code, use the slower versions that show every change at once: `.venv\Scripts\python -m uvicorn app.main:app --reload` in `backend` and `npm run dev` in `frontend`.
 
 To make someone an admin, let them sign up first, then run this in `backend`:
 
@@ -115,7 +117,7 @@ cd backend
 
 ```powershell
 cd frontend
-npm run build
+npm run build:test
 npm run test:e2e
 ```
 

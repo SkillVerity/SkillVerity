@@ -4,7 +4,7 @@ import { ReviewForm, StartButton, WaitForResult } from "@/components/app/evaluat
 import { proofLine } from "@/components/app/skill-row";
 import { AppPage } from "@/components/app/app-page";
 import { Notes, Panel, PanelTitle } from "@/components/app/ui";
-import { api, requireMe, type Evaluations } from "@/lib/api";
+import { api, requireMeWith, type Evaluations } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Check what we found" };
 
@@ -15,8 +15,7 @@ const HEADINGS = {
 };
 
 export default async function CheckPage() {
-  const me = await requireMe("student");
-  const { pending } = await api<Evaluations>("/me/evaluation");
+  const [me, { pending }] = await requireMeWith("student", api<Evaluations>("/me/evaluation"));
   if (!pending) redirect("/profile");
 
   return (

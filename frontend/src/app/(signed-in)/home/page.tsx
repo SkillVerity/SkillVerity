@@ -5,7 +5,7 @@ import { BAR, ChangedBar } from "@/components/app/changed-bar";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
 import { StatusIcon } from "@/components/icons";
-import { api, requireMe, type Applications, type Evaluations, type Job, type Opportunity, type Student } from "@/lib/api";
+import { api, requireMeWith, type Applications, type Evaluations, type Job, type Opportunity, type Student } from "@/lib/api";
 import { GOAL_SKILLS, PROVEN_FROM } from "@/lib/scoring";
 import { shortDate } from "@/lib/sources";
 
@@ -32,9 +32,16 @@ function firstDayHeading(student: Student, firstName: string) {
 }
 
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
-  const me = await requireMe("student");
+  const [me, [{ pending, scored }, { jobs }, opportunities, { applications, invites }]] = await requireMeWith(
+    "student",
+    Promise.all([
+      api<Evaluations>("/me/evaluation"),
+      api<{ jobs: Job[] }>("/me/jobs"),
+      api<Opportunity[]>("/me/opportunities"),
+      api<Applications>("/me/applications"),
+    ]),
+  );
   const student = me.student!;
-  const { pending, scored } = await api<Evaluations>("/me/evaluation");
   const firstName = me.full_name.split(" ")[0]!;
   const notice = NOTICES.get(String((await searchParams).notice));
   const alert = notice && (
@@ -54,11 +61,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     );
   }
 
-  const [{ jobs }, opportunities, { applications, invites }] = await Promise.all([
-    api<{ jobs: Job[] }>("/me/jobs"),
-    api<Opportunity[]>("/me/opportunities"),
-    api<Applications>("/me/applications"),
-  ]);
   const meeting = applications.find((item) => item.stage === "invited" && item.interview?.status === "waiting");
   const invite = invites[0];
   const { intro, skills, next } = standing(scored, student.goal);

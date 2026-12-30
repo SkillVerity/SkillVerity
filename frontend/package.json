@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:test": "node -e \"process.env.BUILD_FOLDER='.next-test';require('child_process').execSync('next build',{stdio:'inherit'})\"",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

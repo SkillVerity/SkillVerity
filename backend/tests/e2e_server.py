@@ -466,6 +466,7 @@ def main() -> None:
         stop_postgres = server.cleanup
         os.environ.update(
             COLLECT_JOBS="false",
+            KEEP_LISTS_SECONDS="0",
             AI_BASE_URL=f"{URL}/ai",
             AI_API_KEY="test",
             SUPABASE_URL=URL,

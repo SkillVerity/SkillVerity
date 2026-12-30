@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { JobForm, type MatchParts } from "@/components/app/job-form";
 import { AppPage } from "@/components/app/app-page";
-import { api, requireCompany } from "@/lib/api";
+import { api, requireCompanyWith } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Post a job" };
 
 export default async function PostJobPage() {
-  const me = await requireCompany();
-  const parts = await api<MatchParts>("/me/company/match-parts");
+  const [me, parts] = await requireCompanyWith(api<MatchParts>("/me/company/match-parts"));
   return (
     <AppPage
       name={me.full_name}

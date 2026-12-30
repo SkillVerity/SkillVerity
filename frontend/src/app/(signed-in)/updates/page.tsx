@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
-import { api, requireMe, type Update } from "@/lib/api";
+import { api, requireMeWith, type Update } from "@/lib/api";
 import { dayOf } from "@/lib/hiring";
 import { markUpdatesRead } from "@/lib/learning-actions";
 
@@ -82,8 +82,7 @@ function groupsOf(updates: Update[]) {
 }
 
 export default async function UpdatesPage({ searchParams }: PageProps<"/updates">) {
-  const me = await requireMe("student");
-  const all = await api<Update[]>("/me/updates");
+  const [me, all] = await requireMeWith("student", api<Update[]>("/me/updates"));
   const asked = (await searchParams).show;
   const show = asked === "applications" || asked === "scores" ? asked : "all";
   const updates = all.filter((update) => show === "all" || (update.kind === "scores") === (show === "scores"));

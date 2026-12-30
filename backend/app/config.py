@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     adzuna_live: bool = False
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
+    # How long the lists of open jobs and opportunities stay in memory. 0 in tests.
+    keep_lists_seconds: int = 60
     # Off in tests, so they never call other websites.
     collect_jobs: bool = True
 

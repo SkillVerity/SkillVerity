@@ -3,6 +3,8 @@ import { cvFile, newEmail, signUp } from "./helpers";
 
 test("a CV fills in the form, and the student checks it", async ({ page }) => {
   await signUp(page, newEmail("details"));
+  // A person needs longer than this to pick a file, but a test can be faster than the page.
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Choose your CV").setInputFiles(
     cvFile([
       "AYESHA KHAN",

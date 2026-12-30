@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton, choiceLink } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
-import { api, requireMe, type Job } from "@/lib/api";
+import { api, requireMeWith, type Job } from "@/lib/api";
 import { env } from "@/lib/env";
 import { jobTabs } from "@/lib/hiring";
 import { sourceName } from "@/lib/sources";
@@ -11,8 +11,7 @@ import { sourceName } from "@/lib/sources";
 export const metadata: Metadata = { title: "Jobs for you" };
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
-  const me = await requireMe("student");
-  const { has_scores, jobs } = await api<{ has_scores: boolean; jobs: Job[] }>("/me/jobs");
+  const [me, { has_scores, jobs }] = await requireMeWith("student", api<{ has_scores: boolean; jobs: Job[] }>("/me/jobs"));
   const internships = jobs.filter((job) => job.internship);
   const only = (await searchParams).show === "internships";
   const shown = only ? internships : jobs;

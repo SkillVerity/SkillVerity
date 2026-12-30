@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { DecisionRecord } from "@/components/app/decision-record";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle } from "@/components/app/ui";
-import { api, requireCompany, type CompanyJob, type Report } from "@/lib/api";
+import { api, requireCompanyWith, type CompanyJob, type Report } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Reports" };
 
 const PAD = "px-[clamp(20px,2.1vw,30px)]";
 
 export default async function ReportsPage({ searchParams }: PageProps<"/company/reports">) {
-  const me = await requireCompany();
-  const jobs = await api<CompanyJob[]>("/me/company/jobs");
+  const [me, jobs] = await requireCompanyWith(api<CompanyJob[]>("/me/company/jobs"));
   const asked = (await searchParams).job;
   const job = jobs.find((item) => item.id === asked);
   const report = await api<Report>(`/me/company/reports${job ? `?job_id=${job.id}` : ""}`);

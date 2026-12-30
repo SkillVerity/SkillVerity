@@ -5,7 +5,7 @@ import { ApplyForm } from "@/components/app/application-forms";
 import { MatchSkills, MatchSum } from "@/components/app/match";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
-import { api, ApiError, requireMe, type JobDetail } from "@/lib/api";
+import { api, ApiError, requireMeWith, type JobDetail } from "@/lib/api";
 import { longDate, sourceName } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Job" };
@@ -20,8 +20,8 @@ async function loadJob(id: string): Promise<JobDetail> {
 }
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
-  const me = await requireMe("student");
-  const job = await loadJob((await params).id);
+  const { id } = await params;
+  const [me, job] = await requireMeWith("student", loadJob(id));
   const details = [`${job.company_name}, ${job.place}`, job.employment_type, `Posted ${longDate.format(new Date(job.posted_at))}`];
 
   return (

@@ -14,11 +14,14 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // The browser tests build into their own folder, so they never disturb the running website.
+  distDir: process.env.BUILD_FOLDER || ".next",
   poweredByHeader: false,
   agentRules: false,
   turbopack: { root: import.meta.dirname },
   // A CV can be 5 MB, plus the rest of the form around it.
-  experimental: { serverActions: { bodySizeLimit: "6mb" }, agentUpgrade: false },
+  // Going back to a tab within half a minute shows it at once. A change made here empties this memory.
+  experimental: { staleTimes: { dynamic: 30 }, serverActions: { bodySizeLimit: "6mb" }, agentUpgrade: false },
   // An address from an earlier version.
   redirects: async () => [{ source: "/scores", destination: "/profile", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],

@@ -3,7 +3,7 @@ import { SourceControls } from "@/components/app/admin-forms";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
 import { decideRepeat } from "@/lib/admin-actions";
-import { api, requireMe, type JobSource, type Repeat } from "@/lib/api";
+import { api, requireMeWith, type JobSource, type Repeat } from "@/lib/api";
 import { dayOf, timeOf } from "@/lib/hiring";
 import { longDate, sourceName } from "@/lib/sources";
 
@@ -21,12 +21,14 @@ function sourceStatus({ ready, finished_at, shown, problem, paused }: JobSource)
 }
 
 export default async function SourcesPage() {
-  const me = await requireMe("admin");
-  const [sources, days, repeats] = await Promise.all([
-    api<JobSource[]>("/admin/sources"),
-    api<Record<string, number>>("/admin/jobs-by-day"),
-    api<Repeat[]>("/admin/repeats"),
-  ]);
+  const [me, [sources, days, repeats]] = await requireMeWith(
+    "admin",
+    Promise.all([
+      api<JobSource[]>("/admin/sources"),
+      api<Record<string, number>>("/admin/jobs-by-day"),
+      api<Repeat[]>("/admin/repeats"),
+    ]),
+  );
   const lists = sources.filter((item) => !ALWAYS_ON.includes(item.source));
   const checks = sources.filter((item) => ALWAYS_ON.includes(item.source));
 

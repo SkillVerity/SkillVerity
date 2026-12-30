@@ -4,7 +4,7 @@ import { NextStep } from "@/components/app/decision-forms";
 import { ScoreBar, ScoreNumber } from "@/components/app/score-bar";
 import { AppPage } from "@/components/app/app-page";
 import { Panel } from "@/components/app/ui";
-import { api, requireCompany, type Candidate } from "@/lib/api";
+import { api, requireCompanyWith, type Candidate } from "@/lib/api";
 import { STAGE_NAMES } from "@/lib/hiring";
 
 export const metadata: Metadata = { title: "Compare" };
@@ -13,9 +13,8 @@ const CELL = "border-l border-line px-[clamp(16px,2.1vw,30px)] py-3.5 align-midd
 const HEAD = "px-[clamp(16px,2.1vw,30px)] py-3.5 text-left align-middle font-semibold";
 
 export default async function ComparePage({ searchParams }: PageProps<"/company/compare">) {
-  const me = await requireCompany();
   const ids = String((await searchParams).ids ?? "").split(",");
-  const all = await api<Candidate[]>("/me/company/candidates");
+  const [me, all] = await requireCompanyWith(api<Candidate[]>("/me/company/candidates"));
   const first = all.find((person) => ids.includes(person.id));
   // Only people for the same job can be compared, because each job asks for other skills.
   const people = all.filter((person) => ids.includes(person.id) && person.job_id === first?.job_id).slice(0, 3);

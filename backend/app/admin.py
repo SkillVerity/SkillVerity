@@ -13,13 +13,13 @@ from app.models import (
     AuditLog,
     Company,
     Job,
-    Opportunity,
     Profile,
     RuleVersion,
     SkillAlias,
     SourceRun,
     TeamMember,
 )
+from app.open_lists import open_jobs, open_opportunities
 from app.schemas import ActivityRow, ChangeableRules, SourceOut
 from app.scoring import RULES
 from app.skills import NAMES, is_known, use_aliases
@@ -100,17 +100,18 @@ def load_admin_settings(db: Session) -> None:
     load_aliases(db)
 
 
-def count_words(texts: list[str]) -> Counter[str]:
-    """In how many texts each watched word is named."""
-    counts: Counter[str] = Counter()
-    for word in WATCHED_WORDS:
-        if is_known(word):
-            continue  # An admin already said which skill it belongs to.
-        pattern = re.compile(rf"(?<![\w.]){re.escape(word)}(?![\w-])", re.IGNORECASE)
-        for text in texts:
-            if pattern.search(text):
-                counts[word] += 1
-    return counts
+def count_words(db: Session) -> Counter[str]:
+    """How many open job ads name each watched word. The database counts, so that the long
+    texts do not have to travel."""
+    # Without the words that an admin already gave to a skill.
+    words = [word for word in WATCHED_WORDS if not is_known(word)]
+    counts = []
+    for word in words:
+        # The word on its own: "Java" is not in "JavaScript".
+        pattern = rf"(^|[^\w.]){re.escape(word)}($|[^\w-])"
+        counts.append(func.count().filter(Job.description.regexp_match(pattern, "i")))
+    row = db.execute(select(*counts).where(is_shown())).one()
+    return Counter({word: number for word, number in zip(words, row, strict=True) if number})
 
 
 # --- Job sources ---
@@ -118,16 +119,8 @@ def count_words(texts: list[str]) -> Counter[str]:
 
 def source_rows(db: Session) -> list[SourceOut]:
     runs = {run.source: run for run in db.scalars(select(SourceRun))}
-    shown = Counter()
-    for source, number in db.execute(
-        select(Job.source, func.count()).where(is_shown()).group_by(Job.source)
-    ):
-        shown[source] += number
-    open_now = Opportunity.closes_at.is_(None) | (Opportunity.closes_at > datetime.now(UTC))
-    for source, number in db.execute(
-        select(Opportunity.source, func.count()).where(open_now).group_by(Opportunity.source)
-    ):
-        shown[source] += number
+    shown = Counter(job.source for job in open_jobs(db))
+    shown += Counter(row.source for row in open_opportunities(db))
 
     rows = []
     for name in (*SITES, TRENDS, LINKS):
@@ -152,7 +145,7 @@ def _words_of_title(title: str) -> set[str]:
 
 def possible_repeats(db: Session) -> list[tuple[Job, Job]]:
     """Two open jobs of one company with nearly the same title. A person decides about them."""
-    jobs = db.scalars(select(Job).where(is_shown()).order_by(Job.posted_at)).all()
+    jobs = sorted(open_jobs(db), key=lambda job: job.posted_at)
     by_company: dict[str, list[Job]] = {}
     for job in jobs:
         by_company.setdefault(job.company_name.lower(), []).append(job)

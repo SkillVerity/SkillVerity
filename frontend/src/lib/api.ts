@@ -516,6 +516,22 @@ export async function requireMe<R extends Role>(role: R): Promise<Me & { role: R
   return me as Me & { role: R; full_name: string };
 }
 
+/**
+ * Asks who is signed in and what the page shows at the same time, so that a page waits only once.
+ * The first answer wins: someone with another role is sent away before a refusal can show.
+ */
+export async function requireMeWith<R extends Role, T>(role: R, data: Promise<T>) {
+  data.catch(() => {}); // It is awaited below. This only stops a warning when we leave before that.
+  const me = await requireMe(role);
+  return [me, await data] as const;
+}
+
+export async function requireCompanyWith<T>(data: Promise<T>) {
+  data.catch(() => {});
+  const me = await requireCompany();
+  return [me, await data] as const;
+}
+
 /** Use at the top of every company page that opens only after the company was checked. */
 export async function requireCompany() {
   const me = await requireMe("employer");

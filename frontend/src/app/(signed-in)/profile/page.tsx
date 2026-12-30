@@ -8,7 +8,7 @@ import { SkillRow } from "@/components/app/skill-row";
 import { AppPage } from "@/components/app/app-page";
 import { Notes, Panel, PanelTitle, primaryButton, smallButton } from "@/components/app/ui";
 import { AlertIcon } from "@/components/icons";
-import { api, requireMe, type Evaluations } from "@/lib/api";
+import { api, requireMeWith, type Evaluations } from "@/lib/api";
 import { GOAL_SKILLS, PROVEN_FROM, SOURCE_POINTS } from "@/lib/scoring";
 import { longDate } from "@/lib/sources";
 
@@ -17,9 +17,8 @@ export const metadata: Metadata = { title: "Your profile" };
 const MOST_FOR_NOW = SOURCE_POINTS.github + SOURCE_POINTS.cv;
 
 export default async function ProfilePage() {
-  const me = await requireMe("student");
+  const [me, { pending, scored }] = await requireMeWith("student", api<Evaluations>("/me/evaluation"));
   const student = me.student!;
-  const { pending, scored } = await api<Evaluations>("/me/evaluation");
   const intro = [student.city, student.goal ? `Goal: ${student.goal.toLowerCase()}` : "No goal yet"].filter(Boolean).join(". ");
   const waiting = pending && pending.status !== "failed";
 

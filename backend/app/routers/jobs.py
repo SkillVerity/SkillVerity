@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, undefer
 
 from app.adzuna import Country, Field, find_jobs
@@ -18,11 +18,11 @@ from app.models import (
     Company,
     Evaluation,
     Job,
-    Opportunity,
     Profile,
     SkillScoreRow,
     log_action,
 )
+from app.open_lists import open_jobs, open_opportunities
 from app.schemas import (
     AdzunaOut,
     CompanyJobOut,
@@ -92,18 +92,10 @@ def matched_jobs(
     db: Session, student: Profile, scores: dict[str, int]
 ) -> list[tuple[Job, MatchOut]]:
     """Open jobs that ask for something the student has shown, best match first."""
-    known = list(scores)
-    jobs = db.scalars(
-        select(Job)
-        .where(
-            is_open(),
-            # "overlap" means that the two lists have at least one skill in common.
-            or_(Job.required_skills.overlap(known), Job.preferred_skills.overlap(known)),
-        )
-        .order_by(Job.posted_at.desc())
-        .limit(500)
-    )
-    found = [(job, match(job, student, scores)) for job in jobs]
+    found = []
+    for job in open_jobs(db):
+        if any(skill in scores for skill in (*job.required_skills, *job.preferred_skills)):
+            found.append((job, match(job, student, scores)))
     found.sort(key=_best_match_first)
     # Internships are few, so none of them is cut off.
     rest = [pair for pair in found[SHOWN:] if INTERNSHIP.search(pair[0].title)]
@@ -181,17 +173,10 @@ def check_job_ad(body: JobAd, student: Student, db: DbSession) -> MatchOut:
 
 @router.get("/me/opportunities")
 def read_opportunities(_: Student, db: DbSession) -> list[OpportunityOut]:
-    rows = db.scalars(
-        select(Opportunity)
-        .where(or_(Opportunity.closes_at.is_(None), Opportunity.closes_at > datetime.now(UTC)))
-        .order_by(
-            # Events are many and need no preparation, so they come after everything else.
-            Opportunity.kind == "event",
-            Opportunity.closes_at.asc().nulls_last(),
-            Opportunity.title,
-        )
-        .limit(200)
-    )
+    rows = open_opportunities(db)
+    # Events are many and need no preparation, so they come after everything else.
+    rows.sort(key=lambda row: row.kind == "event")
+    rows = rows[:200]
     return [OpportunityOut.model_validate(row) for row in rows]
 
 

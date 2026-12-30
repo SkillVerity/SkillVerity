@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, primaryButton } from "@/components/app/ui";
-import { api, requireMe, type Opportunity } from "@/lib/api";
+import { api, requireMeWith, type Opportunity } from "@/lib/api";
 import { shortDate, sourceName } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Opportunities" };
@@ -12,8 +12,7 @@ const WEEKS = 12;
 const PAD = "px-[clamp(20px,2.1vw,30px)]";
 
 export default async function AdminOpportunitiesPage() {
-  const me = await requireMe("admin");
-  const items = await api<Opportunity[]>("/admin/opportunities");
+  const [me, items] = await requireMeWith("admin", api<Opportunity[]>("/admin/opportunities"));
   const start = new Date().getTime();
   const end = start + WEEKS * 7 * DAY;
   /** Where a day is on the time line, in percent from the left. */

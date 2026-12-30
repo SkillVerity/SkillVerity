@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { OpportunityList } from "@/components/app/opportunity-list";
 import { Panel, PanelTitle } from "@/components/app/ui";
 import { AppPage } from "@/components/app/app-page";
-import { api, requireMe, type Opportunity } from "@/lib/api";
+import { api, requireMeWith, type Opportunity } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Opportunities" };
 
@@ -20,8 +20,7 @@ const MORE = [
 ];
 
 export default async function OpportunitiesPage() {
-  const me = await requireMe("student");
-  const items = await api<Opportunity[]>("/me/opportunities");
+  const [me, items] = await requireMeWith("student", api<Opportunity[]>("/me/opportunities"));
   return (
     <AppPage
       name={me.full_name}

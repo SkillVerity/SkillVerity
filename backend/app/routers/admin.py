@@ -30,6 +30,7 @@ from app.models import (
     SourceRun,
     log_action,
 )
+from app.open_lists import open_jobs, open_opportunities
 from app.schemas import (
     ActivityRow,
     AdminCompanyOut,
@@ -82,31 +83,39 @@ def read_home(_: Admin, db: DbSession) -> AdminHome:
     ).all()
     sources = service.source_rows(db)
 
-    def count_students(*steps) -> int:
-        """How many students got this far."""
-        return db.scalar(select(func.count()).where(Profile.role == "student", *steps))
+    def students_who(*steps):
+        """Counts the students who got this far."""
+        query = select(func.count(Profile.id)).where(Profile.role == "student", *steps)
+        return query.scalar_subquery()
 
     has_proof = select(Evaluation.profile_id).join(
         SkillScoreRow, SkillScoreRow.evaluation_id == Evaluation.id
     )
     applied = select(Application.profile_id)
     shortlisted = applied.join(Decision, Decision.application_id == Application.id)
+    proven = has_proof.where(SkillScoreRow.total >= RULES["proven_from"])
+    # All in one question, because each trip to the database takes time.
+    students, connected, proved, sent, chosen = db.execute(
+        select(
+            students_who(),
+            students_who(GITHUB_USERNAME.is_not(None)),
+            students_who(Profile.id.in_(proven)),
+            students_who(Profile.id.in_(applied)),
+            students_who(Profile.id.in_(shortlisted.where(Decision.decision == "shortlisted"))),
+        )
+    ).one()
     return AdminHome(
         companies_waiting=len(waiting),
         oldest_company=waiting[0].name if waiting else "",
         oldest_since=waiting[0].updated_at if waiting else None,
         repeats=len(service.possible_repeats(db)),
         problems=[source for source in sources if source.problem],
-        students=count_students(),
+        students=students,
         weeks=service.students_per_week(db),
-        connected=count_students(GITHUB_USERNAME.is_not(None)),
-        proved=count_students(
-            Profile.id.in_(has_proof.where(SkillScoreRow.total >= RULES["proven_from"]))
-        ),
-        applied=count_students(Profile.id.in_(applied)),
-        shortlisted=count_students(
-            Profile.id.in_(shortlisted.where(Decision.decision == "shortlisted"))
-        ),
+        connected=connected,
+        proved=proved,
+        applied=sent,
+        shortlisted=chosen,
         sources=sources,
         activity=service.activity_rows(db, limit=5),
     )
@@ -251,7 +260,7 @@ def read_jobs_by_day(_: Admin, db: DbSession) -> dict[date, int]:
     """The open jobs, by the day they were posted, for the last thirty days."""
     today = datetime.now(PAKISTAN).date()
     counts = {today - timedelta(days=ago): 0 for ago in range(29, -1, -1)}
-    for posted_at in db.scalars(select(Job.posted_at).where(service.is_shown())):
+    for posted_at in (job.posted_at for job in open_jobs(db)):
         day = posted_at.astimezone(PAKISTAN).date()
         if day in counts:
             counts[day] += 1
@@ -324,26 +333,24 @@ def decide_repeat(body: RepeatIn, admin: Admin, db: DbSession) -> None:
 
 @router.get("/skills")
 def read_skills(_: Admin, db: DbSession) -> SkillsPage:
-    jobs = db.execute(
-        select(Job.required_skills, Job.preferred_skills, Job.description).where(service.is_shown())
-    ).all()
+    jobs = open_jobs(db)
     added = service.load_aliases(db)
     rows = []
     for skill, names in NAMES.items():
-        open_jobs = 0
-        for required, preferred, _text in jobs:
-            if skill in required or skill in preferred:
-                open_jobs += 1
+        number = 0
+        for job in jobs:
+            if skill in job.required_skills or skill in job.preferred_skills:
+                number += 1
         rows.append(
             SkillRowOut(
                 skill=skill,
                 names=list(names),
                 added=[alias for alias, name in added.items() if name == skill],
-                open_jobs=open_jobs,
+                open_jobs=number,
             )
         )
     rows.sort(key=lambda row: (-row.open_jobs, row.skill))
-    words = service.count_words([text for _, _, text in jobs])
+    words = service.count_words(db)
     return SkillsPage(
         skills=rows, words=[WordOut(word=word, jobs=n) for word, n in words.most_common(12)]
     )
@@ -417,12 +424,8 @@ def save_scoring(body: RulesIn, admin: Admin, db: DbSession) -> None:
 @router.get("/opportunities")
 def read_opportunities(_: Admin, db: DbSession) -> list[OpportunityOut]:
     """Everything that students can see, with what an admin added first."""
-    rows = db.scalars(
-        select(Opportunity)
-        .where(or_(Opportunity.closes_at.is_(None), Opportunity.closes_at > datetime.now(UTC)))
-        .order_by(Opportunity.source != "admin", Opportunity.closes_at.asc().nulls_last())
-        .limit(300)
-    )
+    rows = open_opportunities(db)
+    rows.sort(key=lambda row: row.source != "admin")
     return [OpportunityOut.model_validate(row) for row in rows]
 
 

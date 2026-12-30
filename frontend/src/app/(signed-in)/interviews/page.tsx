@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PracticeBoard } from "@/components/app/practice-board";
 import { AppPage } from "@/components/app/app-page";
 import { Panel } from "@/components/app/ui";
-import { api, requireMe, type Practice, type PracticeAnswer } from "@/lib/api";
+import { api, requireMeWith, type Practice, type PracticeAnswer } from "@/lib/api";
 import { dayAndMonth } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Interviews" };
@@ -13,8 +13,7 @@ function nextTime({ by_voice, missed }: PracticeAnswer) {
 }
 
 export default async function InterviewsPage({ searchParams }: PageProps<"/interviews">) {
-  const me = await requireMe("student");
-  const { skills, past, ai, ai_service } = await api<Practice>("/me/practice");
+  const [me, { skills, past, ai, ai_service }] = await requireMeWith("student", api<Practice>("/me/practice"));
   const asked = (await searchParams).skill;
   const start = skills.find((item) => item.skill === asked) ?? skills[0]!;
   return (

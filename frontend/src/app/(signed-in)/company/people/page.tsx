@@ -4,7 +4,7 @@ import { InviteButton } from "@/components/app/invite-button";
 import { AppPage } from "@/components/app/app-page";
 import { smallChoice, Panel, PanelTitle } from "@/components/app/ui";
 import { StatusIcon } from "@/components/icons";
-import { api, requireCompany, type CompanyJob, type Person } from "@/lib/api";
+import { api, requireCompanyWith, type CompanyJob, type Person } from "@/lib/api";
 import { list, people as count } from "@/lib/hiring";
 import { GOAL_SKILLS } from "@/lib/scoring";
 
@@ -22,9 +22,9 @@ function many(value: string | string[] | undefined) {
 }
 
 export default async function PeoplePage({ searchParams }: PageProps<"/company/people">) {
-  const me = await requireCompany();
   const params = await searchParams;
-  const jobs = (await api<CompanyJob[]>("/me/company/jobs")).filter((job) => job.open);
+  const [me, allJobs] = await requireCompanyWith(api<CompanyJob[]>("/me/company/jobs"));
+  const jobs = allJobs.filter((job) => job.open);
   const job = jobs.find((item) => item.id === params.job) ?? jobs[0];
   // Start with what the job needs, until the company chooses skills itself.
   let chosen = job?.required_skills ?? [];

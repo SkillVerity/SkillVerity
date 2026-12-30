@@ -3,7 +3,7 @@ import Link from "next/link";
 import { QuickDecision } from "@/components/app/decision-forms";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton } from "@/components/app/ui";
-import { api, requireCompany, type CompanyJob, type Overview, type Stage } from "@/lib/api";
+import { api, requireCompanyWith, type CompanyJob, type Overview, type Stage } from "@/lib/api";
 import { dayOf, people, provenLine, STAGE_NAMES, timeOf, weekdayOf } from "@/lib/hiring";
 
 export const metadata: Metadata = { title: "Home" };
@@ -28,9 +28,8 @@ const HAPPENED: Partial<Record<Stage, string>> = {
 };
 
 export default async function CompanyHomePage() {
-  const me = await requireCompany();
-  const { waiting, waiting_count, jobs, interviews_this_week, next_interview, next_question, decisions } =
-    await api<Overview>("/me/company/overview");
+  const [me, overview] = await requireCompanyWith(api<Overview>("/me/company/overview"));
+  const { waiting, waiting_count, jobs, interviews_this_week, next_interview, next_question, decisions } = overview;
   const interviews = `${interviews_this_week} ${interviews_this_week === 1 ? "interview" : "interviews"} this week.`;
   const intro = jobs.length
     ? `${waiting_count ? `${people(waiting_count)} waiting for a first decision.` : "Nobody is waiting for a first decision."} ${interviews}`

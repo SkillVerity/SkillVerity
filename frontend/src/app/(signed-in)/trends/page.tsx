@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { TrendsBoard } from "@/components/app/trends-board";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle } from "@/components/app/ui";
-import { api, requireMe, type Trends } from "@/lib/api";
+import { api, requireMeWith, type Trends } from "@/lib/api";
 import { longDate } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Trends" };
 
 export default async function TrendsPage() {
-  const me = await requireMe("student");
-  const data = await api<Trends>("/me/trends");
+  const [me, data] = await requireMeWith("student", api<Trends>("/me/trends"));
   return (
     <AppPage
       name={me.full_name}

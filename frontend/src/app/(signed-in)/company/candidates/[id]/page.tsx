@@ -5,7 +5,7 @@ import { MatchSum } from "@/components/app/match";
 import { ScoreNumber } from "@/components/app/score-bar";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle } from "@/components/app/ui";
-import { api, ApiError, requireCompany, type CandidateDetail, type SkillScore, type Source, type Stage } from "@/lib/api";
+import { api, ApiError, requireCompanyWith, type CandidateDetail, type SkillScore, type Source, type Stage } from "@/lib/api";
 import { DECISION_NAMES, dayOf, list, momentOf, STAGE_NAMES } from "@/lib/hiring";
 import { SOURCE_POINTS } from "@/lib/scoring";
 
@@ -29,8 +29,8 @@ async function load(id: string): Promise<CandidateDetail> {
 }
 
 export default async function CandidatePage({ params }: PageProps<"/company/candidates/[id]">) {
-  const me = await requireCompany();
-  const person = await load((await params).id);
+  const { id } = await params;
+  const [me, person] = await requireCompanyWith(load(id));
   const required = new Map(person.match.skills.map((skill) => [skill.skill, skill.required]));
 
   return (

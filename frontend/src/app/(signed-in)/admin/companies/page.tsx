@@ -4,7 +4,7 @@ import { AppPage } from "@/components/app/app-page";
 import { DecisionForm } from "@/components/app/company-forms";
 import { choiceLink, Panel, PanelTitle } from "@/components/app/ui";
 import { AlertIcon, TickIcon } from "@/components/icons";
-import { api, requireMe, type AdminCompany } from "@/lib/api";
+import { api, requireMeWith, type AdminCompany } from "@/lib/api";
 import { dayOf } from "@/lib/hiring";
 
 export const metadata: Metadata = { title: "Companies" };
@@ -25,8 +25,7 @@ const FILTERS = [
 const PAD = "px-[clamp(20px,2.1vw,30px)]";
 
 export default async function CompaniesPage({ searchParams }: PageProps<"/admin/companies">) {
-  const me = await requireMe("admin");
-  const all = await api<AdminCompany[]>("/admin/companies");
+  const [me, all] = await requireMeWith("admin", api<AdminCompany[]>("/admin/companies"));
   const params = await searchParams;
   const show = FILTERS.find((item) => item.id === params.show)?.id ?? "all";
   const companies = all.filter((company) => show === "all" || company.status === show);
