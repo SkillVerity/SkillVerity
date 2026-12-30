@@ -23,6 +23,9 @@ URL = "https://project.supabase.test"
 os.environ.update(
     COLLECT_JOBS="false",
     AI_API_KEY="",
+    CLIST_USERNAME="",
+    CLIST_API_KEY="",
+    GITHUB_TOKEN="",
     SUPABASE_URL=URL,
     SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
     DATABASE_URL="postgresql://unset",
