@@ -21,7 +21,7 @@ export function SkillExplorer() {
   const tone = proven ? styles.proven : styles.unproven;
 
   return (
-    <div>
+    <div className={styles.scores}>
       <div className={styles.tabs} role="group" aria-label="Choose one of Ayesha’s skills">
         {SKILLS.map((item, index) => {
           const itemProven = scoreOf(item) >= PROVEN_FROM;

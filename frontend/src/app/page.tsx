@@ -36,7 +36,7 @@ function Hero() {
           </a>
         </div>
       </div>
-      <div>
+      <div className={styles.heroProof}>
         <div className={styles.claims}>
           <div className={styles.claimsHead}>
             <div>Ayesha’s CV says</div>
@@ -104,7 +104,7 @@ function SameLine() {
           </a>
         </p>
       </div>
-      <div>
+      <div className={styles.compareProof}>
         <p className={styles.sameLine}>
           Three sample students wrote the same line:<span>“Strong in Python”</span>
         </p>
@@ -170,7 +170,7 @@ function Duties() {
 export default function HomePage() {
   return (
     <div className={styles.page}>
-      <div className={styles.mint}>
+      <div className={`${styles.mint} ${styles.first}`}>
         <SiteHeader />
         <Hero />
       </div>
