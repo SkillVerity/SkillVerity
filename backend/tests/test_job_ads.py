@@ -71,3 +71,20 @@ def test_the_same_job_on_two_sites_has_one_fingerprint():
         "python developer", "ACME"
     )
     assert fingerprint("Python Developer", "Acme") != fingerprint("Python Developer", "Other")
+
+
+@pytest.mark.parametrize("item", ["Docker, React", "• Docker, React", "* Docker, React"])
+def test_a_list_without_marks_stays_under_its_heading(item):
+    asks = read_asks(f"Requirements\nPython\nNice to have\n{item}\nRedis\nWhat we offer\nGit")
+    assert asks.required == ["Python", "Git"]
+    assert set(asks.preferred) == {"Docker", "React", "Redis"}
+
+
+def test_a_short_sentence_does_not_change_the_lines_after_it():
+    asks = read_asks("Requirements:\nDocker is a plus\nPython")
+    assert (asks.required, asks.preferred) == (["Python"], ["Docker"])
+
+
+def test_a_heading_can_name_a_skill():
+    asks = read_asks("Nice to have\nDocker\nPython requirements:\nDjango")
+    assert asks.required == ["Python", "Django"] and asks.preferred == ["Docker"]

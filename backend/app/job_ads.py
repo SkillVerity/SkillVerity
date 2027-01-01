@@ -72,9 +72,17 @@ def plain_text(html: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+# How a line of a list can start in an ad that was pasted as plain text.
+_LIST_MARKS = ("-", "–", "•", "*", "·", "▪", "●", "◦")
+
+
 def _is_heading(line: str) -> bool:
-    words = line.split()
-    return len(words) <= 6 and not line.startswith("- ") and not line.endswith((".", ","))
+    """A short line that starts a new part, such as "Requirements" or "Nice to have:"."""
+    if len(line.split()) > 6 or line.startswith(_LIST_MARKS) or line.endswith((".", ",")):
+        return False
+    # "Docker, React" is short too, but it is an item of a list that has no marks.
+    names_skill = bool(skills_in_order(line))
+    return not names_skill or line.endswith(":") or bool(_PREFERRED.match(line))
 
 
 def read_asks(text: str) -> Asks:
