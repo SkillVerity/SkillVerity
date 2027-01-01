@@ -1,0 +1,94 @@
+@ go https://go.dev/
+@ ex https://gobyexample.com/
+## basic
+# First program and values | 4
+Write and run Go
+- Installing Go
+- Variables and types
+- Functions with two results
+- Packages and imports
+doc Go tutorial: Getting started | go/doc/tutorial/getting-started
+do A Tour of Go | go/tour/
+watch Go, tutorial for beginners | freeCodeCamp | YS4e4q9oBaU
+# Loops, slices and maps | 5
+Keep many values together
+- for, the only loop
+- Slices
+- Maps
+- if with a short statement
+read Slices | ex/slices
+read Maps | ex/maps
+do Small exercises | https://exercism.org/tracks/go
+# Structs and errors | 5
+Describe things, and handle what goes wrong
+- Structs and methods
+- Pointers
+- Errors as values
+- defer
+doc Go blog: Error handling and Go | go/blog/error-handling-and-go
+read Structs | ex/structs
+! Word counter | 5
+A command that counts words in files
+- Takes file names as arguments
+- Shows the ten most used words
+- Clear errors for a missing file
+## medium
+# Interfaces and modules | 5
+Write parts that can be replaced
+- Interfaces
+- Modules and go.mod
+- Generics
+- Project layout
+doc Effective Go | go/doc/effective_go
+doc Go: Organizing a module | go/doc/modules/layout
+# Goroutines and channels | 6
+Do many things at once
+- Goroutines
+- Channels and select
+- WaitGroup and Mutex
+- context
+read Goroutines | ex/goroutines
+read Channels | ex/channels
+doc Go blog: Pipelines and cancellation | go/blog/pipelines
+# A web service | 6
+Answer requests with the standard library
+- net/http
+- JSON
+- Middleware
+- Tests with httptest
+doc Go: Writing web applications | go/doc/articles/wiki/
+read HTTP servers | ex/http-servers
+do Learn Go with Tests | https://quii.gitbook.io/learn-go-with-tests
+! Link checker | 9
+A tool that checks all links of a website at the same time
+- Never more than ten requests at once
+- Stops with Ctrl+C
+- Table tests
+## advanced
+# Databases and services | 6
+Build a service that can run for months
+- database/sql and pgx
+- Settings from the environment
+- Graceful shutdown
+- Structured logs with slog
+doc Go tutorial: Accessing a database | go/doc/tutorial/database-access
+doc Go blog: Structured logging with slog | go/blog/slog
+# Speed | 5
+Find what is slow, and make it better
+- Benchmarks
+- pprof
+- The race detector
+- Fewer allocations
+doc Go blog: Profiling Go programs | go/blog/pprof
+doc Data race detector | go/doc/articles/race_detector
+# gRPC | 5
+Let services talk to each other
+- Protocol buffers
+- A server and a client
+- Streams
+doc gRPC: Go quick start | https://grpc.io/docs/languages/go/quickstart/
+! URL shortener for many visitors | 16
+A service with a database, a cache and numbers about its use
+- Handles 1,000 requests a second on your laptop
+- Load test with the result in the readme
+- Starts with Docker Compose

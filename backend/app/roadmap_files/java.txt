@@ -1,0 +1,108 @@
+@ dev https://dev.java/learn/
+@ w3 https://www.w3schools.com/java/
+@ pro https://www.programiz.com/java-programming/
+## basic
+# First program and values | 5
+Write, compile and run Java
+- The JDK and an editor
+- Types: int, double, boolean and String
+- Operators and input
+- How a program starts: main
+doc dev.java: Getting started | dev/getting-started/
+read Java for beginners | w3/java_intro.asp
+watch Java, full course for beginners | Programming with Mosh | eIrMbAQSU34
+# Decisions, loops and methods | 5
+Split work into small steps
+- if and switch
+- for, while and for-each
+- Methods and overloading
+- Arrays
+doc dev.java: Java language basics | dev/language-basics/
+read Methods | pro/methods
+do A free course with exercises | https://java-programming.mooc.fi/
+# Classes and objects | 6
+Describe real things in code
+- Fields, constructors and methods
+- private, getters and setters
+- static
+- equals and toString
+doc dev.java: Classes and objects | dev/classes-objects/
+read Classes and objects | pro/class-objects
+! Library in the terminal | 8
+A program that lends books to members
+- Classes for books and members
+- A book cannot be lent twice
+- A menu with clear messages
+## medium
+# Inheritance and interfaces | 5
+Let different classes be used in the same way
+- extends and super
+- Interfaces
+- Abstract classes
+- When to prefer composition
+doc dev.java: Interfaces | dev/interfaces/
+read Interfaces | pro/interfaces
+# Collections and generics | 5
+Choose the right container for the job
+- List, Set and Map
+- Generics
+- Sorting with Comparator
+- equals and hashCode
+doc dev.java: The Collections Framework | dev/api/collections-framework/
+read HashMap | w3/java_hashmap.asp
+do Small exercises | https://exercism.org/tracks/java
+# Errors, files and streams | 6
+Handle mistakes, and work with lists in a modern way
+- Checked and unchecked exceptions
+- try with resources
+- Lambdas
+- The Stream API
+- Optional
+doc dev.java: Exceptions | dev/exceptions/
+doc dev.java: The Stream API | dev/api/streams/
+read Lambda expressions | pro/lambda-expression
+# Maven and tests | 4
+Build a project the way companies do
+- pom.xml and dependencies
+- The build steps
+- Tests with JUnit
+skill Testing
+doc Maven in five minutes | https://maven.apache.org/guides/getting-started/maven-in-five-minutes.html
+doc JUnit user guide | https://docs.junit.org/current/user-guide/
+! Bank with a file | 10
+Accounts, transfers and a history that survives a restart
+- No transfer below zero
+- Reads and writes a file
+- Streams for the monthly report
+- JUnit tests for every rule
+## advanced
+# Spring Boot | 8
+Build an API that a company would run
+- Controllers and services
+- Dependency injection
+- Saving with Spring Data JPA
+- Checking input
+doc Spring: Building a REST service | https://spring.io/guides/gs/rest-service
+doc Spring Boot reference | https://docs.spring.io/spring-boot/
+read Baeldung: Learn Spring Boot | https://www.baeldung.com/spring-boot
+# Threads | 6
+Do several things at the same time, safely
+- Threads and executors
+- Shared data and locks
+- CompletableFuture
+- Virtual threads
+doc Oracle: Concurrency tutorial | https://docs.oracle.com/javase/tutorial/essential/concurrency/
+doc dev.java: Virtual threads | dev/new-features/virtual-threads/
+# Memory and design | 5
+Know what happens under your code
+- Heap, stack and garbage collection
+- Common design patterns
+- Finding a slow part
+read Design patterns in Java | https://refactoring.guru/design-patterns/java
+doc dev.java: Garbage collection | dev/jvm/tool/garbage-collection/
+! Online shop API | 18
+A Spring Boot service with a database and sign-in
+- Products, orders and users
+- Two people cannot buy the last item
+- Tests with a real database
+- Starts with Docker Compose

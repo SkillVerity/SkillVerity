@@ -35,7 +35,7 @@ Every other button works the same way: component, action, `api(...)`, router, da
 | Jobs and matching | `app/(signed-in)/jobs/` | `matching.py`, `routers/jobs.py` |
 | Collecting jobs and events | | `job_sources.py`, `job_boards.py`, `events.py` |
 | Similar jobs | `app/(signed-in)/jobs/[id]/page.tsx` | `similar_jobs.py` |
-| Roadmaps and trends | `app/(signed-in)/roadmaps/`, `trends/` | `roadmaps.py`, `learning_links.py`, `trends.py`, `routers/learning.py` |
+| Roadmaps and trends | `app/(signed-in)/roadmaps/`, `trends/` | `roadmap_files/` (the text), `roadmaps.py` (reads it), `roadmap_plan.py` (makes it personal), `trends.py`, `routers/learning.py` |
 | Quizzes | `app/(signed-in)/quizzes/`, `components/app/quiz-form.tsx` | `quizzes.py`, `routers/quizzes.py`, `code_runner.py`, `sandbox.py`, `question_writer.py` |
 | Practice interviews | `app/(signed-in)/interviews/` | `questions.py`, `practice.py`, `routers/practice.py` |
 | Admin pages | `app/(signed-in)/admin/`, `lib/admin-actions.ts` | `admin.py`, `routers/admin.py` |

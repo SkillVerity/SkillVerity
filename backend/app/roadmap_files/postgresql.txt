@@ -1,0 +1,92 @@
+@ pg https://www.postgresql.org/docs/current/
+## basic
+# Tables and rows | 4
+Make a table, fill it and read it
+- Installing PostgreSQL
+- Types for columns
+- INSERT, UPDATE and DELETE
+- SELECT with WHERE and ORDER BY
+doc PostgreSQL tutorial: The SQL language | pg/tutorial-sql.html
+do SQL lessons with exercises | https://sqlbolt.com/
+watch PostgreSQL, full course for beginners | freeCodeCamp | qw--VYLpxG4
+# Several tables together | 5
+Split data into tables and join it again
+- Primary and foreign keys
+- INNER and LEFT JOIN
+- One to many, many to many
+doc PostgreSQL tutorial: Joins | pg/tutorial-join.html
+do Questions to answer with SQL | https://pgexercises.com/
+# Groups and totals | 4
+Answer a question with one query
+- COUNT, SUM and AVG
+- GROUP BY and HAVING
+- NULL
+- Subqueries
+doc PostgreSQL: Aggregate functions | pg/tutorial-agg.html
+read SQL GROUP BY | https://www.w3schools.com/sql/sql_groupby.asp
+! Database for a school | 6
+Students, courses and marks
+- At least four tables with keys
+- Ten questions answered with SQL
+- A drawing of the tables in the readme
+## medium
+# Rules and transactions | 5
+Stop wrong data from coming in
+- UNIQUE, CHECK and NOT NULL
+- Transactions
+- What others see while you change
+- Upsert
+doc PostgreSQL: Constraints | pg/ddl-constraints.html
+doc PostgreSQL: Transactions | pg/tutorial-transactions.html
+# Indexes and slow queries | 6
+Find out why a query is slow, and repair it
+- How an index works
+- EXPLAIN ANALYZE
+- Indexes on several columns
+- When an index does not help
+doc PostgreSQL: Using EXPLAIN | pg/using-explain.html
+read How indexes make queries fast | https://use-the-index-luke.com/
+# Stronger queries | 5
+Do more in one question
+- WITH queries
+- Window functions
+- jsonb
+- Views
+doc PostgreSQL: Window functions | pg/tutorial-window.html
+doc PostgreSQL: WITH queries | pg/queries-with.html
+doc PostgreSQL: JSON types | pg/datatype-json.html
+! Shop with reports | 10
+Orders, stock and a monthly report
+- Stock can never go below zero
+- Load 100,000 rows and make the slowest query fast
+- Show EXPLAIN before and after
+## advanced
+# Many users at once | 6
+Keep data right when everyone writes
+- Isolation levels
+- Locks and deadlocks
+- SKIP LOCKED for a queue
+- Connection pools
+doc PostgreSQL: Transaction isolation | pg/transaction-iso.html
+doc PostgreSQL: Explicit locking | pg/explicit-locking.html
+# Running it for real | 6
+Keep the data safe for years
+- Backups, and restoring them
+- Migrations without a break
+- Roles and row level security
+- VACUUM
+doc PostgreSQL: Backup and restore | pg/backup.html
+doc PostgreSQL: Row security policies | pg/ddl-rowsecurity.html
+# Growing | 5
+Handle more data than one table likes
+- Partitions
+- Replication
+- Full text search
+- Extensions such as pgvector
+doc PostgreSQL: Table partitioning | pg/ddl-partitioning.html
+doc PostgreSQL: Full text search | pg/textsearch-intro.html
+! Job queue or search engine in PostgreSQL | 15
+Only the database, no extra service
+- Two workers never take the same job
+- A backup that you restored once
+- A migration on a full table without a break

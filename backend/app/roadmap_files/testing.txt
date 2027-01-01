@@ -1,0 +1,90 @@
+@ py https://docs.pytest.org/en/stable/
+@ pw https://playwright.dev/python/docs/
+needs Python basic
+## basic
+# First tests | 3
+Check one rule of an app you have
+- Why test at all
+- Your first test with pytest
+- assert
+- Running one test or all
+doc pytest: Get started | py/getting-started.html
+do A short course on pytest | https://testautomationu.applitools.com/pytest-tutorial/
+watch How to test Python code with pytest | freeCodeCamp | cHYq1MRoyI0
+# Good tests | 4
+Write tests that help you later
+- Prepare, act and check
+- Names that say what is checked
+- Limits and strange input
+- Checking for an error
+doc pytest: Assertions | py/how-to/assert.html
+read The practical test pyramid | https://martinfowler.com/articles/practical-test-pyramid.html
+# Test data | 4
+Give every test a clean start
+- Fixtures
+- Many cases with parametrize
+- Temporary files
+doc pytest: Fixtures | py/how-to/fixtures.html
+doc pytest: Parametrize | py/how-to/parametrize.html
+! Tests for an old project | 5
+Take something you built and test it
+- At least fifteen tests
+- Find and repair one real mistake
+- Write down what you did not test, and why
+## medium
+# Stand-ins | 4
+Test without the internet or a clock
+- Mocks and when not to use them
+- monkeypatch
+- Fake services
+- Time and chance
+doc pytest: monkeypatch | py/how-to/monkeypatch.html
+doc Python: unittest.mock | https://docs.python.org/3/library/unittest.mock.html
+read Mocks aren't stubs | https://martinfowler.com/articles/mocksArentStubs.html
+# Databases and APIs | 5
+Test the parts together
+- A test database
+- Testing an API
+- Cleaning up after each test
+doc FastAPI: Testing | https://fastapi.tiangolo.com/tutorial/testing/
+doc Testcontainers for Python | https://testcontainers-python.readthedocs.io/en/latest/
+# Tests on every push | 4
+Let a robot run them
+- GitHub Actions
+- Coverage, and what it does not tell
+- Tests that sometimes fail
+doc GitHub: Building and testing Python | https://docs.github.com/en/actions/tutorials/build-and-test-code/python
+doc coverage.py | https://coverage.readthedocs.io/en/latest/
+! API with a full set of tests | 10
+Unit tests, database tests and a robot
+- A wrong change turns the check red
+- All tests run in under a minute
+- Tests for who may do what
+## advanced
+# The browser | 6
+Use your app like a person does
+- Playwright
+- Finding elements the way people do
+- Waiting without sleep
+- Pictures and recordings of a failure
+doc Playwright: Installation | pw/intro
+doc Playwright: Best practices | https://playwright.dev/docs/best-practices
+# Tests that find more | 5
+Let the computer look for mistakes
+- Property-based tests with Hypothesis
+- Load tests with Locust
+- Mutation tests
+doc Hypothesis: Quickstart | https://hypothesis.readthedocs.io/en/latest/
+doc Locust: Your first test | https://docs.locust.io/en/stable/quickstart.html
+# A plan for a team | 4
+Decide what is worth testing
+- Risks first
+- Test-driven development
+- Reviewing tests
+read Modern test-driven development | https://testdriven.io/blog/modern-tdd/
+read Software testing anti-patterns | https://blog.codepipes.com/testing/software-testing-antipatterns.html
+! Safety net for a real app | 18
+From a rule in the code to a click in the browser
+- Browser tests for the three ways that matter most
+- A load test with a goal
+- A short page that explains your plan

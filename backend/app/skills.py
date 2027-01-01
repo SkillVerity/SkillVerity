@@ -64,6 +64,12 @@ def is_known(word: str) -> bool:
     return word.lower() in _ALIASES
 
 
+def file_name(skill: str) -> str:
+    """Such as "rest-apis.txt" for "REST APIs"."""
+    name = skill.lower().replace("#", "sharp").replace("+", "p")
+    return name.replace(" ", "-").replace(".", "-") + ".txt"
+
+
 # The language each kind of file is written in.
 LANGUAGES = {
     ".py": "Python",

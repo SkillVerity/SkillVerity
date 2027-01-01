@@ -4,12 +4,11 @@ import httpx
 import pytest
 from sqlalchemy.orm import Session
 
-from app import job_sources
+from app import job_sources, library_use
 from app.events import OFFICIAL
-from app.learning_links import COURSES, EXTRA
-from app.models import SourceRun
-from app.roadmaps import ROADS, TOPICS, all_links
-from app.skills import NAMES
+from app.models import SavedRepository, SourceRun
+from app.roadmaps import LEVELS, ROADS, TOPICS, all_links, read_road
+from app.skills import NAMES, file_name
 from tests.conftest import give_scores
 
 
@@ -34,85 +33,154 @@ def mark(client, student, step, done=True):
     return client.put("/me/roadmaps/steps", headers=student.headers, json=body)
 
 
-def test_every_skill_has_a_roadmap_with_links():
+def topics(roadmap, level):
+    return next(item for item in roadmap["levels"] if item["name"] == level)["topics"]
+
+
+def test_every_skill_has_three_levels_with_topics_and_a_project():
     assert set(ROADS) == set(NAMES)
-    used = set()
     for skill, item in ROADS.items():
-        assert len(item.own) >= 2
-        for needed, topic in item.first:
-            assert topic in ROADS[needed].own
-            assert TOPICS[topic].why, f"{skill} needs {topic} first, so it must say why"
-            assert topic not in item.own
-        used |= {*item.own, *(topic for _, topic in item.first)}
-    assert used == set(TOPICS)
+        assert tuple(item.levels) == LEVELS, skill
+        assert all(needed in ROADS and level in LEVELS for needed, level in item.needs), skill
+        for level in item.levels.values():
+            *lessons, project = level
+            assert project.is_project and not any(lesson.is_project for lesson in lessons)
+            assert len(lessons) >= 2, skill
+    for topic in TOPICS.values():
+        assert topic.goal and len(topic.subtopics) >= 2 and topic.hours, topic.id
+        assert topic.is_project or topic.links[0].kind in ("doc", "read", "do"), topic.id
+        # These names must be the ones that the reader of the code uses.
+        skill = next(name for name in NAMES if topic.id.startswith(slug(name) + "/"))
+        assert set(topic.seen) <= set(library_use._LIBRARIES.get(skill, (0, 0, {}))[2]), topic.id
+        assert topic.skill in ("", *NAMES), topic.id
+
+
+def slug(skill):
+    return file_name(skill).removesuffix(".txt").replace(".", "-")
+
+
+def test_links_are_safe_and_nothing_comes_from_roadmap_sh():
     assert all(link.startswith("https://") for link in all_links())
-    assert set(EXTRA) == set(TOPICS) and set(COURSES) == set(NAMES)
     # Its terms allow only a link to its homepage, which is on the website.
     assert not any("roadmap.sh" in link for link in all_links())
-    for topic in TOPICS.values():
-        links = [link.url for link in (*topic.links, *EXTRA[topic.id])]
-        assert len(links) == len(set(links)), topic.id
+    assert len(all_links()) > 500
 
 
-def test_a_roadmap_comes_with_lessons_practice_and_a_course(client, student):
-    open_road(client, student, "Docker")
-    docker = road(client, student, "Docker")
-    step = next(item for item in docker["steps"] if item["id"] == "docker-images")
-    assert [link["source"] for link in step["more"]] == ["Docker Curriculum", "Play with Docker"]
-    assert {link["kind"] for link in step["more"]} == {"practise"}
-    assert [link["kind"] for link in docker["courses"]] == ["watch"]
-    assert docker["steps"][-1]["more"] == []
+def test_a_file_is_read_line_by_line():
+    road_ = read_road(
+        "Python",
+        """
+        @ docs https://docs.python.org/3/
+        needs Linux basic
+        ## basic
+        # Loops | 4
+        Repeat work
+        - for
+        - while
+        skill Testing
+        doc The tutorial | docs/tutorial/
+        watch A course | Someone | abc
+        ! A game | 5
+        Build it
+        - It can be won
+        """,
+    )
+    loops, game = road_.levels["basic"]
+    assert road_.needs == [("Linux", "basic")]
+    assert (loops.id, loops.hours, loops.goal) == ("python/basic/loops", 4, "Repeat work")
+    assert loops.subtopics == ["for", "while"] and loops.skill == "Testing"
+    guide, video, search = loops.links
+    assert (guide.url, guide.source) == (
+        "https://docs.python.org/3/tutorial/",
+        "Python documentation",
+    )
+    assert video.url.endswith("watch?v=abc") and "Python+Loops" in search.url
+    assert game.is_project and game.links == []
 
 
-def test_a_roadmap_skips_what_is_proven_and_shortens_what_is_started(client, student):
-    assert open_road(client, student, "Django").status_code == 204
-    assert open_road(client, student, "React", hours_a_week=10).status_code == 204
-
-    django = road(client, student, "Django")
-    assert django["known"] == ["Python"]
-    assert [step["stage"] for step in django["steps"]] == ["own", "own", "prove", "prove"]
-
+def test_the_score_decides_where_to_start_and_the_reason_is_told(client, student):
+    for skill in ("React", "JavaScript", "Python"):
+        assert open_road(client, student, skill).status_code == 204
     react = road(client, student, "React")
-    assert (react["score"], react["known"], react["hours_a_week"]) == (0, [], 10)
-    first = react["steps"][0]
-    assert (first["title"], first["hours"]) == ("Functions and arrays", 3)
-    assert first["why"].startswith("You have 20 of the 50 points for JavaScript")
+    assert (react["start"], react["score"]) == ("basic", 0)
+    assert react["why"][0] == "We found no React in your work yet, so you start with the basics."
+    assert react["needs"] == [
+        {"skill": "JavaScript", "level": "medium", "score": 20, "ready": False}
+    ]
+    assert not any(level["before_start"] for level in react["levels"])
+    assert "score is 20" in road(client, student, "JavaScript")["why"][0]
+
+    python = road(client, student, "Python")
+    assert python["start"] == "advanced" and "You have proven this skill" in python["why"][0]
+    assert [level["before_start"] for level in python["levels"]] == [True, True, False]
+    # What comes before the start is still there, for someone who wants to learn it again.
+    assert "learn it again" in topics(python, "basic")[0]["why"]
+    assert topics(python, "basic")[0]["links"]
 
 
-def test_a_finished_step_counts_in_every_roadmap(client, student, person):
-    for skill in ("Docker", "Linux"):
-        open_road(client, student, skill)
-    assert mark(client, student, "linux-shell").status_code == 204
-    assert mark(client, student, "linux-shell").status_code == 204
-    assert road(client, student, "Docker")["steps"][0]["done"]
-    assert road(client, student, "Linux")["steps"][0]["done"]
+def test_a_student_can_start_anywhere(client, student):
+    open_road(client, student, "Python", level="basic", hours_a_week=3)
+    python = road(client, student, "Python")
+    assert (python["start"], python["suggested"]) == ("basic", "advanced")
+    assert "You chose to start at the basic level again" in python["why"][0]
+    assert not any(level["before_start"] for level in python["levels"])
+    # Choosing nothing follows the score again.
+    open_road(client, student, "Python")
+    assert road(client, student, "Python")["start"] == "advanced"
+    assert open_road(client, student, "Python", level="expert").status_code == 422
 
-    mark(client, student, "Docker/project")
-    assert [s["done"] for s in road(client, student, "Docker")["steps"]][-2:] == [True, False]
-    assert not any(s["done"] for s in road(client, student, "Linux")["steps"][-2:])
 
-    mark(client, student, "linux-shell", done=False)
-    assert not road(client, student, "Docker")["steps"][0]["done"]
+def test_a_roadmap_knows_what_your_projects_use(client, engine, person):
+    ali, sana = person("student"), person("student")
+    give_scores(engine, ali, React=30, Testing=60)
+    facts = {"files": [{"uses": {"React": ["state", "forms"]}}, {"uses": {"React": ["effects"]}}]}
+    with Session(engine) as db:
+        for number, own in ((1, 5), (2, 0)):
+            # The second project has no commits of Ali, so it says nothing about Ali.
+            used = facts if own else {"files": [{"uses": {"React": ["lazy loading"]}}]}
+            db.add(
+                SavedRepository(
+                    profile_id=ali.id, github_id=number, username="ali", private=False,
+                    pushed_at="2026", reader=1, own_commits=own, commit_days={}, facts=used,
+                )
+            )  # fmt: skip
+        db.commit()
+    open_road(client, ali, "React")
+    react = road(client, ali, "React")
+    assert react["start"] == "medium"
+    why = {t["title"]: (t["why"], t["hours"]) for t in topics(react, "basic")}
+    assert why["State and events"][0] == "Your projects already use state. New for you: lists."
+    assert why["Forms"] == ("Your projects already use forms, so this can be a short review.", 2)
+    medium = {t["title"]: t["why"] for t in topics(react, "medium")}
+    assert medium["Tests"] == "You have proven Testing (60), so this is a review."
+    advanced = {t["title"]: t["why"] for t in topics(react, "advanced")}
+    assert advanced["Speed"] == ""
+    open_road(client, sana, "React")
+    assert topics(road(client, sana, "React"), "basic")[1]["why"] == ""
+
+
+def test_finished_topics_are_kept(client, student, person):
+    topic = "docker/basic/your-first-dockerfile"
+    open_road(client, student, "Docker")
+    assert mark(client, student, topic).status_code == 204
+    assert mark(client, student, topic).status_code == 204
+    done = [t["id"] for t in topics(road(client, student, "Docker"), "basic") if t["done"]]
+    assert done == [topic]
+    # Removing the roadmap does not forget them.
+    assert client.delete("/me/roadmaps/Docker", headers=student.headers).status_code == 204
+    assert client.get("/me/roadmaps", headers=student.headers).json()["roadmaps"] == []
+    open_road(client, student, "Docker")
+    assert topics(road(client, student, "Docker"), "basic")[1]["done"]
+    mark(client, student, topic, done=False)
+    assert not topics(road(client, student, "Docker"), "basic")[1]["done"]
     assert client.get("/me/roadmaps", headers=person("student").headers).json()["roadmaps"] == []
 
 
-def test_a_roadmap_can_be_removed_and_keeps_its_steps(client, student):
-    open_road(client, student, "C#")
-    mark(client, student, "csharp-basics")
-    assert client.delete("/me/roadmaps/C%23", headers=student.headers).status_code == 204
-    assert client.get("/me/roadmaps", headers=student.headers).json()["roadmaps"] == []
-    open_road(client, student, "C#")
-    assert road(client, student, "C#")["steps"][0]["done"]
-
-
 def test_wrong_requests_are_refused(client, student, person):
-    proven = open_road(client, student, "Python")
-    assert proven.status_code == 409
-    assert "already proven Python" in proven.json()["detail"]
     assert open_road(client, student, "Knitting").status_code == 422
     assert open_road(client, student, "Docker", hours_a_week=99).status_code == 422
     assert mark(client, student, "nothing").status_code == 404
-    assert mark(client, student, "Docker/other").status_code == 404
+    assert mark(client, student, "docker/basic/other").status_code == 404
     assert client.get("/me/roadmaps", headers=person("employer").headers).status_code == 403
 
 
@@ -122,7 +190,7 @@ def test_without_jobs_the_goal_says_what_to_learn(client, student):
     wanted = [item["skill"] for item in body["wanted"]]
     assert "Python" not in wanted
     assert {"skill": "Docker", "job": ""} in body["wanted"]
-    assert not {"Python", *wanted} & set(body["others"])
+    assert not set(wanted) & set(body["others"]) and "Python" in body["others"]
 
 
 def test_the_weekly_check_reports_pages_that_are_gone(client, person, monkeypatch):

@@ -17,19 +17,13 @@ from sqlalchemy.orm import Session
 from app.config import ROOT
 from app.db import get_engine
 from app.models import QuizQuestion
-from app.skills import NAMES
+from app.skills import NAMES, file_name
 
 FOLDER = ROOT / "quiz-questions"
 
 
 class WrongQuestion(Exception):
     """Says what is wrong, and where."""
-
-
-def file_name(skill: str) -> str:
-    """Such as "rest-apis.txt" for "REST APIs"."""
-    name = skill.lower().replace("#", "sharp").replace("+", "p")
-    return name.replace(" ", "-").replace(".", "-") + ".txt"
 
 
 def _split(text: str) -> list[list[str]]:

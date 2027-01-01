@@ -1,0 +1,91 @@
+@ fl https://docs.flutter.dev/
+needs Dart medium
+## basic
+# Widgets and layout | 5
+Build one good screen
+- Everything is a widget
+- Row, Column and Stack
+- Padding and sizes
+- Text, images and icons
+seen screens
+doc Flutter: Layouts | fl/ui/layout
+do A first app, step by step | https://codelabs.developers.google.com/codelabs/flutter-codelab-first
+watch Flutter course for beginners | freeCodeCamp | VPvVD8t02U8
+# State and input | 5
+Change the screen when someone does something
+- StatefulWidget and setState
+- Buttons and text fields
+- Forms
+- Lists
+seen state, forms, lists
+doc Flutter: Adding interactivity | fl/ui/interactivity
+doc Flutter: Build a form | fl/cookbook/forms/validation
+# Several screens | 3
+Move through your app
+- Navigator
+- Giving data to a screen
+- Tabs and drawers
+seen navigation
+doc Flutter: Navigation and routing | fl/ui/navigation
+! Tip calculator or habit app | 7
+A small app you would really use
+- Three screens
+- Fits small and large phones
+- Keeps its data after closing
+## medium
+# Data from the internet | 5
+Show live data with loading and errors
+- http and JSON
+- FutureBuilder
+- Loading, errors and trying again
+seen waiting for data
+doc Flutter: Fetch data from the internet | fl/cookbook/networking/fetch-data
+doc Flutter: JSON and serialization | fl/data-and-backend/serialization/json
+# State for the whole app | 5
+Share data between screens
+- Why setState is not enough
+- Provider, Riverpod or Bloc
+- Splitting screens from logic
+seen shared state
+doc Flutter: State management | fl/data-and-backend/state-mgmt/intro
+doc Riverpod: Getting started | https://riverpod.dev/docs/introduction/getting_started
+# Data on the phone | 4
+Work without internet
+- shared_preferences
+- SQLite
+- Keeping secrets safe
+doc Flutter: Persist data with SQLite | fl/cookbook/persistence/sqlite
+! Weather or news app | 12
+Live data that still works offline
+- Shows the last data without internet
+- Pull to refresh
+- Large text does not break a screen
+## advanced
+# Tests and design | 5
+Ship without fear
+- Unit and widget tests
+- Integration tests
+- App architecture
+doc Flutter: Testing | fl/testing/overview
+doc Flutter: App architecture | fl/app-architecture
+# Movement and speed | 5
+Make it feel smooth
+- Animations
+- Finding slow frames
+- Your own drawing
+seen animation, own drawing
+doc Flutter: Animations | fl/ui/animations
+doc Flutter: Performance | fl/perf
+# Phone features and stores | 6
+Use the phone, and publish
+- Camera, location and notifications
+- Firebase
+- Building and signing
+- The store pages
+doc Firebase: Add to Flutter | https://firebase.google.com/docs/flutter/setup
+doc Flutter: Release an Android app | fl/deployment/android
+! App for a real group | 25
+For a class, a club or a shop
+- Accounts and live data
+- Notifications
+- Tested by ten people, with what you changed after it

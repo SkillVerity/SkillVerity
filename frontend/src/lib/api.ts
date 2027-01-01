@@ -275,21 +275,23 @@ export type CompanyJob = {
 };
 
 /** A free page or video that teaches something. */
-export type LearningLink = { title: string; source: string; url: string; kind: "read" | "practise" | "watch" };
+export type LearningLink = { kind: "doc" | "read" | "do" | "watch"; title: string; source: string; url: string };
 
-export type RoadmapStep = {
+export type RoadLevel = "basic" | "medium" | "advanced";
+
+/** One thing to learn, or the project at the end of a level. */
+export type RoadTopic = {
   id: string;
-  /** Needed before the skill, part of the skill, or proof of it. */
-  stage: "first" | "own" | "prove";
   title: string;
+  is_project: boolean;
   goal: string;
+  /** What is special for this student. Empty when there is nothing to say. */
   why: string;
   hours: number;
   done: boolean;
-  /** The official guides. */
+  /** For a project: what it must be able to do. */
+  subtopics: string[];
   links: LearningLink[];
-  /** Easier lessons and practice. */
-  more: LearningLink[];
 };
 
 export type Roadmap = {
@@ -297,10 +299,12 @@ export type Roadmap = {
   score: number;
   for_myself: boolean;
   hours_a_week: 3 | 6 | 10;
-  known: string[];
-  steps: RoadmapStep[];
-  /** Whole courses for the skill. */
-  courses: LearningLink[];
+  start: RoadLevel;
+  /** The level that the score suggests. */
+  suggested: RoadLevel;
+  why: string[];
+  needs: { skill: string; level: RoadLevel; score: number; ready: boolean }[];
+  levels: { name: RoadLevel; before_start: boolean; topics: RoadTopic[] }[];
 };
 
 export type Roadmaps = {

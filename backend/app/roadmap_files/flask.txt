@@ -1,0 +1,94 @@
+@ fl https://flask.palletsprojects.com/en/stable/
+@ mg https://blog.miguelgrinberg.com/post/the-flask-mega-tutorial-part-
+needs Python medium
+## basic
+# Routes and templates | 4
+Show a few pages
+- A first app
+- Routes with a parameter
+- Jinja templates
+- Static files
+seen routes, templates
+doc Flask: Quickstart | fl/quickstart/
+do The Flask Mega-Tutorial, part 1 | mg/i-hello-world
+watch Flask, full tutorial | freeCodeCamp | Z1RJmh_OqeA
+# Forms | 4
+Read what someone typed, safely
+- GET and POST
+- Flask-WTF
+- CSRF
+- Messages
+doc Flask-WTF: Quickstart | https://flask-wtf.readthedocs.io/en/1.2.x/quickstart/
+do Mega-Tutorial: Web forms | mg/iii-web-forms
+# Data | 4
+Keep what people write
+- SQLite
+- Flask-SQLAlchemy
+- Sessions and cookies
+seen a database, sessions
+doc Flask-SQLAlchemy: Quick start | https://flask-sqlalchemy.readthedocs.io/en/stable/quickstart/
+do Mega-Tutorial: Database | mg/iv-database
+! Link collection | 6
+Save links with tags
+- Search by tag
+- Checks every address
+- A small own style
+## medium
+# Structure | 4
+Split a growing app
+- The app factory
+- Blueprints
+- Settings
+- Migrations
+seen blueprints
+doc Flask: Application factories | fl/patterns/appfactories/
+doc Flask: Blueprints | fl/blueprints/
+# Accounts | 5
+Show people only their own things
+- Flask-Login
+- Hashing passwords
+- Checking the owner
+seen sign-in
+doc Flask-Login | https://flask-login.readthedocs.io/en/latest/
+do Mega-Tutorial: User logins | mg/v-user-logins
+# JSON and tests | 5
+Serve other apps, and check yourself
+- JSON answers
+- Error pages
+- The test client
+seen JSON answers, errors
+skill Testing
+doc Flask: Testing | fl/testing/
+doc Flask: Handling errors | fl/errorhandling/
+! Forum | 12
+Topics, answers and votes
+- One vote for each person
+- Blueprints and migrations
+- Tests for rights
+## advanced
+# Background work and caching | 5
+Keep pages quick
+- Celery
+- Flask-Caching
+- Limiting requests
+doc Flask: Background tasks with Celery | fl/patterns/celery/
+doc Flask-Limiter | https://flask-limiter.readthedocs.io/en/stable/
+# Online | 5
+Put it on a real server
+- Gunicorn and a proxy
+- Docker
+- Logs
+skill Docker
+doc Flask: Deploying to production | fl/deploying/
+doc Flask: Logging | fl/logging/
+# Safety | 4
+Close the common holes
+- Security headers
+- Cookies
+- Keeping packages up to date
+doc Flask: Security considerations | fl/web-security/
+! Small business app | 20
+Customers, invoices and PDF files for a real shop
+- Roles for the owner and the staff
+- PDFs made in the background
+- Online with HTTPS and backups

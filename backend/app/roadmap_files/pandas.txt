@@ -1,0 +1,100 @@
+@ pd https://pandas.pydata.org/docs/
+@ bk https://jakevdp.github.io/PythonDataScienceHandbook/
+@ w3 https://www.w3schools.com/python/pandas/
+needs Python basic
+## basic
+# Tables | 3
+Load a file and look at it
+- Series and DataFrame
+- read_csv and read_excel
+- head, info and describe
+- Jupyter notebooks
+seen reading data
+doc pandas: 10 minutes to pandas | pd/user_guide/10min.html
+read pandas for beginners | w3/default.asp
+watch pandas, complete tutorial | Keith Galli | vmEHCJofslg
+# Choose rows and columns | 4
+Find what you need
+- loc and iloc
+- Conditions
+- Sorting
+- New columns
+seen choosing rows
+doc pandas: Selecting a subset | pd/getting_started/intro_tutorials/03_subset_data.html
+read Data indexing and selection | bk/03.02-data-indexing-and-selection.html
+# Clean data | 4
+Repair a messy file
+- Missing values
+- Repeated rows
+- Wrong types
+- Text columns
+seen cleaning
+doc pandas: Missing data | pd/user_guide/missing_data.html
+read Cleaning data | w3/pandas_cleaning.asp
+! Clean a real file | 6
+Open data about Pakistan, ready to use
+- Say what you changed and why
+- A notebook that others can run
+- Five facts from the data
+## medium
+# Groups and totals | 5
+Answer questions about groups
+- groupby
+- agg with several results
+- Pivot tables
+seen groups, reshaping
+doc pandas: Group by | pd/user_guide/groupby.html
+read Aggregation and grouping | bk/03.08-aggregation-and-grouping.html
+do Exercises with real data | https://github.com/guipsamora/pandas_exercises
+# Join tables and dates | 5
+Bring several files together
+- merge and concat
+- Keys that do not fit
+- Dates and times
+- Totals for each month
+seen joining tables, dates
+doc pandas: Merge, join and concatenate | pd/user_guide/merging.html
+doc pandas: Time series | pd/user_guide/timeseries.html
+# Charts | 4
+Show what you found
+- Choosing the right chart
+- Matplotlib and seaborn
+- Honest axes
+doc pandas: Chart visualization | pd/user_guide/visualization.html
+doc seaborn: Introduction | https://seaborn.pydata.org/tutorial/introduction.html
+! Report with a story | 10
+One question, answered with three files
+- Merged data with a check of the keys
+- Four clear charts
+- One page that a manager understands
+## advanced
+# Large and fast | 5
+Work with more rows than you thought
+- Working on whole columns
+- Types that save memory
+- Parts of a file
+- Parquet and Polars
+seen saving data
+doc pandas: Scaling to large datasets | pd/user_guide/scale.html
+doc Polars: Getting started | https://docs.pola.rs/user-guide/getting-started/
+# Data you can trust | 5
+Turn a notebook into something that runs every day
+- Functions instead of cells
+- Checks on the data
+- Tests
+- A database as source and goal
+skill Testing
+doc pandas: SQL databases | pd/user_guide/io.html#sql-queries
+doc pandera | https://pandera.readthedocs.io/en/stable/
+# From data to answers | 5
+Know if a difference is real
+- Samples and spread
+- Comparing groups
+- A first model with scikit-learn
+doc scikit-learn: Getting started | https://scikit-learn.org/stable/getting_started.html
+read Think Stats | https://greenteapress.com/wp/think-stats-3e/
+! Dashboard that updates itself | 18
+Fresh data every day, with charts on a page
+- Runs by itself, for example on GitHub
+- Stops with a clear message when the data is wrong
+- Online for everyone

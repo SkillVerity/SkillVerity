@@ -1,0 +1,91 @@
+@ do https://docs.docker.com/
+needs Linux basic
+## basic
+# What a container is | 3
+Run software without installing it
+- Images and containers
+- docker run, ps, logs and stop
+- Ports
+- Docker Hub
+doc Docker: What is a container? | do/get-started/docker-concepts/the-basics/what-is-a-container/
+do Docker in the browser, nothing to install | https://labs.play-with-docker.com/
+watch Docker for beginners, full course | TechWorld with Nana | 3c-iBn73dDE
+# Your first Dockerfile | 5
+Package your own app
+- FROM, COPY, RUN and CMD
+- Layers and the build cache
+- .dockerignore
+- Names and versions of an image
+doc Docker: Writing a Dockerfile | do/get-started/docker-concepts/building-images/writing-a-dockerfile/
+doc Dockerfile reference | do/reference/dockerfile/
+read Docker from the start | https://docker-curriculum.com/
+# Keep the data | 3
+Stop a container without losing anything
+- Volumes
+- Folders of your computer
+- Settings from the environment
+doc Docker: Volumes | do/engine/storage/volumes/
+! Your app in a container | 5
+Take a project you have and package it
+- Starts with one command
+- Builds fast when only the code changed
+- The commands are in the readme
+## medium
+# Docker Compose | 5
+Start an app and its database together
+- Services
+- Names instead of addresses
+- Waiting until the database is ready
+- .env files
+doc Docker Compose quickstart | do/compose/gettingstarted/
+doc Compose file reference | do/reference/compose-file/
+# Small and safe images | 5
+Ship only what the app needs
+- Multi-stage builds
+- Slim base images
+- Not running as root
+- Scanning for known holes
+doc Docker: Multi-stage builds | do/build/building/multi-stage/
+doc Docker: Building best practices | do/build/building/best-practices/
+# When it does not work | 4
+Find the reason quickly
+- logs, exec and inspect
+- Networks
+- Health checks
+- Cleaning up disk space
+doc Docker: Networking overview | do/engine/network/
+doc Docker: View container logs | do/engine/logging/
+! Full stack with Compose | 9
+A website, an API, a database and a cache
+- One command starts everything
+- Images under 200 MB
+- Nothing runs as root
+## advanced
+# Build on GitHub | 5
+Let a robot build and publish your image
+- GitHub Actions
+- A registry
+- Cache between builds
+- Images for other processors
+doc Docker: GitHub Actions | do/build/ci/github-actions/
+doc GitHub: Publishing Docker images | https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images
+# Under the surface | 5
+Know what makes a container a container
+- Namespaces and cgroups
+- Limits for memory and processor
+- Secrets
+doc Docker: Resource constraints | do/engine/containers/resource_constraints/
+doc Docker: Security | do/engine/security/
+# On a real server | 6
+Put it online and keep it running
+- Restart rules
+- A reverse proxy with HTTPS
+- Updates without a break
+- When Kubernetes is worth it
+doc Docker: Compose in production | do/compose/how-tos/production/
+doc Caddy: Getting started | https://caddyserver.com/docs/getting-started
+! Online with one push | 15
+A push to GitHub tests, builds and updates your server
+- HTTPS
+- The old version comes back when the new one fails
+- Logs and a check that it is alive

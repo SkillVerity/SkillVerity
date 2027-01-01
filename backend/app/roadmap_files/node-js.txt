@@ -1,0 +1,110 @@
+@ no https://nodejs.org/
+@ ex https://expressjs.com/en/
+@ fs https://fullstackopen.com/en/
+needs JavaScript medium
+needs REST APIs basic
+## basic
+# JavaScript outside the browser | 3
+Run a script on your computer
+- node and npm
+- Modules
+- package.json and scripts
+- Arguments and the environment
+doc Node.js: Introduction | no/learn/getting-started/introduction-to-nodejs
+watch Node.js and Express, full course | freeCodeCamp | Oe421EPjeBE
+# Files and waiting | 4
+Read and write without stopping everything
+- fs with promises
+- async and await
+- Errors
+- Paths
+seen files
+doc Node.js: Reading files | no/learn/manipulating-files/reading-files-with-nodejs
+doc Node.js: The event loop | no/learn/asynchronous-work/event-loop-timers-and-nexttick
+# A first server | 5
+Answer requests with Express
+- Routes
+- Query values and bodies
+- JSON answers
+- Status codes
+seen routes
+doc Express: Basic routing | ex/starter/basic-routing.html
+do A server, with exercises | fs/part3/node_js_and_express
+! Notes API | 6
+Create, read, change and delete notes
+- Saved in a file
+- Right status codes
+- A file with example requests
+## medium
+# A database | 5
+Keep data for real
+- PostgreSQL or MongoDB
+- Queries without injection
+- Migrations
+- A layer between routes and data
+doc node-postgres | https://node-postgres.com/
+doc Prisma: Quickstart | https://www.prisma.io/docs/getting-started
+# Middleware and errors | 4
+Do things before and after each route
+- Middleware
+- Routers
+- One place for errors
+- Checking input with Zod
+seen steps before a route, routers, errors, checking input
+doc Express: Using middleware | ex/guide/using-middleware.html
+doc Express: Error handling | ex/guide/error-handling.html
+# Sign-in | 5
+Know who asks
+- Hashing passwords
+- Sessions or JWT
+- Roles
+- Limiting tries
+seen sign-in
+doc OWASP: Password storage | https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+do Token authentication, with exercises | fs/part4/token_authentication
+# Tests | 4
+Check the API by itself
+- The built-in test runner
+- Testing routes with supertest
+- A test database
+skill Testing
+doc Node.js: Test runner | no/api/test.html
+do Testing the backend | fs/part4/testing_the_backend
+! Task manager API | 12
+Teams, tasks and rights
+- People see only the tasks of their team
+- Tests for rights and wrong input
+- Described with OpenAPI
+## advanced
+# Live and background work | 6
+Do more than answer requests
+- WebSockets
+- Queues such as BullMQ
+- Streams
+- Scheduled work
+seen live connections
+doc Socket.IO: Get started | https://socket.io/get-started/chat
+doc BullMQ | https://docs.bullmq.io/
+doc Node.js: Streams | no/learn/modules/how-to-use-streams
+# Safe and fast | 5
+Stay up under pressure
+- Security habits
+- Finding what blocks the event loop
+- Caching
+- Several processes
+doc Express: Security best practices | ex/advanced/best-practice-security.html
+doc Node.js: Do not block the event loop | no/learn/asynchronous-work/dont-block-the-event-loop
+# Larger apps | 5
+Keep the code clear when it grows
+- NestJS or your own layers
+- Logging
+- Settings
+- Docker
+skill Docker
+doc NestJS: First steps | https://docs.nestjs.com/first-steps
+read Node.js best practices | https://github.com/goldbergyoni/nodebestpractices
+! Chat with rooms | 18
+Messages that arrive at once, on several servers
+- History in a database
+- Works with two copies of the server
+- Load test with the result in the readme

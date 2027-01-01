@@ -1,0 +1,94 @@
+@ my https://dev.mysql.com/doc/refman/8.4/en/
+@ w3 https://www.w3schools.com/mysql/
+## basic
+# Tables and rows | 4
+Make a table, fill it and read it
+- Installing MySQL
+- Types for columns
+- INSERT, UPDATE and DELETE
+- SELECT with WHERE and ORDER BY
+seen reading, adding, changing, deleting, tables
+doc MySQL tutorial | my/tutorial.html
+read MySQL for beginners | w3/mysql_intro.asp
+watch SQL course for beginners | Programming with Mosh | 7S_tz1z_5bA
+# Several tables together | 5
+Split data into tables and join it again
+- Primary and foreign keys
+- INNER and LEFT JOIN
+- Many to many
+seen joining tables
+doc MySQL: JOIN | my/join.html
+read Joins with examples | w3/mysql_join.asp
+do SQL lessons with exercises | https://sqlbolt.com/
+# Groups and totals | 4
+Answer a question with one query
+- COUNT, SUM and AVG
+- GROUP BY and HAVING
+- NULL
+- Subqueries
+doc MySQL: Examples of common queries | my/examples.html
+read GROUP BY | w3/mysql_groupby.asp
+! Database for a clinic | 6
+Doctors, patients and visits
+- At least four tables with keys
+- Ten questions answered with SQL
+- A drawing of the tables in the readme
+## medium
+# Rules and transactions | 5
+Stop wrong data from coming in
+- Foreign keys with actions
+- UNIQUE and CHECK
+- Transactions with InnoDB
+- Prepared statements
+seen several steps at once, safe input
+doc MySQL: Foreign keys | my/create-table-foreign-keys.html
+doc MySQL: START TRANSACTION and COMMIT | my/commit.html
+# Indexes and slow queries | 6
+Find out why a query is slow, and repair it
+- How an index works
+- EXPLAIN
+- Indexes on several columns
+- The slow query log
+doc MySQL: How MySQL uses indexes | my/mysql-indexes.html
+doc MySQL: EXPLAIN | my/using-explain.html
+read How indexes make queries fast | https://use-the-index-luke.com/
+# Stronger queries | 5
+Do more in one question
+- WITH queries
+- Window functions
+- JSON columns
+- Views
+doc MySQL: Window functions | my/window-functions.html
+doc MySQL: WITH | my/with.html
+! Shop with reports | 10
+Orders, stock and a monthly report
+- Stock can never go below zero
+- Load 100,000 rows and make the slowest query fast
+- Show EXPLAIN before and after
+## advanced
+# Many users at once | 5
+Keep data right when everyone writes
+- Isolation levels
+- Locks and deadlocks
+- Connection pools
+doc MySQL: InnoDB locking | my/innodb-locking.html
+doc MySQL: Transaction isolation levels | my/innodb-transaction-isolation-levels.html
+# Running it for real | 5
+Keep the data safe for years
+- Backups, and restoring them
+- Users and rights
+- Changing a large table
+doc MySQL: Backup and recovery | my/backup-and-recovery.html
+doc MySQL: Access control | my/access-control.html
+# Growing | 5
+Serve more visitors than one server can
+- Replication
+- Partitions
+- Reading from copies
+doc MySQL: Replication | my/replication.html
+doc MySQL: Partitioning | my/partitioning.html
+! Two servers, one shop | 14
+Your shop with a copy for reading
+- Replication between two containers
+- A backup that you restored once
+- A test with many buyers at once

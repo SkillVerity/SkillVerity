@@ -1,0 +1,81 @@
+@ ts https://www.typescriptlang.org/docs/handbook/
+@ w3 https://www.w3schools.com/typescript/
+needs JavaScript medium
+## basic
+# First types | 4
+Let the computer find wrong values for you
+- Setting up TypeScript
+- string, number, boolean and arrays
+- What the compiler tells you
+- Why to avoid any
+doc TypeScript handbook: The basics | ts/2/basic-types.html
+read TypeScript for beginners | w3/typescript_intro.php
+watch TypeScript course for beginners | Academind | BwuLxPH8IDs
+# Functions and objects | 4
+Say what goes in and what comes out
+- Types for parameters and results
+- Interfaces and type names
+- Optional and read-only fields
+- null and undefined
+doc TypeScript handbook: Everyday types | ts/2/everyday-types.html
+doc TypeScript handbook: Object types | ts/2/objects.html
+do Small exercises | https://exercism.org/tracks/typescript
+! Move a small project to TypeScript | 5
+Take something you built in JavaScript and add types
+- No any is left
+- strict is turned on
+- Write down two mistakes the types found
+## medium
+# Unions and narrowing | 5
+Handle a value that can be several things
+- Union types
+- typeof, in and your own checks
+- Discriminated unions
+- never for a case you forgot
+doc TypeScript handbook: Narrowing | ts/2/narrowing.html
+read Union types | w3/typescript_union_types.php
+# Generics | 5
+Write one function that works for many types
+- Type parameters
+- Limits with extends
+- keyof
+- Partial, Pick, Omit and Record
+doc TypeScript handbook: Generics | ts/2/generics.html
+doc Utility types | ts/utility-types.html
+do Type challenges | https://github.com/type-challenges/type-challenges
+# Data from outside | 4
+Never trust what an API sends
+- Why as is not a check
+- Checking data with Zod
+- Types from packages
+- tsconfig settings that matter
+doc Zod | https://zod.dev/
+doc What is a tsconfig.json | ts/tsconfig-json.html
+! Typed client for an API | 8
+A small library that calls an API and gives typed answers
+- Every answer is checked before it is used
+- Errors have their own type
+- Tests for good and bad answers
+## advanced
+# Types that build types | 6
+Describe rules that simple types cannot
+- Conditional types and infer
+- Mapped types
+- Template literal types
+doc Conditional types | ts/2/conditional-types.html
+doc Mapped types | ts/2/mapped-types.html
+# TypeScript in a large project | 5
+Keep building fast when the code grows
+- Project references
+- Linting with typescript-eslint
+- Moving old JavaScript step by step
+- Writing your own type files
+doc Project references | ts/project-references.html
+doc typescript-eslint: Getting started | https://typescript-eslint.io/getting-started/
+doc Migrating from JavaScript | ts/migrating-from-javascript.html
+read Effective TypeScript blog | https://effectivetypescript.com/
+! A library with great types | 12
+Publish a small package that helps others write less wrong code
+- Wrong use shows an error in the editor
+- Tests for the types too
+- Builds and tests run on GitHub

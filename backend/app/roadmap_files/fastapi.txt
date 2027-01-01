@@ -1,0 +1,96 @@
+@ fa https://fastapi.tiangolo.com/
+needs Python medium
+needs REST APIs basic
+## basic
+# First endpoints | 3
+Answer a request in five lines
+- Starting the app
+- Path and query values
+- The page /docs
+- Status codes
+seen endpoints
+doc FastAPI: First steps | fa/tutorial/first-steps/
+doc FastAPI: Query parameters | fa/tutorial/query-params/
+watch Build an API with Python | freeCodeCamp | 0sOvCWFmrtA
+# Check the input | 4
+Refuse what is wrong, with no extra code
+- Pydantic models
+- Limits for fields
+- What the answer looks like
+- Errors
+seen checked input, errors
+doc FastAPI: Request body | fa/tutorial/body/
+doc FastAPI: Handling errors | fa/tutorial/handling-errors/
+# Dependencies and files | 4
+Share code between endpoints
+- Depends
+- APIRouter
+- Uploads
+seen dependencies, routers, files or live data
+doc FastAPI: Dependencies | fa/tutorial/dependencies/
+doc FastAPI: Bigger applications | fa/tutorial/bigger-applications/
+! Expenses API | 6
+Save and read what you spend
+- Every field is checked
+- A monthly total
+- Good examples on the /docs page
+## medium
+# A database | 5
+Keep data for real
+- SQLAlchemy or SQLModel
+- A session for each request
+- Migrations with Alembic
+doc FastAPI: SQL databases | fa/tutorial/sql-databases/
+doc Alembic: Tutorial | https://alembic.sqlalchemy.org/en/latest/tutorial.html
+# Sign-in | 5
+Show people only their own things
+- Hashing passwords
+- Tokens
+- Roles
+- Checking the owner
+seen sign-in
+doc FastAPI: Security | fa/tutorial/security/
+# Tests | 4
+Check the API by itself
+- TestClient
+- Replacing a dependency
+- A test database
+skill Testing
+doc FastAPI: Testing | fa/tutorial/testing/
+do An app with tests | https://testdriven.io/blog/fastapi-crud/
+! Booking API | 12
+Rooms and bookings with accounts
+- No double bookings
+- Tests for rights and wrong input
+- Migrations from an empty database
+## advanced
+# async and background work | 5
+Know when async helps
+- async def or def
+- Background tasks
+- WebSockets
+- Middleware
+seen background work, middleware
+doc FastAPI: Concurrency and async | fa/async/
+doc FastAPI: WebSockets | fa/advanced/websockets/
+# Online | 5
+Put it on a real server
+- Workers
+- Docker
+- Settings
+- Logs and health checks
+skill Docker
+doc FastAPI: Deployment | fa/deployment/
+doc FastAPI: In containers | fa/deployment/docker/
+# Serve a model | 5
+Turn machine learning into a service
+- Loading a model once
+- Long work in a queue
+- Streaming an answer
+doc FastAPI: Lifespan events | fa/advanced/events/
+read A complete project to read | https://github.com/fastapi/full-stack-fastapi-template
+! Service for a real app | 20
+The backend of a website or phone app you would use
+- Accounts, database and background work
+- Load test with the result in the readme
+- A push to GitHub tests it and puts it online

@@ -1,0 +1,86 @@
+@ php https://www.php.net/manual/en/
+@ w3 https://www.w3schools.com/php/
+@ right https://phptherightway.com/
+## basic
+# First page and values | 4
+Make a page that the server writes
+- PHP on your computer
+- Variables and text
+- PHP inside HTML
+- Arrays
+doc PHP manual: A simple tutorial | php/tutorial.php
+read PHP for beginners | w3/php_intro.asp
+watch PHP, full course | freeCodeCamp | OK_JCtrrv-c
+# Decisions, loops and functions | 4
+Show other things to other people
+- if and match
+- foreach
+- Functions with types
+- include and require
+doc PHP manual: Control structures | php/language.control-structures.php
+do Small exercises | https://exercism.org/tracks/php
+# Forms | 4
+Read what someone typed, safely
+- GET and POST
+- Checking the input
+- htmlspecialchars
+- Showing mistakes next to the field
+doc PHP manual: Dealing with forms | php/tutorial.forms.php
+read Form validation | w3/php_form_validation.asp
+! Guest book | 5
+A page where visitors leave a message
+- Checks every field
+- HTML that someone types is shown as text
+- Messages are kept in a file
+## medium
+# A database with PDO | 5
+Save data so that nobody can break in
+- Connecting with PDO
+- Prepared statements
+- Create, read, update and delete
+- Transactions
+doc PHP manual: Prepared statements | php/pdo.prepared-statements.php
+read Safe queries | w3/php_mysql_prepared_statements.asp
+# Classes and Composer | 5
+Organise your code, and use packages
+- Classes and interfaces
+- Namespaces
+- Composer and autoloading
+- Exceptions
+doc PHP manual: Classes and objects | php/language.oop5.php
+doc Composer: Basic usage | https://getcomposer.org/doc/01-basic-usage.md
+read PHP: The Right Way | right
+# Sign-in and sessions | 4
+Know who is asking
+- password_hash and password_verify
+- Sessions and cookies
+- CSRF tokens
+doc PHP manual: Password hashing | php/book.password.php
+doc PHP manual: Sessions | php/book.session.php
+! Blog with accounts | 10
+People sign up, write posts and change only their own
+- PDO with prepared statements
+- CSRF protection on every form
+- Classes loaded by Composer
+## advanced
+# Structure and tests | 6
+Build like a framework does
+- Routing and controllers
+- Dependency injection
+- Tests with PHPUnit
+- PSR rules
+doc PHPUnit: Writing tests | https://docs.phpunit.de/en/12.5/writing-tests-for-phpunit.html
+doc PHP-FIG: PSR standards | https://www.php-fig.org/psr/
+# Safety and speed | 5
+Keep a public site safe and quick
+- The most common attacks
+- OPcache
+- Caching
+- Static analysis with PHPStan
+doc OWASP: PHP configuration cheat sheet | https://cheatsheetseries.owasp.org/cheatsheets/PHP_Configuration_Cheat_Sheet.html
+doc PHPStan: Getting started | https://phpstan.org/user-guide/getting-started
+! Your own small framework | 15
+Routing, a container and templates in a few files
+- A demo app that uses it
+- PHPUnit tests
+- PHPStan without errors

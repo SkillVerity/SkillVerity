@@ -26,9 +26,8 @@ from app.config import get_settings
 from app.db import get_engine
 from app.events import OFFICIAL, codeforces, official, online_events, pakistan_hackathons
 from app.job_boards import employers, jooble, remote_jobs_org
-from app.learning_links import address_to_check
 from app.models import Job, Opportunity, SourceRun
-from app.roadmaps import all_links
+from app.roadmaps import address_to_check, all_links
 from app.source_tools import (
     TOO_SENIOR,
     SourceProblem,

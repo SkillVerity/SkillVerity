@@ -1,0 +1,77 @@
+@ gi https://git-scm.com/book/en/v2/
+@ gh https://docs.github.com/en/
+## basic
+# Save your work in commits | 3
+Record changes and read the history
+- init, status, add and commit
+- Good messages
+- log and diff
+- .gitignore
+doc Pro Git: Recording changes | gi/Git-Basics-Recording-Changes-to-the-Repository
+read How to write a commit message | https://cbea.ms/git-commit/
+watch Git and GitHub for beginners | freeCodeCamp | RGOj5yH7evk
+# Undo a mistake | 3
+Go back without losing anything
+- restore
+- amend
+- revert and reset
+- stash
+doc Pro Git: Undoing things | gi/Git-Basics-Undoing-Things
+read When something went wrong | https://ohshitgit.com/
+# GitHub | 3
+Put your work online
+- push, pull and clone
+- SSH keys
+- A good readme
+doc GitHub: Hello World | gh/get-started/start-your-journey/hello-world
+doc GitHub: About readmes | gh/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes
+! Your profile on GitHub | 3
+Show who you are and your best work
+- A profile readme
+- Three pinned projects with good readmes
+- No passwords in any history
+## medium
+# Branches and merging | 4
+Work on something without breaking the rest
+- switch and branch
+- merge
+- Solving a conflict
+- rebase, and when not to
+doc Pro Git: Branching and merging | gi/Git-Branching-Basic-Branching-and-Merging
+doc Pro Git: Rebasing | gi/Git-Branching-Rebasing
+do Git as a game | https://learngitbranching.js.org/
+# Working in a team | 4
+Change a shared project with others
+- Pull requests
+- Reviewing code
+- Forks
+- Issues
+doc GitHub flow | gh/get-started/using-github/github-flow
+do Hands-on lessons | https://learn.github.com/skills
+! First change in an open project | 6
+Repair something small in a project of someone else
+- A branch and a pull request
+- Follow the rules of the project
+- Answer the review
+## advanced
+# Inside Git | 4
+Know what a commit really is
+- Objects and references
+- reflog
+- bisect to find a bug
+- Interactive rebase
+doc Pro Git: Git internals | gi/Git-Internals-Plumbing-and-Porcelain
+doc Pro Git: Debugging with Git | gi/Git-Tools-Debugging-with-Git
+# Robots for your project | 5
+Let GitHub check every push
+- GitHub Actions
+- Protected branches
+- Releases and tags
+- Secrets
+doc GitHub Actions: Quickstart | gh/actions/get-started/quickstart
+doc GitHub: Protected branches | gh/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+! A project that checks itself | 7
+Tests, style and releases without your hands
+- A red check blocks merging
+- A tag makes a release
+- Works for a project with two people

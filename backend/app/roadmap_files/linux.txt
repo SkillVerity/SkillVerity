@@ -1,0 +1,91 @@
+@ dg https://www.digitalocean.com/community/tutorials/
+@ mit https://missing.csail.mit.edu/2020/
+## basic
+# Files and folders | 3
+Find your way without a mouse
+- cd, ls, cp, mv and rm
+- Reading files with cat and less
+- Paths
+- Getting help with man
+do Ubuntu: The Linux command line for beginners | https://ubuntu.com/tutorials/command-line-for-beginners
+read The shell, with exercises | mit/course-shell/
+watch Linux, crash course for beginners | freeCodeCamp | ROjZy1WbCIA
+# Text and pipes | 3
+Get an answer out of a large file
+- grep and find
+- Pipes and redirects
+- sort, uniq and wc
+- Editing with nano or vim
+read Data wrangling | mit/data-wrangling/
+do A game that teaches commands | https://overthewire.org/wargames/bandit/
+# Users and rights | 3
+Decide who may do what
+- chmod and chown
+- sudo
+- Users and groups
+- Installing software
+read Linux permissions | dg/an-introduction-to-linux-permissions
+! Report from a log file | 4
+One script that answers five questions about a log
+- The busiest hour and the most common error
+- Works for any file name
+- Clear message when the file is missing
+## medium
+# Bash scripts | 5
+Let the computer do boring work
+- Variables and arguments
+- if and loops
+- Exit codes
+- cron
+read Shell tools and scripting | mit/shell-tools/
+read Cron | dg/how-to-use-cron-to-automate-tasks-ubuntu-1804
+do Check your scripts | https://www.shellcheck.net/
+# Networking and SSH | 4
+Know how a request reaches a server
+- Addresses, ports and DNS
+- ssh and keys
+- curl and ss
+- A firewall with ufw
+read Use SSH to connect | dg/how-to-use-ssh-to-connect-to-a-remote-server
+read How names become addresses, as a comic | https://dnsimple.com/comics/how-dns-works/
+# Services and logs | 5
+Keep an app running, and find out why it stopped
+- systemctl
+- Writing a unit file
+- journalctl
+- Processes, memory and disk
+read systemd units | dg/understanding-systemd-units-and-unit-files
+read systemctl | dg/how-to-use-systemctl-to-manage-systemd-services-and-units
+read journalctl | dg/how-to-use-journalctl-to-view-and-manipulate-systemd-logs
+! Your own web server | 8
+A small website on a Linux machine
+- Starts by itself after a restart
+- Only the needed ports are open
+- A backup every night
+## advanced
+# A safe server | 5
+Make it hard to break in
+- No passwords for SSH
+- Updates by themselves
+- Least rights
+- fail2ban
+read Initial server setup | dg/initial-server-setup-with-ubuntu
+doc Ubuntu: Security | https://ubuntu.com/server/docs/explanation/security/
+# When a server is slow | 6
+Find the cause step by step
+- CPU, memory, disk and network
+- strace and lsof
+- Limits
+read Linux performance | https://www.brendangregg.com/linuxperf.html
+do Repair a broken server | https://sadservers.com/
+# Servers as code | 6
+Build a server again in minutes
+- Ansible
+- cloud-init
+- Monitoring
+doc Ansible: Getting started | https://docs.ansible.com/ansible/latest/getting_started/index.html
+! Server from nothing with one command | 14
+Delete it and have it back in ten minutes
+- Ansible does everything
+- HTTPS and a firewall
+- An alert when the disk is almost full

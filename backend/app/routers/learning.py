@@ -1,30 +1,25 @@
 """Roadmaps: what to learn for a skill, starting from what the student has proven already."""
 
-import math
 from collections import Counter
-from collections.abc import Iterable
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth import Student
 from app.db import DbSession
 from app.job_sources import LINKS
-from app.learning_links import COURSES, EXTRA, Link
-from app.models import FinishedStep, Profile, Roadmap, SourceRun
+from app.models import Evaluation, FinishedStep, Profile, Roadmap, SkillScoreRow, SourceRun
 from app.open_lists import trend_rows
-from app.roadmaps import README_GUIDE, ROADS, TOPICS, Topic
+from app.roadmap_plan import About, make_roadmap
+from app.roadmaps import ROADS, TOPICS
 from app.routers.jobs import latest_scores, matched_jobs
 from app.schemas import (
-    LinkOut,
     Quarter,
     RoadmapIn,
-    RoadmapOut,
     RoadmapsOut,
     StepIn,
-    StepOut,
     TrendOut,
     TrendsOut,
     WantedSkill,
@@ -40,103 +35,77 @@ WANTED = 6
 QUARTERS = 9
 
 
-def _links(links: Iterable[Link]) -> list[LinkOut]:
-    return [LinkOut(**vars(link)) for link in links]
+# Which parts of each library the student's own code uses. The database picks them out, because
+# the saved facts of all projects together are large.
+_USED = text("""
+    select distinct use.key as skill, part
+    from app.read_repositories repository,
+        jsonb_array_elements(repository.facts -> 'files') file,
+        jsonb_each(file -> 'uses') use,
+        jsonb_array_elements_text(use.value) part
+    where repository.profile_id = :id and repository.own_commits > 0
+""")
 
 
-def _topic_step(topic: Topic, stage: str, done: set[str], has: int = 0, skill: str = "") -> StepOut:
-    hours, why = topic.hours, topic.why if stage == "first" else ""
-    if stage == "first" and has:
-        hours = math.ceil(hours / 2)
-        why = f"You have {has} of the {PROVEN_FROM} points for {skill}, so this is a short review."
-    return StepOut(
-        id=topic.id,
-        stage=stage,
-        title=topic.title,
-        goal=topic.goal,
-        why=why,
-        hours=hours,
-        done=topic.id in done,
-        links=_links(topic.links),
-        more=_links(EXTRA[topic.id]),
+def _about(db: Session, student: Profile, jobs: Counter[str]) -> About:
+    used: dict[str, set[str]] = {}
+    for skill, part in db.execute(_USED, {"id": student.id}):
+        used.setdefault(skill, set()).add(part)
+    newest = (
+        select(Evaluation.id)
+        .where(Evaluation.profile_id == student.id, Evaluation.status == "scored")
+        .order_by(Evaluation.created_at.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    rows = db.scalars(select(SkillScoreRow).where(SkillScoreRow.evaluation_id == newest))
+    finished = select(FinishedStep.step).where(FinishedStep.profile_id == student.id)
+    return About(
+        scores={
+            row.skill: {"total": row.total, "quiz": row.quiz, "github": row.github, "cv": row.cv}
+            for row in rows
+        },
+        used=used,
+        jobs=jobs,
+        done=set(db.scalars(finished)),
     )
 
 
-def _steps(skill: str, scores: dict[str, int], done: set[str]) -> list[StepOut]:
-    road = ROADS[skill]
-    first = [
-        _topic_step(TOPICS[topic], "first", done, scores.get(needed, 0), needed)
-        for needed, topic in road.first
-        if scores.get(needed, 0) < PROVEN_FROM
-    ]
-    own = [_topic_step(TOPICS[topic], "own", done) for topic in road.own]
-    project, practice = f"{skill}/project", f"{skill}/practice"
-    prove = [
-        StepOut(
-            id=project,
-            stage="prove",
-            title="Put a project on GitHub",
-            goal=f"Publish something you built with {skill}, with clear steps to run it",
-            why="",
-            hours=2,
-            done=project in done,
-            links=_links([README_GUIDE]),
-        ),
-        StepOut(
-            id=practice,
-            stage="prove",
-            title="Practise interview questions",
-            goal="Explain what you built in your own words",
-            why="",
-            hours=1,
-            done=practice in done,
-            links=[],
-        ),
-    ]
-    return [*first, *own, *prove]
-
-
-def _wanted(db: Session, student: Profile, scores: dict[str, int]) -> list[WantedSkill]:
-    """The skills the student's best jobs ask for most often, then those of the goal."""
+def _wanted(
+    db: Session, student: Profile, scores: dict[str, int]
+) -> tuple[list[WantedSkill], Counter[str]]:
+    """The skills the student's best jobs ask for most often, then those of the goal. Also how
+    many jobs ask for each skill."""
     count: Counter[str] = Counter()
+    missing: Counter[str] = Counter()
     best: dict[str, str] = {}
     for job, fit in matched_jobs(db, student, scores) if scores else []:
         for skill in fit.skills:
-            if not skill.proven and skill.skill in ROADS:
-                count[skill.skill] += 1
+            count[skill.skill] += 1
+            if not skill.proven:
+                missing[skill.skill] += 1
                 best.setdefault(skill.skill, f"{job.title} at {job.company_name}")
-    if count:
-        return [WantedSkill(skill=name, job=best[name]) for name, _ in count.most_common(WANTED)]
+    if missing:
+        names = [name for name, _ in missing.most_common(WANTED)]
+        return [WantedSkill(skill=name, job=best[name]) for name in names], count
     goal = RULES["goals"].get(student.goal, [])
-    return [WantedSkill(skill=name, job="") for name in goal if scores.get(name, 0) < PROVEN_FROM]
+    wanted = [WantedSkill(skill=name, job="") for name in goal if scores.get(name, 0) < PROVEN_FROM]
+    return wanted, count
 
 
 @router.get("")
 def read_roadmaps(student: Student, db: DbSession) -> RoadmapsOut:
-    scores = latest_scores(db, student)
-    done = set(db.scalars(select(FinishedStep.step).where(FinishedStep.profile_id == student.id)))
+    wanted, jobs = _wanted(db, student, latest_scores(db, student))
+    about = _about(db, student, jobs)
     rows = db.scalars(
         select(Roadmap).where(Roadmap.profile_id == student.id).order_by(Roadmap.created_at)
     )
-    wanted = _wanted(db, student, scores)
     names = {item.skill for item in wanted}
     return RoadmapsOut(
         wanted=wanted,
-        others=[name for name in ROADS if name not in names and scores.get(name, 0) < PROVEN_FROM],
+        others=[name for name in ROADS if name not in names],
         roadmaps=[
-            RoadmapOut(
-                skill=row.skill,
-                score=scores.get(row.skill, 0),
-                for_myself=row.for_myself,
-                hours_a_week=row.hours_a_week,
-                known=[
-                    name
-                    for name in dict.fromkeys(needed for needed, _ in ROADS[row.skill].first)
-                    if scores.get(name, 0) >= PROVEN_FROM
-                ],
-                steps=_steps(row.skill, scores, done),
-                courses=_links(COURSES[row.skill]),
-            )
+            make_roadmap(row.skill, about, row.level, row.for_myself, row.hours_a_week)
             for row in rows
             if row.skill in ROADS
         ],
@@ -149,20 +118,13 @@ def open_roadmap(body: RoadmapIn, student: Student, db: DbSession) -> None:
     if body.skill not in ROADS:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "We have no checked learning links for this skill yet. Choose one from the list.",
-        )
-    score = latest_scores(db, student).get(body.skill, 0)
-    if score >= PROVEN_FROM:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"You have already proven {body.skill}, with a score of {score}."
-            " Choose a skill you still need.",
+            "We have no roadmap for this skill yet. Choose one from the list.",
         )
     row = insert(Roadmap).values(profile_id=student.id, **body.model_dump())
     db.execute(
         row.on_conflict_do_update(
             index_elements=[Roadmap.profile_id, Roadmap.skill],
-            set_={"hours_a_week": row.excluded.hours_a_week},
+            set_={"hours_a_week": row.excluded.hours_a_week, "level": row.excluded.level},
         )
     )
     db.commit()
@@ -177,8 +139,7 @@ def remove_roadmap(skill: str, student: Student, db: DbSession) -> None:
 
 @router.put("/steps", status_code=status.HTTP_204_NO_CONTENT)
 def mark_step(body: StepIn, student: Student, db: DbSession) -> None:
-    skill, _, part = body.step.partition("/")
-    if body.step not in TOPICS and not (skill in ROADS and part in ("project", "practice")):
+    if body.step not in TOPICS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This step was not found.")
     if body.done:
         db.execute(

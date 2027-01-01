@@ -1,0 +1,94 @@
+@ af https://airflow.apache.org/docs/apache-airflow/stable/
+@ as https://www.astronomer.io/docs/airflow/
+needs Python medium
+needs Linux basic
+## basic
+# What Airflow does | 3
+Know when a cron job is not enough
+- Workflows and tasks
+- Starting Airflow with Docker
+- The web page
+doc Airflow: Quick start | af/start.html
+doc Airflow: Running in Docker | af/howto/docker-compose/index.html
+watch Airflow for beginners, full course | coder2j | K9AnJ9_ZAXE
+# Your first Dag | 4
+Run one task every morning
+- @dag and @task
+- Schedules
+- Logs
+- Starting it by hand
+seen workflows, tasks, schedules
+doc Airflow 101 | af/tutorial/fundamentals.html
+do A first pipeline, step by step | as/get-started-with-airflow
+# Order and results | 4
+Connect tasks
+- >> and the order
+- XComs
+- Trying again
+- Messages when something fails
+seen order of tasks, sharing results, trying again
+doc Airflow: Dags | af/core-concepts/dags.html
+doc Airflow: XComs | af/core-concepts/xcoms.html
+! Weather every morning | 7
+Load, clean and save the weather of five cities
+- Three tasks in the right order
+- Tries again when the API is down
+- Running a day twice gives no repeated rows
+## medium
+# Safe to run again | 5
+Repair last week without a mess
+- Data intervals
+- Loading one day at a time
+- Backfill
+- Upserts
+doc Airflow: Dag runs | af/core-concepts/dag-run.html
+read How to write good Dags | as/dag-best-practices
+# Connections and sensors | 5
+Work with databases, files and clouds
+- Connections and variables
+- Hooks and operators
+- Sensors
+- Secrets
+seen waiting for something, connections
+doc Airflow: Managing connections | af/howto/connection.html
+doc Airflow: Sensors | af/core-concepts/sensors.html
+# Tests | 4
+Find mistakes before the night does
+- Testing that a Dag loads
+- Testing the code of a task
+- Checks on the data
+skill Testing
+doc Airflow: Best practices | af/best-practices.html
+! Shop numbers every night | 12
+From an app database to a table for reports
+- Loads only the new day
+- Checks the data, and stops when it is wrong
+- A message to you when it fails
+## advanced
+# Dags that build themselves | 5
+Handle a hundred tables with little code
+- Dynamic task mapping
+- Assets: start when data is ready
+- Task groups
+doc Airflow: Dynamic task mapping | af/authoring-and-scheduling/dynamic-task-mapping.html
+doc Airflow: Asset-aware scheduling | af/authoring-and-scheduling/asset-scheduling.html
+# Running it for real | 6
+Keep it alive for a team
+- Executors
+- Pools and limits
+- Updates of Dags from Git
+- Watching it
+doc Airflow: Executors | af/core-concepts/executor/index.html
+doc Airflow: Production deployment | af/administration-and-deployment/production-deployment.html
+# The rest of the data world | 6
+Know the tools around it
+- dbt
+- Spark, the idea
+- Data warehouses
+doc dbt: Quickstarts | https://docs.getdbt.com/docs/get-started-dbt
+doc Spark: Quick start | https://spark.apache.org/docs/latest/quick-start.html
+! Small data platform | 25
+Several sources, one clean warehouse and a dashboard
+- dbt for the tables
+- Everything starts with Docker Compose
+- A page that explains each table

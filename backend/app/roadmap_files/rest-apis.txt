@@ -1,0 +1,90 @@
+@ mdn https://developer.mozilla.org/en-US/docs/Web/HTTP/
+## basic
+# How the web talks | 3
+Know what a request and an answer are made of
+- Address, method, headers and body
+- Status codes
+- JSON
+- HTTPS
+doc MDN: Overview of HTTP | mdn/Guides/Overview
+doc MDN: HTTP status codes | mdn/Reference/Status
+watch APIs for beginners | freeCodeCamp | GZvSYJDk-us
+# Use an API | 3
+Ask a real API for data
+- Requests with curl or Postman
+- Query values
+- API keys
+- Reading the documentation of an API
+do Send requests to a free test API | https://jsonplaceholder.typicode.com/guide/
+doc curl: The art of scripting | https://curl.se/docs/httpscripting.html
+# Design the addresses | 4
+Plan addresses that others understand at once
+- Nouns for addresses, methods for actions
+- GET, POST, PUT, PATCH and DELETE
+- The right status code
+- Lists in pages
+doc MDN: HTTP request methods | mdn/Reference/Methods
+read What REST means | https://restfulapi.net/
+! Plan and build an API for a library | 8
+Books, members and loans, in any language
+- Write the addresses down before you code
+- Every mistake has a clear answer
+- A file with example requests
+## medium
+# Check input and answer clearly | 4
+Never trust what comes in
+- Checking types and sizes
+- One form for all errors
+- Filtering and sorting
+- Repeating a request safely
+doc Microsoft: Web API design best practices | https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
+read Best practices for REST API design | https://stackoverflow.blog/2020/03/02/best-practices-for-rest-api-design/
+# Sign-in and rights | 5
+Know who asks, and what they may do
+- Sessions and tokens
+- JWT
+- OAuth 2, the idea
+- Checking the owner of each record
+doc OWASP: REST security cheat sheet | https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html
+read Introduction to JSON Web Tokens | https://www.jwt.io/introduction
+read OAuth 2 simplified | https://aaronparecki.com/oauth-2-simplified/
+# Describe your API | 3
+Let others use it without asking you
+- OpenAPI
+- Examples for every endpoint
+- Versions
+doc OpenAPI: Getting started | https://learn.openapis.org/
+doc Swagger: OpenAPI guide | https://swagger.io/docs/specification/v3_0/about/
+! API with accounts | 12
+Your library API, now with sign-in
+- Members see only their own loans
+- OpenAPI page with examples
+- Tests for wrong and missing rights
+## advanced
+# Speed and limits | 5
+Serve many people without breaking
+- Caching headers
+- Rate limits
+- Work in the background
+- Webhooks
+doc MDN: HTTP caching | mdn/Guides/Caching
+read Scaling your API with rate limiters | https://stripe.com/blog/rate-limiters
+# Attacks on APIs | 5
+Find the holes before others do
+- The OWASP top 10 for APIs
+- Testing your own API for holes
+- Secrets and logs
+doc OWASP: API Security Top 10 | https://api-security.owasp.org/editions/2023/en/0x11-t10/
+do Find mistakes in a practice API | https://portswigger.net/web-security/api-testing
+# Other ways to talk | 4
+Know when REST is not the best choice
+- GraphQL
+- gRPC
+- WebSockets and server-sent events
+doc GraphQL: Introduction | https://graphql.org/learn/
+doc MDN: Server-sent events | https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events
+! API that strangers can use | 16
+A public API with keys, limits and a status page
+- Keys with a limit for each
+- Load test with the result in the readme
+- A change log and two versions

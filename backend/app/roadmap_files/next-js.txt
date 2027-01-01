@@ -1,0 +1,96 @@
+@ nx https://nextjs.org/
+needs React medium
+needs JavaScript medium
+## basic
+# Pages and layouts | 4
+Make a small site with linked pages
+- Files become pages
+- Layouts
+- Link and navigation
+- Pages with a parameter
+seen pages, layouts, navigation, pages with a parameter
+doc Next.js: Layouts and pages | nx/docs/app/getting-started/layouts-and-pages
+do Learn Next.js, the App Router course | nx/learn/dashboard-app
+watch Next.js for beginners | Programming with Mosh | ZVnjOPwW4ZA
+# Server and client components | 4
+Know where your code runs
+- What runs on the server
+- When you need "use client"
+- Passing data between them
+doc Next.js: Server and client components | nx/docs/app/getting-started/server-and-client-components
+read The React you need first | nx/learn/react-foundations
+# Styles, images and fonts | 3
+Make it look good and load fast
+- CSS modules and Tailwind
+- next/image
+- next/font
+seen images and fonts
+doc Next.js: CSS | nx/docs/app/getting-started/css
+doc Next.js: Images | nx/docs/app/getting-started/images
+! Website for a real shop | 7
+Five pages for a shop near you
+- A page for each product from one file
+- Quick on a phone
+- Online on Vercel
+## medium
+# Load data | 5
+Read data on the server
+- async components
+- Loading and error files
+- Streaming
+- Caching, and asking again
+seen loading and errors
+doc Next.js: Fetching data | nx/docs/app/getting-started/fetching-data
+doc Next.js: Error handling | nx/docs/app/getting-started/error-handling
+# Forms and changes | 5
+Save what someone typed
+- Server actions
+- Checking on the server
+- Showing mistakes
+- Refreshing a page after a change
+seen server actions
+doc Next.js: Updating data | nx/docs/app/getting-started/mutating-data
+do Mutating data, step by step | nx/learn/dashboard-app/mutating-data
+# Accounts | 5
+Show people only their own things
+- Sessions and cookies
+- Checking on every page and action
+- A sign-in library
+doc Next.js: Authentication | nx/docs/app/guides/authentication
+doc Auth.js: Getting started | https://authjs.dev/getting-started
+! Notes with accounts | 12
+Sign up, write and share notes
+- Nobody can open the notes of another person by address
+- A database
+- Works without JavaScript for the main form
+## advanced
+# Found and fast | 5
+Be found by Google, and load in a second
+- Metadata and sitemaps
+- Pages made in advance
+- Core Web Vitals
+- Measuring the bundle
+seen page details for search
+doc Next.js: Metadata | nx/docs/app/getting-started/metadata-and-og-images
+read Web Vitals | https://web.dev/articles/vitals
+# API routes and background work | 4
+Serve other apps too
+- Route handlers
+- Webhooks
+- Work after the answer
+seen API routes
+doc Next.js: Route handlers | nx/docs/app/getting-started/route-handlers
+# Ready for real users | 5
+Keep it safe and running
+- Security headers
+- Tests with Playwright
+- Your own server with Docker
+- Watching errors
+skill Docker
+doc Next.js: Production checklist | nx/docs/app/guides/production-checklist
+doc Next.js: Self-hosting | nx/docs/app/guides/self-hosting
+! Booking site | 22
+People book a time and pay in test mode
+- No double bookings
+- Emails for each booking
+- Browser tests for the whole way

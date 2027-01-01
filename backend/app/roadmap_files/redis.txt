@@ -1,0 +1,83 @@
+@ re https://redis.io/docs/latest/develop/
+## basic
+# Keys and values | 3
+Store and read your first values
+- Starting Redis
+- SET, GET and DEL
+- Names for keys
+- An end time with EX
+seen saving values, reading values, an end time
+doc Redis: Keys and values | re/using-commands/keyspace/
+do Install it and try the first commands | https://redis.io/tutorials/howtos/quick-start/
+watch Redis course | freeCodeCamp | XCsS_NVAa1g
+# Data types | 4
+Choose the right shape for the job
+- Hashes
+- Lists
+- Sets and sorted sets
+- Counters
+seen hashes, lists and queues, counting
+doc Redis: Data types | re/data-types/
+# Redis in your app | 3
+Use it from code
+- A client library
+- Text to objects and back
+- When Redis is off
+doc Redis: Connect with client libraries | re/clients/
+! Leaderboard | 5
+Scores of a game, always in order
+- A sorted set
+- The place of each player
+- Scores of this week end by themselves
+## medium
+# Caching | 5
+Make the slowest page of an app fast
+- Look in the cache first
+- When to remove a value
+- Many requests at the moment a value ends
+- What to do when memory is full
+doc Redis: Key eviction | re/reference/eviction/
+read How a cache works in an app | https://redis.io/tutorials/howtos/solutions/microservices/caching/
+read Good habits for caching | https://aws.amazon.com/caching/best-practices/
+# Limits, locks and sessions | 5
+Solve common problems of a website
+- Limiting requests
+- Sessions
+- A lock for one worker
+- Pipelines and transactions
+seen several steps at once
+doc Redis: Pipelining | re/using-commands/pipelining/
+doc Redis: Transactions | re/using-commands/transactions/
+# Messages | 4
+Let parts of an app talk to each other
+- Publish and subscribe
+- Streams
+- A job queue
+seen messages
+doc Redis: Pub/Sub | re/pubsub/
+doc Redis: Streams | re/data-types/streams/
+! Faster website | 9
+Take an app with a database and add a cache
+- Times before and after in the readme
+- Still works when Redis is off
+- A limit for sign-in tries
+## advanced
+# Keeping data and growing | 5
+Know what you lose when it stops
+- Snapshots and the append-only file
+- Replicas and Sentinel
+- Cluster
+doc Redis: Persistence | https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/
+doc Redis: Replication | https://redis.io/docs/latest/operate/oss_and_stack/management/replication/
+# Scripts and memory | 4
+Do more in one step, with less memory
+- Lua scripts
+- Measuring memory
+- Finding slow commands
+doc Redis: Lua scripts | re/programmability/eval-intro/
+doc Redis: Memory optimization | https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/
+! Job queue for several workers | 12
+Streams, tries again and a page with numbers
+- No job is lost when a worker stops
+- Failed jobs are tried three times
+- A load test

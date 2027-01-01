@@ -9,7 +9,8 @@ export async function openRoadmap(_: ActionState, form: FormData): Promise<Actio
   const skill = text(form, "skill");
   const for_myself = text(form, "for") === "myself";
   if (!skill) return { error: for_myself ? "Type a skill first." : "Choose a skill first." };
-  const json = { skill, for_myself, hours_a_week: Number(text(form, "hours")) };
+  // Without a level, the score decides where the roadmap starts.
+  const json = { skill, for_myself, hours_a_week: Number(text(form, "hours")), level: text(form, "level") || null };
   const result = await change(() => api("/me/roadmaps", { method: "POST", json }));
   if (result.error) return result;
   redirect(`/roadmaps?skill=${encodeURIComponent(skill)}#roadmap`);

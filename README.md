@@ -2,7 +2,7 @@
 
 A web platform for students, fresh graduates and employers in Pakistan. It replaces unproven CV claims with skill scores backed by evidence from CVs, GitHub and LeetCode, then uses those scores for job matching and hiring.
 
-Fixed, configurable formulas produce every score and ranking. AI only extracts skills, explains gaps, structures roadmaps and runs mock interviews. A person always makes the hiring decision.
+Fixed, configurable formulas produce every score and ranking. AI only extracts skills, explains gaps and runs mock interviews. A person always makes the hiring decision.
 
 ## What works now
 
@@ -13,7 +13,7 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **CV autofill:** reads an uploaded CV with fixed rules and fills in the details form. If the student agrees, an AI service fills in the rest. Nothing is saved until the student has checked it
 - **Skill scores:** reads public GitHub projects and the CV, lets the student check the skills found, then scores each one and shows where every point came from
 - **Jobs:** companies we have checked post jobs, and more come from Himalayas, Jobicy, RemoteJobs.org and employers in Pakistan. Each job shows how well the student fits and why. Students can also check any job ad they paste
-- **Roadmaps:** what to learn for each of the 32 skills we know, in order, with links to free official guides. A roadmap skips what the student has proven, remembers finished steps, and every link is checked once a week. Each step has official guides, easier lessons and practice, and each skill has a free course. We link to these pages and never copy them
+- **Roadmaps:** a path for each of the 32 skills we know, with a basic, medium and advanced level. Each level has topics in order, their subtopics, free documentation, articles, videos and practice, and a project at the end. Fixed rules make it personal: the score suggests the level to start at, topics that the student's own projects already use are marked, and every suggestion says why. A student can always start at another level, also to learn something again. We wrote the text ourselves, in `backend/app/roadmap_files/`. No AI is used, and every link is checked once a week.
 - **Trends:** how many developers in Pakistan use each technology and how fast it grows, beside the student's scores and job matches. The figures are GitHub's open data
 - **Similar jobs:** each job page lists jobs about the same kind of work, found with embeddings (pgvector). The model is small and runs on our own server. It never changes a score or a match
 - **Practice interviews:** three questions for every skill, by text or voice. With an AI service, students see which points they covered and get a follow-up question. Without one, they compare the answer with the points themselves. Practice never changes a score

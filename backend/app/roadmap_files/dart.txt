@@ -1,0 +1,83 @@
+@ dart https://dart.dev/
+## basic
+# First program and values | 4
+Write Dart in the browser
+- Variables, final and const
+- Types and text
+- Functions with named parameters
+- Null safety
+doc Dart: Introduction to Dart | dart/language
+do Dart in the browser | https://dartpad.dev/
+watch Dart, full course | freeCodeCamp | Ej_Pcr4uC2Q
+# Collections and loops | 4
+Keep many values together
+- Lists, sets and maps
+- for and for-in
+- where and map
+- Collection if and for
+doc Dart: Collections | dart/language/collections
+do Dart cheatsheet with exercises | dart/resources/dart-cheatsheet
+# Classes | 5
+Describe real things in code
+- Constructors
+- Named and factory constructors
+- Inheritance
+- Enums
+doc Dart: Classes | dart/language/classes
+doc Dart: Constructors | dart/language/constructors
+! Shopping list in the terminal | 5
+Add items, tick them off and see the total
+- Classes for items
+- Saves to a file
+- No ! where a check is possible
+## medium
+# Waiting for data | 5
+Load data and handle a failure
+- Future, async and await
+- try and catch
+- Streams
+- JSON
+doc Dart: Asynchronous programming | dart/libraries/async/async-await
+doc Dart: Using streams | dart/libraries/async/using-streams
+# Packages and tests | 4
+Use code from others, and check your own
+- pub.dev and pubspec.yaml
+- Your own library files
+- The test package
+- Formatting and the analyzer
+doc Dart: How to use packages | dart/tools/pub/packages
+doc Dart: Testing | dart/tools/testing
+# Modern Dart | 5
+Use the newer parts of the language
+- Records
+- Patterns and switch expressions
+- Sealed classes
+- Mixins and extensions
+doc Dart: Patterns | dart/language/patterns
+doc Dart: Records | dart/language/records
+! Currency tool | 8
+A command that changes money with live rates
+- Loads rates from a free API
+- Works with the last rates when offline
+- Tests without the internet
+## advanced
+# Isolates and speed | 5
+Do heavy work without blocking
+- The event loop
+- Isolates
+- Measuring
+doc Dart: Concurrency | dart/language/concurrency
+doc Dart: Isolates | dart/language/isolates
+# Dart outside Flutter | 5
+Build tools and servers
+- Command-line apps
+- A server with shelf
+- Generating code with build_runner
+doc Dart: Write command-line apps | dart/learn/tutorial
+doc Dart: Write HTTP servers | dart/server
+read Effective Dart | dart/effective-dart
+! Package on pub.dev | 12
+A small package that solves one problem well
+- Documented with examples
+- Full score from the pub.dev checks
+- Tests run on GitHub

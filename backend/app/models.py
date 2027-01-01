@@ -417,6 +417,8 @@ class Roadmap(Base):
     # The student chose it, instead of a job that asks for it.
     for_myself: Mapped[bool] = mapped_column(server_default=text("false"))
     hours_a_week: Mapped[int]
+    # Where the student chose to start. Empty: follow the score.
+    level: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -426,7 +428,7 @@ class FinishedStep(Base):
     profile_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey(Profile.id, ondelete="CASCADE"), primary_key=True
     )
-    # A topic, or "Docker/project" for a step that belongs to one roadmap.
+    # The id of a topic or project, such as "docker/basic/keep-the-data".
     step: Mapped[str] = mapped_column(primary_key=True)
     finished_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

@@ -1,0 +1,94 @@
+@ la https://laravel.com/docs/
+needs PHP medium
+## basic
+# Routes and Blade | 4
+Show a few pages
+- A new project
+- Routes
+- Blade templates and components
+- Controllers
+seen routes, controllers
+doc Laravel: Routing | la/routing
+doc Laravel: Blade templates | la/blade
+do 30 days to learn Laravel | https://laracasts.com/series/30-days-to-learn-laravel-11
+watch 30 days to learn Laravel | Laracasts | SqTdHCTWqks
+# Models and migrations | 5
+Describe data and save it
+- Migrations
+- Eloquent
+- Factories and seeders
+seen models, queries
+doc Laravel: Eloquent | la/eloquent
+doc Laravel: Migrations | la/migrations
+# Forms | 4
+Save what someone typed, safely
+- Validation
+- CSRF
+- Old input and messages
+- Mass assignment
+seen checking input
+doc Laravel: Validation | la/validation
+! Job board | 8
+Companies post jobs and people search them
+- Filters by city and kind
+- Every form is checked
+- Filled with test data by one command
+## medium
+# Relations | 5
+Connect your data
+- hasMany and belongsTo
+- Many to many
+- Eager loading
+- Scopes
+seen relations
+doc Laravel: Eloquent relationships | la/eloquent-relationships
+# Accounts and rights | 5
+Show people only their own things
+- Starter kits
+- Middleware
+- Gates and policies
+seen sign-in
+doc Laravel: Authentication | la/authentication
+doc Laravel: Authorization | la/authorization
+# APIs and tests | 5
+Serve a phone app, and check yourself
+- API resources
+- Sanctum
+- Feature tests with Pest
+skill Testing
+doc Laravel: API resources | la/eloquent-resources
+doc Laravel: Testing | la/testing
+! Event tickets | 14
+Organisers sell tickets, and people buy them
+- Never more tickets than places
+- Policies for organisers
+- Feature tests
+## advanced
+# Queues and events | 5
+Move slow work out of the page
+- Jobs and queues
+- Events and listeners
+- Scheduled tasks
+- Notifications
+seen background work
+doc Laravel: Queues | la/queues
+doc Laravel: Task scheduling | la/scheduling
+# Fast pages | 4
+Serve many visitors
+- Caching
+- Finding slow queries
+- Octane, the idea
+doc Laravel: Cache | la/cache
+doc Laravel: Telescope | la/telescope
+# Online | 5
+Put it on a real server
+- Optimising for production
+- Workers that stay alive
+- Updates without a break
+doc Laravel: Deployment | la/deployment
+doc Laravel: Horizon | la/horizon
+! Shop with payments in test mode | 22
+Products, a cart, orders and invoices
+- Stock stays right with many buyers
+- Emails from a queue
+- Online with HTTPS

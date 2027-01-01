@@ -1,0 +1,94 @@
+@ lc https://www.learncpp.com/cpp-tutorial/
+@ pro https://www.programiz.com/cpp-programming/
+@ ref https://en.cppreference.com/w/cpp/
+## basic
+# First program and values | 5
+Write, compile and run C++
+- A compiler and an editor
+- Types and variables
+- Input and output
+- How a program is built
+doc LearnCpp: Structure of a program | lc/statements-and-the-structure-of-a-program/
+read C++ for beginners | https://www.w3schools.com/cpp/cpp_intro.asp
+watch C++, full course for beginners | freeCodeCamp | vLnPwxZdW4Y
+# Decisions, loops and functions | 5
+Split work into small steps
+- if and switch
+- Loops
+- Functions and parameters
+- Header files
+doc LearnCpp: Introduction to functions | lc/introduction-to-functions/
+read For loops | pro/for-loop
+do Small exercises | https://exercism.org/tracks/cpp
+# Vectors and text | 5
+Keep many values together
+- std::vector
+- std::string
+- Range-based for
+- References and const
+doc LearnCpp: Introduction to std::vector | lc/introduction-to-stdvector-and-list-constructors/
+read Vectors | pro/vectors
+! Grade book | 6
+A program that reads marks and shows results
+- Reads from a file
+- Shows the average and the best student
+- Handles a wrong line in the file
+## medium
+# Classes | 6
+Describe real things in code
+- Constructors and destructors
+- private and public
+- Operator overloading
+- Inheritance and virtual
+doc LearnCpp: Introduction to classes | lc/introduction-to-classes/
+read Classes and objects | pro/object-class
+# Memory | 6
+Know who owns each piece of memory
+- Stack and heap
+- Pointers
+- unique_ptr and shared_ptr
+- RAII
+doc LearnCpp: Smart pointers and move semantics | lc/introduction-to-smart-pointers-move-semantics/
+read Pointers | pro/pointers
+# The standard library | 5
+Use what is there before you write your own
+- map, set and unordered_map
+- Algorithms: sort, find and count
+- Lambdas
+- Iterators
+doc cppreference: Containers | ref/container
+doc cppreference: Algorithms | ref/algorithm
+! Game in the terminal | 10
+Snake or Tetris with classes
+- No new and delete in your code
+- Saves the high score
+- Builds with CMake
+## advanced
+# Templates and modern C++ | 6
+Write code that works for many types
+- Function and class templates
+- Move semantics
+- constexpr
+- Concepts
+doc LearnCpp: Function templates | lc/function-templates/
+read C++ Core Guidelines | https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines
+# Threads | 6
+Use all cores without mistakes
+- std::thread and jthread
+- Mutex and lock_guard
+- Atomic values
+- Data races
+doc cppreference: Concurrency support | ref/thread
+# Tools for quality | 5
+Find mistakes that you cannot see
+- CMake
+- AddressSanitizer
+- GoogleTest
+- Finding slow code
+doc CMake tutorial | https://cmake.org/cmake/help/latest/guide/tutorial/index.html
+doc GoogleTest primer | https://google.github.io/googletest/primer.html
+! Your own key-value store | 18
+A small database that keeps values in memory and on disk
+- Several clients at the same time
+- No leaks with AddressSanitizer
+- Tests and a benchmark

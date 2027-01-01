@@ -1,0 +1,85 @@
+@ mo https://www.mongodb.com/docs/manual/
+## basic
+# Documents and collections | 3
+Save a few documents and look at them
+- Documents and fields
+- Atlas or a local server
+- _id
+- MongoDB Compass
+doc MongoDB: Getting started | mo/tutorial/getting-started/
+read MongoDB for beginners | https://www.w3schools.com/mongodb/
+watch MongoDB tutorial, part 1 | Net Ninja | ExcRbA7fy_A
+# Find and change | 4
+Read, add, change and delete
+- find and findOne
+- Operators such as $gt and $in
+- $set and $push
+- Sorting and limits
+seen reading, adding, changing, deleting
+doc MongoDB: CRUD operations | mo/crud/
+doc MongoDB: Query documents | mo/tutorial/query-documents/
+# Use it from your app | 4
+Connect code to the database
+- A driver or Mongoose
+- A schema
+- Handling a lost connection
+seen a schema
+doc Mongoose: Getting started | https://mongoosejs.com/docs/index.html
+! Recipe book | 6
+Recipes with ingredients, tags and comments
+- Search by tag and ingredient
+- A schema with rules
+- A small page or command to use it
+## medium
+# Plan the data | 5
+Decide what belongs in one document
+- Embedding or referencing
+- One to many
+- Lists that grow without end
+- $lookup
+seen linked data
+doc MongoDB: Data modeling | mo/data-modeling/
+read Building with patterns | https://www.mongodb.com/company/blog/building-with-patterns-a-summary
+# Aggregation | 5
+Answer questions about your data
+- $match, $group and $sort
+- $project and $unwind
+- $lookup in a pipeline
+seen reports
+doc MongoDB: Aggregation | mo/aggregation/
+# Indexes | 4
+Make the slow queries fast
+- Single and compound indexes
+- explain
+- Text search
+- Indexes that end documents by themselves
+seen indexes
+doc MongoDB: Indexes | mo/indexes/
+doc MongoDB: Explain results | mo/reference/explain-results/
+! Store with reports | 10
+Orders and a report page made with aggregation
+- Top products of each month
+- 100,000 orders, and explain before and after
+- The reasons for your data model in the readme
+## advanced
+# Changes that belong together | 4
+Keep data right when something fails
+- Atomic updates
+- Transactions
+- Change streams
+doc MongoDB: Transactions | mo/core/transactions/
+doc MongoDB: Change streams | mo/changeStreams/
+# Running it for real | 5
+Keep the data safe and available
+- Replica sets
+- Backups
+- Users and rights
+- Sharding, the idea
+doc MongoDB: Replication | mo/replication/
+doc MongoDB: Security checklist | mo/administration/security-checklist/
+doc MongoDB: Sharding | mo/sharding/
+! Live dashboard | 14
+Numbers that change on the page when data changes
+- Change streams to the browser
+- A replica set in Docker
+- It goes on when one server stops

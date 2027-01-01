@@ -1,0 +1,93 @@
+@ tf https://www.tensorflow.org/
+@ gg https://developers.google.com/machine-learning/crash-course/
+needs Python medium
+needs Pandas basic
+## basic
+# What a model learns | 5
+Know the idea before the code
+- Data, model and loss
+- Training and testing
+- Gradient descent
+- What a neural network is
+doc Google: Machine Learning Crash Course | gg/
+watch What a neural network is | 3Blue1Brown | aircAruvnKk
+do A network to play with | https://playground.tensorflow.org/
+# Your first model | 4
+Read handwritten numbers
+- Tensors
+- Sequential and layers
+- compile and fit
+- evaluate
+seen models, layers, training, testing a model
+doc TensorFlow: Quickstart for beginners | tf/tutorials/quickstart/beginner
+watch TensorFlow 2, complete course | freeCodeCamp | tPYj3fFJGjk
+# Pictures | 5
+Sort pictures into classes
+- Convolution layers
+- Preparing pictures
+- Reading a learning curve
+doc TensorFlow: Basic classification | tf/tutorials/keras/classification
+doc TensorFlow: Convolutional network | tf/tutorials/images/cnn
+! Sort your own pictures | 8
+Two or three things you photographed yourself
+- A test set that the model never saw
+- The pictures it got wrong, and why
+- A notebook that others can run
+## medium
+# Too good to be true | 5
+See when a model only remembers
+- Overfitting
+- Dropout
+- Stopping early
+- Changed copies of pictures
+seen early stopping
+doc TensorFlow: Overfit and underfit | tf/tutorials/keras/overfit_and_underfit
+read When a model only remembers | gg/overfitting/overfitting
+# Start from a trained model | 5
+Get good results with little data
+- Transfer learning
+- Fine-tuning
+- Where to find models
+seen ready-made models
+doc TensorFlow: Transfer learning | tf/tutorials/images/transfer_learning
+# Feed and save | 5
+Train faster, and use it later
+- tf.data
+- Saving and loading
+- TensorBoard
+- Precision, recall and the confusion matrix
+seen prepared data, saving a model
+doc TensorFlow: tf.data | tf/guide/data
+doc TensorFlow: Save and load | tf/tutorials/keras/save_and_load
+! Plant or food helper | 14
+Say what is in a picture, with a page to try it
+- Transfer learning
+- Results for each class
+- Says "I do not know" when it is unsure
+## advanced
+# Text and time | 6
+Work with more than pictures
+- Words as numbers
+- Attention and transformers
+- Time series
+doc TensorFlow: Text classification | tf/tutorials/keras/text_classification
+doc TensorFlow: Transformer | tf/text/tutorials/transformer
+# Your own training | 5
+Change what the standard way cannot
+- GradientTape
+- Your own layers and loss
+- Several graphics cards
+seen own training
+doc TensorFlow: Custom training | tf/tutorials/customization/custom_training_walkthrough
+# In the hands of users | 5
+Run it outside a notebook
+- On a phone with LiteRT
+- Behind an API
+- Smaller models
+- Watching it over time
+doc Google: LiteRT | https://ai.google.dev/edge/litert
+! Model in a real app | 25
+On a phone or a website, used by others
+- Answers in less than a second
+- Tested for different kinds of people or places
+- A page that says what it cannot do

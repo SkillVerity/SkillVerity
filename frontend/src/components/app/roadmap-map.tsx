@@ -2,121 +2,67 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
-import { ErrorText, primaryButton, secondaryButton } from "@/components/app/ui";
-import type { LearningLink, Roadmap, RoadmapStep } from "@/lib/api";
-import { markStep, removeRoadmap } from "@/lib/learning-actions";
+import { ErrorText, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
+import type { LearningLink, Roadmap, RoadLevel, RoadTopic } from "@/lib/api";
+import { markStep, openRoadmap, removeRoadmap } from "@/lib/learning-actions";
 import { PROVEN_FROM } from "@/lib/scoring";
 
-type Known = { skill: string; total: number; proof: string };
-type Props = { roadmap: Roadmap; known: Known[]; checked: string | null };
+const PAD = "px-[clamp(20px,2.8vw,40px)]";
+const END = "end";
 
-/** What the panel on the right explains: a step, a skill that is proven already, or the end. */
-type Shown = { step: string } | { known: string } | "end";
-
+const LEVEL_NAMES: Record<RoadLevel, string> = { basic: "Basic", medium: "Medium", advanced: "Advanced" };
 const hoursOf = (hours: number) => `${hours} ${hours === 1 ? "hour" : "hours"}`;
 
-/** The height of one line beside a step. */
-const PART = 27;
-
 const LOOKS = {
-  known: "border-line bg-white hover:bg-stone",
   done: "border-transparent bg-track",
   now: "border-transparent bg-[#343a38] text-white",
+  project: "border-orange/40 bg-peach hover:bg-[#ffdcba]",
   later: "border-edge bg-white hover:bg-stone",
-  end: "border-orange/30 bg-peach",
 };
 
-/** The steps of one roadmap from top to bottom, with the chosen one explained beside them. */
-export function RoadmapMap({ roadmap, known, checked }: Props) {
-  const { skill, steps, score } = roadmap;
-  const now = steps.find((step) => !step.done);
-  const [chosen, setChosen] = useState<Shown | null>(null);
+/** The levels of one roadmap from top to bottom, with the chosen topic explained beside them. */
+export function RoadmapMap({ roadmap, checked }: { roadmap: Roadmap; checked: string | null }) {
+  const { skill, levels } = roadmap;
+  const todo = levels.filter((level) => !level.before_start).flatMap((level) => level.topics);
+  const now = todo.find((topic) => !topic.done);
+  const [chosen, setChosen] = useState<string | null>(null);
   const details = useRef<HTMLDivElement>(null);
-  // Until something is chosen, follow the step that comes next.
-  const shown: Shown = chosen ?? (now ? { step: now.id } : "end");
+  // Until something is chosen, follow the topic that comes next.
+  const shown = chosen ?? now?.id ?? END;
+  const all = levels.flatMap((level) => level.topics);
+  const topic = all.find((item) => item.id === shown);
 
-  function show(next: Shown) {
-    setChosen(next);
+  function show(id: string) {
+    setChosen(id);
     // On a phone the explanation is under the map.
     if (window.matchMedia("(max-width: 1023px)").matches) details.current?.scrollIntoView({ block: "start" });
   }
 
-  const isShown = (key: string) =>
-    shown !== "end" && ("step" in shown ? shown.step === key : shown.known === key);
-  const heading = (step: RoadmapStep, index: number) => {
-    if (steps[index - 1]?.stage === step.stage) return undefined;
-    if (step.stage === "first") return "Learn this first";
-    if (step.stage === "prove") return "Then prove it";
-    return index || known.length ? `Then learn ${skill}` : `Learn ${skill}`;
-  };
-  const index = shown !== "end" && "step" in shown ? steps.findIndex((step) => step.id === shown.step) : -1;
-
   return (
     <div className="grid overflow-clip rounded-2xl border border-line bg-white lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-      <ol aria-label="Steps in order" className="px-[clamp(20px,2.8vw,40px)] py-7">
-        {known.map((item, place) => (
-          <Node
-            key={item.skill}
-            stage={place ? undefined : "You know this already"}
-            first={!place}
-            title={item.skill}
-            note={<span className="font-semibold text-green">{item.total}, proven</span>}
-            look="known"
-            behind
-            parts={item.proof ? item.proof.split(", ") : []}
-            pressed={isShown(item.skill)}
-            onClick={() => show({ known: item.skill })}
-          />
+      <div className={`${PAD} py-7`}>
+        {levels.map((level) => (
+          <LevelPart key={level.name} roadmap={roadmap} level={level} now={now} shown={shown} onShow={show} />
         ))}
-        {steps.map((step, place) => (
-          <Node
-            key={step.id}
-            stage={heading(step, place)}
-            first={!place && !known.length}
-            title={step.title}
-            note={step.done ? "Done" : step === now ? <b className="font-semibold text-white">Now</b> : hoursOf(step.hours)}
-            look={step.done ? "done" : step === now ? "now" : "later"}
-            behind={step.done || step === now}
-            parts={step.links.map((link) => link.title)}
-            pressed={isShown(step.id)}
-            onClick={() => show({ step: step.id })}
-          />
-        ))}
-        <Node
-          title={skill}
-          note={<span className="font-semibold text-amber">{`${score} now, proven from ${PROVEN_FROM}`}</span>}
-          look="end"
-          behind={!now}
-          parts={[]}
-          pressed={shown === "end"}
-          onClick={() => show("end")}
-        />
-      </ol>
-      <div ref={details} className="border-line bg-stone px-[clamp(20px,2.8vw,40px)] py-7 max-lg:border-t lg:border-l">
+        <button
+          type="button"
+          aria-pressed={shown === END}
+          onClick={() => show(END)}
+          className="mt-8 flex min-h-13 w-full items-center justify-between gap-3 rounded-[10px] border border-transparent bg-forest px-4 py-2.5 text-left text-white outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-ink sm:max-w-[340px]"
+        >
+          <span className="leading-tight font-semibold">Prove {skill}</span>
+          <span className="flex-none text-base">
+            {roadmap.score} of {PROVEN_FROM}
+          </span>
+        </button>
+      </div>
+      <div ref={details} className={`scroll-mt-4 border-line bg-stone ${PAD} py-7 max-lg:border-t lg:border-l`}>
+        {/* A new topic starts without the message of the last one. */}
         <div className="lg:sticky lg:top-6">
-          {shown === "end" ? (
-            <End skill={skill} score={score} />
-          ) : "known" in shown ? (
-            <Explain
-              over="You know this already"
-              title={shown.known}
-              text={`Your score is ${known.find((item) => item.skill === shown.known)?.total}. It is proven, so this roadmap skips it.`}
-            >
-              <Link href="/profile" className={`${secondaryButton} mt-5`}>
-                See your points
-              </Link>
-            </Explain>
+          {topic ? (
+            <TopicDetails key={topic.id} topic={topic} checked={checked} onDone={() => setChosen(null)} />
           ) : (
-            <Step
-              // A new step starts without the message of the last one.
-              key={shown.step}
-              step={steps[index]!}
-              place={index + 1}
-              of={steps.length}
-              skill={skill}
-              checked={checked}
-              onDone={() => setChosen(null)}
-            />
+            <End skill={skill} score={roadmap.score} />
           )}
         </div>
       </div>
@@ -124,100 +70,110 @@ export function RoadmapMap({ roadmap, known, checked }: Props) {
   );
 }
 
-type NodeProps = {
-  /** The heading above it, when a new part starts here. */
-  stage?: string;
-  first?: boolean;
-  title: string;
-  note: React.ReactNode;
-  look: keyof typeof LOOKS;
-  /** The student is already past the line that leads here. */
-  behind: boolean;
-  parts: string[];
-  pressed: boolean;
-  onClick: () => void;
-};
+type LevelProps = { roadmap: Roadmap; level: Roadmap["levels"][number]; now?: RoadTopic; shown: string; onShow: (id: string) => void };
 
-function Node({ stage, first, title, note, look, behind, parts, pressed, onClick }: NodeProps) {
-  const line = `mx-auto block w-0.5 ${behind ? "bg-[#343a38]" : "bg-[#c4c9c7]"}`;
+function LevelPart({ roadmap, level, now, shown, onShow }: LevelProps) {
+  const { name, topics, before_start } = level;
+  const done = topics.filter((topic) => topic.done).length;
+  const hours = topics.reduce((sum, topic) => sum + topic.hours, 0);
+  const title = (
+    <>
+      <span className="text-2xl leading-tight font-semibold tracking-[-0.02em]">{LEVEL_NAMES[name]} level</span>
+      <span className="text-base text-mute">{done ? `${done} of ${topics.length} done` : `${topics.length - 1} topics, 1 project, ${hoursOf(hours)}`}</span>
+    </>
+  );
+  const list = (
+    <ol aria-label={`${LEVEL_NAMES[name]} level, in order`} className="mt-4">
+      {topics.map((topic, index) => (
+        <Node
+          key={topic.id}
+          topic={topic}
+          first={!index}
+          last={index === topics.length - 1}
+          isNow={topic === now}
+          pressed={shown === topic.id}
+          onClick={() => onShow(topic.id)}
+        />
+      ))}
+    </ol>
+  );
+  if (!before_start) {
+    return (
+      <section className="not-first:mt-9">
+        <h3 className="flex flex-wrap items-baseline justify-between gap-x-4">{title}</h3>
+        {list}
+      </section>
+    );
+  }
   return (
-    <li className="grid items-end sm:grid-cols-[minmax(0,340px)_48px_minmax(0,1fr)]">
-      <div>
-        {!first && <span className={`${line} h-3.5`} aria-hidden="true" />}
-        {stage && (
-          <>
-            <b className="block py-1 text-center text-xl leading-snug font-semibold tracking-[-0.01em]">{stage}</b>
-            <span className={`${line} h-3.5`} aria-hidden="true" />
-          </>
-        )}
+    <details className="group not-first:mt-4 rounded-[10px] border border-line px-4 py-3.5">
+      <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-4 [&::-webkit-details-marker]:hidden">
+        {title}
+        <span className="w-full text-base">
+          You can skip this. <span className="font-semibold underline underline-offset-4 group-open:hidden">Show it</span>
+        </span>
+      </summary>
+      <StartHere roadmap={roadmap} level={name} />
+      {list}
+    </details>
+  );
+}
+
+/** Starts the roadmap at another level, for example to learn the basics again. */
+function StartHere({ roadmap, level }: { roadmap: Roadmap; level: RoadLevel }) {
+  const [state, action, pending] = useActionState(openRoadmap, {});
+  return (
+    <form action={action} className="mt-4">
+      <input type="hidden" name="skill" value={roadmap.skill} />
+      <input type="hidden" name="for" value={roadmap.for_myself ? "myself" : "job"} />
+      <input type="hidden" name="hours" value={roadmap.hours_a_week} />
+      <input type="hidden" name="level" value={level} />
+      <button disabled={pending} className={smallButton}>
+        Learn the {level} level again
+      </button>
+      <ErrorText>{state.error}</ErrorText>
+    </form>
+  );
+}
+
+type NodeProps = { topic: RoadTopic; first: boolean; last: boolean; isNow: boolean; pressed: boolean; onClick: () => void };
+
+function Node({ topic, first, last, isNow, pressed, onClick }: NodeProps) {
+  const look = topic.done ? "done" : isNow ? "now" : topic.is_project ? "project" : "later";
+  const line = "mx-auto block w-0.5 flex-1 min-h-2";
+  return (
+    <li className="grid sm:grid-cols-[minmax(0,340px)_40px_minmax(0,1fr)]">
+      <div className="flex flex-col">
+        <span className={`${line} ${first ? "" : "bg-[#c4c9c7]"}`} aria-hidden="true" />
         <button
           type="button"
           aria-pressed={pressed}
           onClick={onClick}
           className={`flex min-h-13 w-full items-center justify-between gap-3 rounded-[10px] border px-4 py-2.5 text-left outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-ink ${LOOKS[look]}`}
         >
-          <span className="leading-tight font-semibold">{title}</span>
-          <span className={`flex-none text-base ${look === "now" ? "" : "text-mute"}`}>{note}</span>
+          <span className="leading-tight font-semibold">
+            {topic.is_project && <span className="block text-base font-normal">Project</span>}
+            {topic.title}
+          </span>
+          <span className={`flex-none text-base ${isNow ? "font-semibold" : "text-mute"}`}>{topic.done ? "Done" : isNow ? "Now" : hoursOf(topic.hours)}</span>
         </button>
+        <span className={`${line} ${last ? "" : "bg-[#c4c9c7]"}`} aria-hidden="true" />
       </div>
-      {parts.length > 0 && (
+      {!topic.is_project && (
         <>
-          <span className="flex h-13 items-center self-end max-sm:hidden" aria-hidden="true">
-            <span className="h-0.5 flex-1 bg-[#c4c9c7]" />
-            {parts.length > 1 && <span className="w-0.5 bg-[#c4c9c7]" style={{ height: PART * (parts.length - 1) + 2 }} />}
+          <span className="flex items-center max-sm:hidden" aria-hidden="true">
+            <span className="h-0.5 w-full bg-[#c4c9c7]" />
           </span>
-          <span className="flex h-13 flex-col justify-center self-end max-sm:hidden">
-            {parts.map((part) => (
-              <span key={part} className="flex flex-none items-center gap-2.5 text-base leading-tight" style={{ height: PART }}>
-                <span className={`h-0.5 flex-none bg-[#c4c9c7] ${parts.length > 1 ? "w-3" : "w-0"}`} aria-hidden="true" />
-                <span className="truncate">{part}</span>
-              </span>
+          <ul className="my-2.5 self-center border-l-2 border-[#c4c9c7] py-0.5 pl-3.5 text-base leading-snug max-sm:hidden">
+            {topic.subtopics.map((part) => (
+              <li key={part} className="py-0.5">
+                {part}
+              </li>
             ))}
-          </span>
+          </ul>
         </>
       )}
     </li>
-  );
-}
-
-const KINDS: Record<LearningLink["kind"], string> = { read: "Read", practise: "Practise", watch: "Watch" };
-
-function LinkList({ links }: { links: LearningLink[] }) {
-  return (
-    <ul className="overflow-hidden rounded-[10px] border border-line bg-white">
-      {links.map((link) => (
-        <li key={link.url} className="not-first:border-t not-first:border-line">
-          <a
-            href={link.url}
-            target="_blank"
-            rel="noopener"
-            className="flex min-h-17 items-center justify-between gap-4 px-4 py-2.5 -outline-offset-4 hover:bg-[#fafafb]"
-          >
-            <span className="min-w-0">
-              <span className="block leading-snug font-semibold">{link.title}</span>
-              <span className="block text-base text-mute">{link.source}</span>
-            </span>
-            <span className="text-base font-semibold">{KINDS[link.kind]}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Whole courses for the skill, for someone who likes to learn in another way. */
-export function MorePlaces({ skill, courses }: { skill: string; courses: LearningLink[] }) {
-  // Its terms allow only a link to the homepage, and nothing copied from it.
-  const map: LearningLink = { title: "Bigger maps for many jobs", source: "roadmap.sh", url: "https://roadmap.sh", kind: "read" };
-  return (
-    <section className="mt-6 rounded-2xl border border-line bg-white px-[clamp(20px,2.8vw,40px)] py-7">
-      <h3 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">More places to learn {skill}</h3>
-      <p className="mt-1 mb-5 text-mute">
-        Free courses, if you would rather follow one teacher from start to end. A video can show an older version. When something looks different, the
-        official guides above are right.
-      </p>
-      <LinkList links={[...courses, map]} />
-    </section>
   );
 }
 
@@ -237,11 +193,14 @@ function End({ skill, score }: { skill: string; score: number }) {
     <Explain
       over="Where this roadmap ends"
       title={`${skill}, proven`}
-      text={`A skill is proven from ${PROVEN_FROM} points. Yours is at ${score}. Finishing the steps does not change your score. A quiz and the project you put on GitHub do.`}
+      text={`A skill is proven from ${PROVEN_FROM} points. Yours is at ${score}. Finishing topics does not change your score. A quiz and the projects you put on GitHub do.`}
     >
       <div className="mt-5 flex flex-wrap gap-3">
         <Link href={`/quizzes?skill=${encodeURIComponent(skill)}`} className={primaryButton}>
           Take the quiz
+        </Link>
+        <Link href={`/interviews?skill=${encodeURIComponent(skill)}`} className={secondaryButton}>
+          Practise interview questions
         </Link>
         <Link href="/profile" className={secondaryButton}>
           Check my work again
@@ -255,57 +214,80 @@ function End({ skill, score }: { skill: string; score: number }) {
   );
 }
 
-type StepProps = { step: RoadmapStep; place: number; of: number; skill: string; checked: string | null; onDone: () => void };
+const KINDS: { kind: LearningLink["kind"]; name: string }[] = [
+  { kind: "doc", name: "Documentation" },
+  { kind: "read", name: "Articles and lessons" },
+  { kind: "watch", name: "Videos" },
+  { kind: "do", name: "Practice" },
+];
 
-function Step({ step, place, of, skill, checked, onDone }: StepProps) {
+function TopicDetails({ topic, checked, onDone }: { topic: RoadTopic; checked: string | null; onDone: () => void }) {
   const [state, action, pending] = useActionState(async (previous: { error?: string }, form: FormData) => {
     const result = await markStep(previous, form);
     if (!result.error) onDone();
     return result;
   }, {});
-  const over = `${step.stage === "first" ? "Learn this first, step" : "Step"} ${place} of ${of}, about ${hoursOf(step.hours)}`;
   return (
-    <Explain over={over} title={step.title} text={`${step.goal}.`}>
-      {step.why && (
-        <p className="mt-3.5 border-t border-line pt-3.5 text-pretty">
-          <b className="font-semibold">Why first?</b> {step.why}
+    <Explain over={`${topic.is_project ? "Project" : "Topic"}, about ${hoursOf(topic.hours)}`} title={topic.title} text={`${topic.goal}.`}>
+      {topic.why && (
+        <p className="mt-3.5 rounded-[10px] bg-[#dfeee6] px-4 py-3 text-pretty">
+          <b className="font-semibold">For you:</b> {topic.why}
         </p>
       )}
-      {step.links.length > 0 && (
-        <div className="mt-4">
-          <LinkList links={step.links} />
-        </div>
+      <h4 className="mt-5 font-semibold">{topic.is_project ? "It is finished when" : "What to learn, in this order"}</h4>
+      <ol className="mt-2 flex flex-col gap-1.5">
+        {topic.subtopics.map((part, index) => (
+          <li key={part} className="flex gap-3">
+            <span className="w-5 flex-none text-mute">{index + 1}</span>
+            {part}
+          </li>
+        ))}
+      </ol>
+      {topic.is_project && (
+        <p className="mt-4 text-base text-pretty text-mute">
+          Put it on GitHub with a readme that says how to start it. Then check your work again on your profile, because this is what adds points.
+        </p>
       )}
-      {step.more.length > 0 && (
-        <>
-          <h4 className="mt-5 mb-2 font-semibold">Easier lessons and practice</h4>
-          <LinkList links={step.more} />
-        </>
-      )}
-      {step.id.endsWith("/practice") && (
-        <Link href={`/interviews?skill=${encodeURIComponent(skill)}`} className={`${secondaryButton} mt-5`}>
-          Practise {skill} questions
-        </Link>
-      )}
-      <form action={action} className="mt-5 flex flex-wrap items-center gap-3">
-        <input type="hidden" name="step" value={step.id} />
-        <input type="hidden" name="done" value={step.done ? "no" : "yes"} />
-        <button disabled={pending} className={step.done ? secondaryButton : primaryButton}>
-          {step.done ? "Mark as not done" : `Mark step ${place} as done`}
+      {KINDS.map(({ kind, name }) => {
+        const links = topic.links.filter((link) => link.kind === kind);
+        return (
+          links.length > 0 && (
+            <section key={kind} className="mt-5">
+              <h4 className="mb-2 font-semibold">{name}</h4>
+              <LinkList links={links} />
+            </section>
+          )
+        );
+      })}
+      <form action={action} className="mt-6 flex flex-wrap items-center gap-3">
+        <input type="hidden" name="step" value={topic.id} />
+        <input type="hidden" name="done" value={topic.done ? "no" : "yes"} />
+        <button disabled={pending} className={topic.done ? secondaryButton : primaryButton}>
+          {topic.done ? "Mark as not done" : "Mark as done"}
         </button>
         <ErrorText>{state.error}</ErrorText>
       </form>
-      {step.id.endsWith("/project") ? (
+      {topic.links.length > 0 && (
         <p className="mt-4 text-base text-pretty text-mute">
-          This is the step that adds points for {skill}. When it is online, check your work again on your profile.
+          All of these are free to learn from. A video can show an older version, so trust the documentation when they differ.
+          {checked && ` We check every link once a week. Last check: ${checked}.`}
         </p>
-      ) : (
-        step.links.length > 0 && (
-          <p className="mt-4 text-base text-pretty text-mute">
-            All of these are free to learn from.{checked && ` We check every link once a week. Last check: ${checked}.`}
-          </p>
-        )
       )}
     </Explain>
+  );
+}
+
+function LinkList({ links }: { links: LearningLink[] }) {
+  return (
+    <ul className="overflow-hidden rounded-[10px] border border-line bg-white">
+      {links.map((link) => (
+        <li key={link.url} className="not-first:border-t not-first:border-line">
+          <a href={link.url} target="_blank" rel="noopener" className="block px-4 py-2.5 -outline-offset-4 [overflow-wrap:anywhere] hover:bg-[#fafafb]">
+            <span className="block leading-snug font-semibold">{link.title}</span>
+            <span className="block text-base text-mute">{link.source}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

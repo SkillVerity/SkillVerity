@@ -1,0 +1,111 @@
+@ info https://javascript.info/
+@ mdn https://developer.mozilla.org/en-US/docs/
+## basic
+# Values and variables | 4
+Store values and show them in the browser
+- let and const
+- Text, numbers and true or false
+- Template literals
+- === and the other comparisons
+doc MDN: Storing the information you need | mdn/Learn_web_development/Core/Scripting/Variables
+read Variables | info/variables
+watch JavaScript, full course for beginners | freeCodeCamp | PkZNo7MFNFg
+# Decisions, loops and functions | 5
+Make the page choose and repeat
+- if and the ? operator
+- for and while
+- Functions and arrow functions
+- Parameters and return
+doc MDN: Functions | mdn/Web/JavaScript/Guide/Functions
+read Functions, with tasks | info/function-basics
+do Small exercises | https://exercism.org/tracks/javascript
+# Arrays and objects | 5
+Keep lists and details together
+- Arrays and their methods
+- map, filter and reduce
+- Objects
+- Copying with the spread ...
+doc MDN: Arrays | mdn/Learn_web_development/Core/Scripting/Arrays
+do Array methods, with tasks | info/array-methods
+read Objects | info/object
+# The page and its events | 5
+Change a page when someone clicks or types
+- Finding elements
+- Changing text and classes
+- Click and input events
+- Reading a form
+doc MDN: Introduction to events | mdn/Learn_web_development/Core/Scripting/Events
+do Browser events, with tasks | info/introduction-browser-events
+! To-do list in the browser | 6
+A page where someone can add, finish and delete tasks
+- Works with the keyboard too
+- Shows how many tasks are left
+- Tasks are still there after a reload, with localStorage
+## medium
+# Waiting for data | 5
+Load data without freezing the page
+- Callbacks and the event loop
+- Promises
+- async and await
+- fetch and errors
+doc MDN: Using promises | mdn/Web/JavaScript/Guide/Using_promises
+do Async and await, with tasks | info/async-await
+read Fetch | info/fetch
+# Modules and tools | 4
+Split your code and use packages
+- import and export
+- npm and package.json
+- A build tool such as Vite
+- Debugging in the browser
+doc MDN: JavaScript modules | mdn/Web/JavaScript/Guide/Modules
+doc Vite: Getting started | https://vite.dev/guide/
+read Debugging in the browser | info/debugging-chrome
+# Scope, closures and this | 5
+Know why a value is not what you expected
+- Scope and closures
+- this in methods and arrow functions
+- Classes
+- Prototypes, the short version
+doc MDN: Closures | mdn/Web/JavaScript/Guide/Closures
+read Variable scope and closures | info/closure
+read Object methods and this | info/object-methods
+! Movie search | 8
+A page that searches a free API while you type
+- Shows loading, an error and an empty result
+- Waits a moment before it asks again
+- Saves favourites
+- Works on a phone
+## advanced
+# The event loop and speed | 5
+Keep a page quick when there is a lot to do
+- Microtasks and macrotasks
+- Debounce and throttle
+- Web workers
+- Finding slow code in the browser tools
+doc MDN: The event loop | mdn/Web/JavaScript/Reference/Execution_model
+read Event loop | info/event-loop
+watch What the heck is the event loop anyway? | JSConf | 8aGhZQkoFbQ
+# Testing | 5
+Find mistakes before your users do
+- Unit tests with Vitest
+- Fakes for the network
+- Tests in a real browser with Playwright
+skill Testing
+doc Vitest: Getting started | https://vitest.dev/guide/
+doc Playwright: Installation | https://playwright.dev/docs/intro
+read The testing trophy | https://kentcdodds.com/blog/write-tests
+# Safe web pages | 4
+Keep attackers out of your page
+- Cross-site scripting
+- Cookies and where to keep a token
+- CORS
+- Keeping packages up to date
+doc MDN: Website security | mdn/Learn_web_development/Extensions/Server-side/First_steps/Website_security
+doc MDN: CORS | mdn/Web/HTTP/Guides/CORS
+do Practise attacks safely | https://portswigger.net/web-security/cross-site-scripting
+! Chat or notes app that works offline | 14
+An app that keeps working without internet
+- Saves in the browser and sends later
+- Unit tests and one browser test
+- No framework, only modules
+- Online, with a link in the readme

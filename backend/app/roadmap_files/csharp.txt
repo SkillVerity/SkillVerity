@@ -1,0 +1,95 @@
+@ ms https://learn.microsoft.com/en-us/dotnet/csharp/
+@ net https://learn.microsoft.com/en-us/
+@ pro https://www.programiz.com/csharp-programming/
+@ w3 https://www.w3schools.com/cs/
+## basic
+# First program and values | 5
+Write and run C# on your computer
+- The .NET SDK
+- int, double, bool and string
+- Operators and text
+- Reading input
+doc Microsoft: A tour of C# | ms/tour-of-csharp/
+read C# for beginners | w3/cs_intro.php
+watch C#, full course for beginners | freeCodeCamp | GhQdlIFylQ8
+# Decisions, loops and methods | 5
+Split work into small steps
+- if and switch
+- for and foreach
+- Methods
+- Arrays and lists
+doc Microsoft: Branches and loops | ms/tour-of-csharp/tutorials/branches-and-loops
+read Methods | pro/methods
+do Small exercises | https://exercism.org/tracks/csharp
+# Classes and objects | 6
+Describe real things in code
+- Properties
+- Constructors
+- Records and structs
+- Null and how to handle it
+doc Microsoft: Classes and objects | ms/fundamentals/tutorials/classes
+doc Microsoft: Nullable reference types | ms/nullable-references
+! Contact book | 7
+A console app that saves your contacts
+- Add, search, change and delete
+- Saves to a JSON file
+- Refuses a wrong phone number
+## medium
+# Interfaces and inheritance | 5
+Write parts that can be replaced
+- Interfaces
+- Inheritance
+- Generics
+- Delegates and events
+doc Microsoft: Interfaces | ms/fundamentals/types/interfaces
+doc Microsoft: Generics | ms/fundamentals/types/generics
+# LINQ and async | 6
+Ask questions about data, and wait without blocking
+- Where, Select and OrderBy
+- GroupBy
+- async and await
+- Exceptions
+doc Microsoft: LINQ | ms/linq/
+doc Microsoft: Asynchronous programming | ms/asynchronous-programming/
+# A database and tests | 6
+Save data, and prove that the rules work
+- Entity Framework Core
+- Migrations
+- Tests with xUnit
+doc Entity Framework Core: Getting started | net/ef/core/get-started/overview/first-app
+doc Microsoft: Unit testing with xUnit | net/dotnet/core/testing/unit-testing-csharp-with-xunit
+! Habit tracker | 10
+An app with a database that counts your streaks
+- EF Core with migrations
+- LINQ for the weekly report
+- Tests for the streak rules
+## advanced
+# ASP.NET Core | 8
+Build a web API
+- Minimal APIs and controllers
+- Dependency injection
+- Checking input
+- Sign-in and roles
+doc Microsoft: Tutorial, a minimal API | net/aspnet/core/tutorials/min-web-api
+doc Microsoft: Dependency injection | net/aspnet/core/fundamentals/dependency-injection
+# Speed and memory | 5
+Find what makes an app slow
+- Garbage collection
+- Span and fewer copies
+- Measuring with BenchmarkDotNet
+- Cancellation
+doc Microsoft: Garbage collection | net/dotnet/standard/garbage-collection/
+doc BenchmarkDotNet: Getting started | https://benchmarkdotnet.org/articles/guides/getting-started.html
+# Design for change | 5
+Keep a growing project easy to change
+- SOLID rules
+- Common patterns
+- Layers in a project
+doc Microsoft: Common web architectures | net/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures
+read Design patterns in C# | https://refactoring.guru/design-patterns/csharp
+! Booking API | 18
+Rooms, bookings and users, without double bookings
+- ASP.NET Core with a database
+- Sign-in with roles
+- Tests through the whole API
+- Runs in Docker

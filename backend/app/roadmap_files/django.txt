@@ -1,0 +1,104 @@
+@ dj https://docs.djangoproject.com/en/stable/
+needs Python medium
+## basic
+# First app | 4
+Make a page that Django shows
+- Projects and apps
+- Addresses
+- Views
+- Templates
+seen views, addresses
+doc Django tutorial, part 1 | dj/intro/tutorial01/
+do A first site, for beginners | https://tutorial.djangogirls.org/en/
+watch Django, full course for beginners | freeCodeCamp | F5mRW0jo-U4
+# Models and the admin | 5
+Describe data and manage it at once
+- Models and fields
+- Migrations
+- Queries
+- The admin pages
+seen models, queries, admin
+doc Django tutorial, part 2 | dj/intro/tutorial02/
+doc Django: Making queries | dj/topics/db/queries/
+# Forms | 4
+Save what someone typed, safely
+- Model forms
+- Checking input
+- CSRF
+- Messages
+seen forms
+doc Django tutorial, part 4 | dj/intro/tutorial04/
+doc Django: Working with forms | dj/topics/forms/
+! Blog | 8
+Posts, categories and comments
+- Managed in the admin
+- A page for each category
+- Comments wait for your yes
+## medium
+# Accounts and rights | 5
+Show people only their own things
+- Sign-up and sign-in
+- login_required
+- Checking the owner
+- Groups
+seen sign-in
+doc Django: Using the authentication system | dj/topics/auth/default/
+# Stronger pages and queries | 5
+Write less, and ask the database less
+- Class-based views
+- select_related and prefetch_related
+- Aggregation
+- Pages for long lists
+doc Django: Class-based views | dj/topics/class-based-views/
+doc Django: Database access optimization | dj/topics/db/optimization/
+# An API | 5
+Serve a phone app or React
+- Django REST framework
+- Serializers
+- Permissions
+- Filters
+seen API serializers
+doc Django REST framework: Quickstart | https://www.django-rest-framework.org/tutorial/quickstart/
+# Tests | 4
+Change code without fear
+- TestCase and the test client
+- Testing rights
+- Factories
+skill Testing
+doc Django: Testing | dj/topics/testing/overview/
+! Marketplace | 15
+People sell things and write to each other
+- Only the seller can change an item
+- Pictures
+- An API for the list, with tests
+## advanced
+# Background work and caching | 5
+Keep pages quick
+- Celery or Django tasks
+- The cache
+- Signals, and when not to use them
+seen signals
+doc Celery: First steps with Django | https://docs.celeryq.dev/en/stable/django/first-steps-with-django.html
+doc Django: Cache framework | dj/topics/cache/
+# Online | 6
+Put it on a real server
+- Settings for production
+- PostgreSQL
+- Static and media files
+- Docker
+skill Docker
+doc Django: Deployment checklist | dj/howto/deployment/checklist/
+doc Django: How to deploy | dj/howto/deployment/
+# Inside Django | 5
+Bend it to your needs
+- Middleware
+- Custom user model
+- Managers and query sets
+- Async views
+doc Django: Middleware | dj/topics/http/middleware/
+doc Django: Custom user model | dj/topics/auth/customizing/
+! Learning site | 25
+Courses, lessons and progress for each student
+- Teachers see only their own courses
+- Emails from a background worker
+- Online with HTTPS

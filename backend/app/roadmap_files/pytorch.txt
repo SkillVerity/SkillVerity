@@ -1,0 +1,95 @@
+@ pt https://docs.pytorch.org/tutorials/beginner/
+@ tu https://docs.pytorch.org/tutorials/
+@ zt https://www.learnpytorch.io/
+needs Python medium
+needs Pandas basic
+## basic
+# Tensors | 4
+Work with grids of numbers
+- Making and changing tensors
+- Shapes
+- The graphics card
+- autograd, the idea
+seen graphics cards
+doc PyTorch: Tensors | pt/basics/tensorqs_tutorial.html
+do PyTorch from the start | zt/00_pytorch_fundamentals/
+watch PyTorch, full course | freeCodeCamp | V_xro1bcAuA
+# Data | 4
+Give data to a model in good portions
+- Dataset and DataLoader
+- Transforms
+- Training and test data
+seen prepared data
+doc PyTorch: Datasets and DataLoaders | pt/basics/data_tutorial.html
+# Your first training | 6
+Write the loop yourself
+- nn.Module
+- Loss and optimizer
+- The training loop
+- eval and no_grad
+seen models, layers, training, optimizers, testing a model
+doc PyTorch: Build the neural network | pt/basics/buildmodel_tutorial.html
+doc PyTorch: Optimization loop | pt/basics/optimization_tutorial.html
+do Training, step by step | zt/01_pytorch_workflow/
+! Read handwritten letters | 8
+Your own network, written from nothing
+- The loop is your own code
+- A curve of the loss
+- The letters it mixes up
+## medium
+# Pictures | 6
+Build a network that sees
+- Convolutions
+- Batch norm and dropout
+- Changed copies of pictures
+do Computer vision | zt/03_pytorch_computer_vision/
+doc PyTorch: Training a classifier | pt/blitz/cifar10_tutorial.html
+# Start from a trained model | 5
+Get good results with little data
+- Transfer learning
+- torchvision models
+- Fine-tuning
+doc PyTorch: Transfer learning | pt/transfer_learning_tutorial.html
+# Experiments you can repeat | 5
+Know which change helped
+- Saving and loading
+- Seeds
+- TensorBoard
+- Learning rates
+seen saving a model
+doc PyTorch: Saving and loading models | pt/saving_loading_models.html
+doc PyTorch: TensorBoard | tu/intermediate/tensorboard_tutorial.html
+! Find problems in pictures | 14
+Cracks, plant illness or something else that matters
+- Transfer learning
+- Three experiments in a table
+- A small page to try it
+## advanced
+# Transformers and text | 7
+Understand the models everyone talks about
+- Attention
+- Tokens
+- Hugging Face Transformers
+- Fine-tuning a small model
+doc Hugging Face: LLM course | https://huggingface.co/learn/llm-course/chapter1/1
+read The illustrated transformer | https://jalammar.github.io/illustrated-transformer/
+watch Let's build GPT, from scratch | Andrej Karpathy | kCc8FmEb1nY
+# Faster training | 5
+Do more with the same computer
+- Mixed precision
+- torch.compile
+- Profiling
+- Several graphics cards
+doc PyTorch: Automatic mixed precision | tu/recipes/recipes/amp_recipe.html
+doc PyTorch: torch.compile | tu/intermediate/torch_compile_tutorial.html
+# In the hands of users | 5
+Run it outside a notebook
+- ONNX
+- Behind an API
+- Smaller models
+doc PyTorch: Export to ONNX | pt/onnx/export_simple_model_to_onnx_tutorial.html
+! Repeat a paper | 30
+Take one idea from a paper and show that it works
+- Your results next to those of the paper
+- Code that others can run
+- What you learned when it did not work

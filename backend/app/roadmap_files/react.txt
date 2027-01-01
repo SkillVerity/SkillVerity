@@ -1,0 +1,109 @@
+@ re https://react.dev/
+@ fs https://fullstackopen.com/en/
+needs JavaScript medium
+## basic
+# Components and JSX | 4
+Split a page into small parts
+- Starting a project with Vite
+- JSX
+- Props
+- Showing something only sometimes
+doc React: Quick start | re/learn
+doc React: Thinking in React | re/learn/thinking-in-react
+read React for beginners | https://www.w3schools.com/react/react_intro.asp
+watch React course for beginners | freeCodeCamp | bMknfKXIFA8
+# State and events | 5
+Change the page when someone does something
+- useState
+- Clicks and typing
+- State is not changed directly
+- Lists and keys
+seen state, lists
+doc React: State, a component's memory | re/learn/state-a-components-memory
+doc React: Rendering lists | re/learn/rendering-lists
+do Build a small game | re/learn/tutorial-tic-tac-toe
+# Forms | 4
+Read what someone types, and check it
+- Controlled inputs
+- Checking and showing mistakes
+- Sharing state between components
+seen forms
+doc React: Sharing state | re/learn/sharing-state-between-components
+doc React: Reacting to input with state | re/learn/reacting-to-input-with-state
+! Habit tracker | 7
+Tick off habits and see your week
+- At least five components
+- Kept in the browser after a reload
+- Works with the keyboard
+## medium
+# Data from an API | 5
+Show live data with loading and errors
+- useEffect, and when you do not need it
+- Cleaning up
+- Loading and error states
+- TanStack Query
+seen effects
+doc React: Synchronizing with effects | re/learn/synchronizing-with-effects
+read A complete guide to useEffect | https://overreacted.io/a-complete-guide-to-useeffect/
+do Getting data from a server | fs/part2/getting_data_from_server
+# Your own hooks and shared state | 5
+Use the same logic in many places
+- Custom hooks
+- Context
+- useReducer
+- When to use a store such as Zustand
+seen own hooks, shared state, reducers
+doc React: Reusing logic with custom hooks | re/learn/reusing-logic-with-custom-hooks
+doc React: Context | re/learn/passing-data-deeply-with-context
+# Pages and styles | 4
+Turn components into a real app
+- React Router
+- CSS modules or Tailwind
+- Accessible components
+doc React Router: Home | https://reactrouter.com/home
+doc Tailwind CSS: Installation | https://tailwindcss.com/docs/installation/using-vite
+# Tests | 4
+Change code without fear
+- React Testing Library
+- Testing what a person sees
+- Fake answers from an API
+skill Testing
+doc Testing Library: React | https://testing-library.com/docs/react-testing-library/intro/
+read Common mistakes with React Testing Library | https://kentcdodds.com/blog/common-mistakes-with-react-testing-library
+! Movie or recipe app | 12
+Search, details, favourites and sign-in
+- Data from a real API
+- Several pages
+- Tests for the three most important things
+## advanced
+# Speed | 5
+Keep a large app quick
+- What makes a component render
+- memo, useMemo and useCallback
+- Lazy loading
+- The React profiler
+seen saved results, lazy loading
+doc React: useMemo | re/reference/react/useMemo
+read Before you memo | https://overreacted.io/before-you-memo/
+# React with a server | 5
+Know how modern apps use the server
+- Server components
+- Actions and useActionState
+- Suspense
+doc React: Server components | re/reference/rsc/server-components
+doc React: useActionState | re/reference/react/useActionState
+# Components for others | 5
+Build parts that a whole team uses
+- Good props
+- Storybook
+- TypeScript with React
+- Accessible dialogs and menus
+skill TypeScript
+doc Storybook: React | https://storybook.js.org/docs/get-started/frameworks/react-vite
+doc React: Using TypeScript | re/learn/typescript
+doc ARIA patterns | https://www.w3.org/WAI/ARIA/apg/patterns/
+! Project board like Trello | 20
+Cards that several people can move
+- Drag and drop, also with the keyboard
+- Changes of others show by themselves
+- Stays quick with 1,000 cards

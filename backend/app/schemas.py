@@ -702,35 +702,57 @@ class InterviewAnswer(BaseModel):
     answer: Literal["accepted", "declined", "another_time"]
 
 
+RoadLevel = Literal["basic", "medium", "advanced"]
+
+
 class RoadmapIn(BaseModel):
     skill: str
     for_myself: bool = False
     hours_a_week: Literal[3, 6, 10] = 6
+    # Where to start. Empty: let the score decide.
+    level: RoadLevel | None = None
 
 
 class StepIn(BaseModel):
-    step: str = Field(max_length=80)
+    step: str = Field(max_length=120)
     done: bool
 
 
 class LinkOut(BaseModel):
+    kind: Literal["doc", "read", "do", "watch"]
     title: str
     source: str
     url: str
-    kind: Literal["read", "practise", "watch"]
 
 
-class StepOut(BaseModel):
+class TopicOut(BaseModel):
     id: str
-    stage: Literal["first", "own", "prove"]
     title: str
+    is_project: bool
     goal: str
+    # Why this student can skip it, go faster, or what is new. Empty when there is nothing to say.
     why: str
     hours: int
     done: bool
-    # The official guides, then easier lessons and practice.
+    # For a project: what it must be able to do.
+    subtopics: list[str]
     links: list[LinkOut]
-    more: list[LinkOut] = []
+
+
+class RoadLevelOut(BaseModel):
+    name: RoadLevel
+    # The student starts after this level, but can still open it.
+    before_start: bool
+    topics: list[TopicOut]
+
+
+class NeedOut(BaseModel):
+    """Another skill that this one is built on."""
+
+    skill: str
+    level: RoadLevel
+    score: int
+    ready: bool
 
 
 class RoadmapOut(BaseModel):
@@ -738,11 +760,12 @@ class RoadmapOut(BaseModel):
     score: int
     for_myself: bool
     hours_a_week: int
-    # Skills it builds on that the student has proven already.
-    known: list[str]
-    steps: list[StepOut]
-    # Whole courses for the skill.
-    courses: list[LinkOut]
+    start: RoadLevel
+    suggested: RoadLevel
+    # Why it starts there, and why the skill is worth learning.
+    why: list[str]
+    needs: list[NeedOut]
+    levels: list[RoadLevelOut]
 
 
 class WantedSkill(BaseModel):

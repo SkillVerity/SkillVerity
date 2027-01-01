@@ -1,0 +1,94 @@
+@ kt https://kotlinlang.org/docs/
+@ and https://developer.android.com/
+@ pro https://www.programiz.com/kotlin-programming/
+## basic
+# First program and values | 4
+Write Kotlin in the browser or an editor
+- val and var
+- Basic types and text
+- Functions
+- when
+doc Kotlin: Take a tour | kt/kotlin-tour-welcome.html
+do Exercises in the browser | https://play.kotlinlang.org/koans/overview
+watch Kotlin course for beginners | freeCodeCamp | F9UC9DY-vIU
+# Null safety and collections | 5
+Avoid the most common crash
+- Nullable types, ?. and ?:
+- Lists, sets and maps
+- filter, map and groupBy
+- Loops and ranges
+doc Kotlin: Null safety | kt/null-safety.html
+doc Kotlin: Collections overview | kt/collections-overview.html
+do Small exercises | https://exercism.org/tracks/kotlin
+# Classes | 5
+Describe real things in code
+- Classes and properties
+- Data classes
+- Objects and companions
+- Extension functions
+doc Kotlin: Classes | kt/classes.html
+doc Kotlin: Extensions | kt/extensions.html
+! Quiz in the terminal | 5
+Questions from a file, with a score
+- Data classes for questions
+- No !! in your code
+- Mixed order every time
+## medium
+# First Android app | 8
+Build screens with Jetpack Compose
+- Android Studio
+- Composables and layouts
+- State
+- Lists
+doc Android: Compose tutorial | and/develop/ui/compose/tutorial
+do Android Basics with Compose | and/courses/android-basics-compose/course
+# Coroutines | 6
+Load data while the screen stays usable
+- suspend functions
+- Scopes and cancelling
+- Flow
+- Errors
+doc Kotlin: Coroutines basics | kt/coroutines-basics.html
+doc Android: Kotlin coroutines | and/kotlin/coroutines
+# Data on the phone | 6
+Keep data, and load it from the internet
+- ViewModel
+- Room
+- Retrofit
+- Showing loading and errors
+doc Android: Save data with Room | and/training/data-storage/room
+doc Android: ViewModel overview | and/topic/libraries/architecture/viewmodel
+! News reader | 14
+An app that loads news and keeps it for offline reading
+- Compose, ViewModel and Room
+- Works without internet
+- Handles turning the phone
+## advanced
+# App architecture | 6
+Keep a growing app easy to change
+- Layers: UI, domain and data
+- Dependency injection with Hilt
+- Navigation
+- Modules
+doc Android: Guide to app architecture | and/topic/architecture
+doc Android: Dependency injection with Hilt | and/training/dependency-injection/hilt-android
+# Tests and speed | 6
+Ship an app that does not crash or stutter
+- Unit tests for ViewModels
+- Tests for Compose screens
+- Finding slow screens
+- Work in the background
+doc Android: Test your Compose layout | and/develop/ui/compose/testing
+doc Android: App performance | and/topic/performance
+# Kotlin on a server | 5
+Use the same language for the backend
+- Ktor
+- Serialization
+- Kotlin Multiplatform, the idea
+doc Ktor: Create a new project | https://ktor.io/docs/server-create-a-new-project.html
+doc Kotlin Multiplatform | https://kotlinlang.org/docs/multiplatform/get-started.html
+! App in the Play Store, or ready for it | 25
+A complete app that someone would use every week
+- Tests for the rules and the main screen
+- Works offline and with large text
+- Crash reports and a privacy text

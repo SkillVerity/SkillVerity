@@ -1,0 +1,88 @@
+@ k8 https://kubernetes.io/docs/
+needs Docker medium
+needs Linux basic
+## basic
+# What Kubernetes does | 3
+Know which problem it solves
+- Cluster, nodes and pods
+- The wanted state
+- kubectl
+doc Kubernetes: Overview | k8/concepts/overview/
+watch Kubernetes for beginners, full course | TechWorld with Nana | X48VuDVv0do
+# A cluster on your laptop | 4
+Start one and look around
+- minikube or kind
+- kubectl get, describe and logs
+- YAML files
+doc Kubernetes tutorial: Create a cluster | k8/tutorials/kubernetes-basics/create-cluster/cluster-intro/
+do minikube start | https://minikube.sigs.k8s.io/docs/start/
+doc kubectl quick reference | k8/reference/kubectl/quick-reference/
+# Deployments and services | 5
+Run an app and reach it
+- Deployments
+- Services
+- Labels
+- Scaling
+doc Kubernetes: Deployments | k8/concepts/workloads/controllers/deployment/
+doc Kubernetes: Service | k8/concepts/services-networking/service/
+! Your app on a local cluster | 6
+Three copies behind one address
+- Written as YAML files in Git
+- Goes on when you delete a pod
+- The commands are in the readme
+## medium
+# Settings and secrets | 4
+Give an app its settings without building it again
+- ConfigMaps
+- Secrets
+- Namespaces
+doc Kubernetes: ConfigMaps | k8/concepts/configuration/configmap/
+doc Kubernetes: Secrets | k8/concepts/configuration/secret/
+# Healthy updates | 5
+Update without anyone noticing
+- Readiness and liveness checks
+- Rolling updates, and going back
+- Requests and limits
+- Scaling by itself
+doc Kubernetes: Configure probes | k8/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+doc Kubernetes: Autoscaling walkthrough | k8/tasks/run-application/horizontal-pod-autoscale-walkthrough/
+# Traffic and storage | 5
+Let people in, and keep the data
+- Ingress
+- Volumes and claims
+- StatefulSets
+- Jobs and CronJobs
+doc Kubernetes: Ingress | k8/concepts/services-networking/ingress/
+doc Kubernetes: Persistent volumes | k8/concepts/storage/persistent-volumes/
+! Shop on Kubernetes | 12
+A website, an API and a database
+- An update with no failed request
+- The data survives when the database pod is deleted
+- A nightly backup job
+## advanced
+# Helm and GitOps | 6
+Manage many files without copying them
+- Helm charts
+- Kustomize
+- Argo CD
+doc Helm: Quickstart | https://helm.sh/docs/intro/quickstart/
+doc Argo CD: Getting started | https://argo-cd.readthedocs.io/en/stable/getting_started/
+# Safety | 5
+Give everyone only what they need
+- RBAC
+- Network policies
+- Pod security
+doc Kubernetes: RBAC | k8/reference/access-authn-authz/rbac/
+doc Kubernetes: Network policies | k8/concepts/services-networking/network-policies/
+# See what happens | 5
+Know about a problem before your users do
+- Metrics with Prometheus
+- Dashboards with Grafana
+- Finding out why a pod fails
+doc Prometheus: Getting started | https://prometheus.io/docs/prometheus/latest/getting_started/
+doc Kubernetes: Debug pods | k8/tasks/debug/debug-application/debug-pods/
+! A cluster that runs itself | 20
+A change in Git is all you need
+- Helm chart for your app
+- Argo CD puts it in place
+- A dashboard and one alert
