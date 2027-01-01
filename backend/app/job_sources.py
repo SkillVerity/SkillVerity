@@ -26,6 +26,7 @@ from app.config import get_settings
 from app.db import get_engine
 from app.events import OFFICIAL, codeforces, official, online_events, pakistan_hackathons
 from app.job_boards import employers, jooble, remote_jobs_org
+from app.learning_links import address_to_check
 from app.models import Job, Opportunity, SourceRun
 from app.roadmaps import all_links
 from app.source_tools import (
@@ -356,7 +357,7 @@ def check_links() -> None:
             if number:
                 time.sleep(1)
             try:
-                if client.get(link).status_code in (404, 410):
+                if client.get(address_to_check(link)).status_code in (404, 410):
                     gone.append(link)
             except httpx.HTTPError:
                 log.info("A learning page did not answer: %s", link)

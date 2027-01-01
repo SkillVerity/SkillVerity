@@ -2,6 +2,7 @@
 
 import math
 from collections import Counter
+from collections.abc import Iterable
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, select
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth import Student
 from app.db import DbSession
 from app.job_sources import LINKS
+from app.learning_links import COURSES, EXTRA, Link
 from app.models import FinishedStep, Profile, Roadmap, SourceRun
 from app.open_lists import trend_rows
 from app.roadmaps import README_GUIDE, ROADS, TOPICS, Topic
@@ -38,6 +40,10 @@ WANTED = 6
 QUARTERS = 9
 
 
+def _links(links: Iterable[Link]) -> list[LinkOut]:
+    return [LinkOut(**vars(link)) for link in links]
+
+
 def _topic_step(topic: Topic, stage: str, done: set[str], has: int = 0, skill: str = "") -> StepOut:
     hours, why = topic.hours, topic.why if stage == "first" else ""
     if stage == "first" and has:
@@ -51,7 +57,8 @@ def _topic_step(topic: Topic, stage: str, done: set[str], has: int = 0, skill: s
         why=why,
         hours=hours,
         done=topic.id in done,
-        links=[LinkOut(**vars(link)) for link in topic.links],
+        links=_links(topic.links),
+        more=_links(EXTRA[topic.id]),
     )
 
 
@@ -73,7 +80,7 @@ def _steps(skill: str, scores: dict[str, int], done: set[str]) -> list[StepOut]:
             why="",
             hours=2,
             done=project in done,
-            links=[LinkOut(**vars(README_GUIDE))],
+            links=_links([README_GUIDE]),
         ),
         StepOut(
             id=practice,
@@ -128,6 +135,7 @@ def read_roadmaps(student: Student, db: DbSession) -> RoadmapsOut:
                     if scores.get(name, 0) >= PROVEN_FROM
                 ],
                 steps=_steps(row.skill, scores, done),
+                courses=_links(COURSES[row.skill]),
             )
             for row in rows
             if row.skill in ROADS

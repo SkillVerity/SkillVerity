@@ -717,7 +717,7 @@ class LinkOut(BaseModel):
     title: str
     source: str
     url: str
-    practise: bool
+    kind: Literal["read", "practise", "watch"]
 
 
 class StepOut(BaseModel):
@@ -728,7 +728,9 @@ class StepOut(BaseModel):
     why: str
     hours: int
     done: bool
+    # The official guides, then easier lessons and practice.
     links: list[LinkOut]
+    more: list[LinkOut] = []
 
 
 class RoadmapOut(BaseModel):
@@ -739,6 +741,8 @@ class RoadmapOut(BaseModel):
     # Skills it builds on that the student has proven already.
     known: list[str]
     steps: list[StepOut]
+    # Whole courses for the skill.
+    courses: list[LinkOut]
 
 
 class WantedSkill(BaseModel):

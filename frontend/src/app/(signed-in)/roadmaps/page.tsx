@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RoadmapMaker } from "@/components/app/roadmap-maker";
-import { RoadmapMap } from "@/components/app/roadmap-map";
+import { MorePlaces, RoadmapMap } from "@/components/app/roadmap-map";
 import { proofLine } from "@/components/app/skill-row";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, choiceLink } from "@/components/app/ui";
@@ -57,7 +57,7 @@ export default async function RoadmapsPage({ searchParams }: PageProps<"/roadmap
       {!open && !roadmaps.length && (
         <Panel className="mt-6 px-[clamp(20px,2.8vw,40px)] py-7">
           <PanelTitle>No roadmap yet</PanelTitle>
-          <p className="mt-2 text-mute">Choose a skill above. You will see what to learn, in order, with free guides for each step.</p>
+          <p className="mt-2 text-mute">Choose a skill above. You will see what to learn, in order, with free guides, lessons and practice for each step.</p>
         </Panel>
       )}
 
@@ -95,15 +95,18 @@ export default async function RoadmapsPage({ searchParams }: PageProps<"/roadmap
             </div>
           </div>
           {open && (
-            <RoadmapMap
-              key={open.skill}
-              roadmap={open}
-              known={open.known.map((skill) => {
-                const score = scored?.skills.find((item) => item.skill === skill);
-                return { skill, total: score?.total ?? 0, proof: score ? proofLine(score.evidence) : "" };
-              })}
-              checked={links_checked_at && longDate.format(new Date(links_checked_at))}
-            />
+            <>
+              <RoadmapMap
+                key={open.skill}
+                roadmap={open}
+                known={open.known.map((skill) => {
+                  const score = scored?.skills.find((item) => item.skill === skill);
+                  return { skill, total: score?.total ?? 0, proof: score ? proofLine(score.evidence) : "" };
+                })}
+                checked={links_checked_at && longDate.format(new Date(links_checked_at))}
+              />
+              <MorePlaces skill={open.skill} courses={open.courses} />
+            </>
           )}
         </section>
       )}

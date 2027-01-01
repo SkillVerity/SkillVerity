@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { ErrorText, primaryButton, secondaryButton } from "@/components/app/ui";
-import type { Roadmap, RoadmapStep } from "@/lib/api";
+import type { LearningLink, Roadmap, RoadmapStep } from "@/lib/api";
 import { markStep, removeRoadmap } from "@/lib/learning-actions";
 import { PROVEN_FROM } from "@/lib/scoring";
 
@@ -180,6 +180,47 @@ function Node({ stage, first, title, note, look, behind, parts, pressed, onClick
   );
 }
 
+const KINDS: Record<LearningLink["kind"], string> = { read: "Read", practise: "Practise", watch: "Watch" };
+
+function LinkList({ links }: { links: LearningLink[] }) {
+  return (
+    <ul className="overflow-hidden rounded-[10px] border border-line bg-white">
+      {links.map((link) => (
+        <li key={link.url} className="not-first:border-t not-first:border-line">
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener"
+            className="flex min-h-17 items-center justify-between gap-4 px-4 py-2.5 -outline-offset-4 hover:bg-[#fafafb]"
+          >
+            <span className="min-w-0">
+              <span className="block leading-snug font-semibold">{link.title}</span>
+              <span className="block text-base text-mute">{link.source}</span>
+            </span>
+            <span className="text-base font-semibold">{KINDS[link.kind]}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Whole courses for the skill, for someone who likes to learn in another way. */
+export function MorePlaces({ skill, courses }: { skill: string; courses: LearningLink[] }) {
+  // Its terms allow only a link to the homepage, and nothing copied from it.
+  const map: LearningLink = { title: "Bigger maps for many jobs", source: "roadmap.sh", url: "https://roadmap.sh", kind: "read" };
+  return (
+    <section className="mt-6 rounded-2xl border border-line bg-white px-[clamp(20px,2.8vw,40px)] py-7">
+      <h3 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">More places to learn {skill}</h3>
+      <p className="mt-1 mb-5 text-mute">
+        Free courses, if you would rather follow one teacher from start to end. A video can show an older version. When something looks different, the
+        official guides above are right.
+      </p>
+      <LinkList links={[...courses, map]} />
+    </section>
+  );
+}
+
 function Explain({ over, title, text, children }: { over: string; title: string; text: string; children?: React.ReactNode }) {
   return (
     <>
@@ -196,10 +237,13 @@ function End({ skill, score }: { skill: string; score: number }) {
     <Explain
       over="Where this roadmap ends"
       title={`${skill}, proven`}
-      text={`A skill is proven from ${PROVEN_FROM} points. Yours is at ${score}. Finishing the steps does not change your score. The project you put on GitHub does.`}
+      text={`A skill is proven from ${PROVEN_FROM} points. Yours is at ${score}. Finishing the steps does not change your score. A quiz and the project you put on GitHub do.`}
     >
       <div className="mt-5 flex flex-wrap gap-3">
-        <Link href="/profile" className={primaryButton}>
+        <Link href={`/quizzes?skill=${encodeURIComponent(skill)}`} className={primaryButton}>
+          Take the quiz
+        </Link>
+        <Link href="/profile" className={secondaryButton}>
           Check my work again
         </Link>
         <form action={removeRoadmap}>
@@ -228,24 +272,15 @@ function Step({ step, place, of, skill, checked, onDone }: StepProps) {
         </p>
       )}
       {step.links.length > 0 && (
-        <ul className="mt-4 overflow-hidden rounded-[10px] border border-line bg-white">
-          {step.links.map((link) => (
-            <li key={link.url} className="not-first:border-t not-first:border-line">
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener"
-                className="flex min-h-17 items-center justify-between gap-4 px-4 py-2.5 -outline-offset-4 hover:bg-[#fafafb]"
-              >
-                <span className="min-w-0">
-                  <span className="block leading-snug font-semibold">{link.title}</span>
-                  <span className="block text-base text-mute">{link.source}</span>
-                </span>
-                <span className="text-base font-semibold">{link.practise ? "Practise" : "Read"}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          <LinkList links={step.links} />
+        </div>
+      )}
+      {step.more.length > 0 && (
+        <>
+          <h4 className="mt-5 mb-2 font-semibold">Easier lessons and practice</h4>
+          <LinkList links={step.more} />
+        </>
       )}
       {step.id.endsWith("/practice") && (
         <Link href={`/interviews?skill=${encodeURIComponent(skill)}`} className={`${secondaryButton} mt-5`}>
@@ -267,7 +302,7 @@ function Step({ step, place, of, skill, checked, onDone }: StepProps) {
       ) : (
         step.links.length > 0 && (
           <p className="mt-4 text-base text-pretty text-mute">
-            All guides are free.{checked && ` We check every link once a week. Last check: ${checked}.`}
+            All of these are free to learn from.{checked && ` We check every link once a week. Last check: ${checked}.`}
           </p>
         )
       )}

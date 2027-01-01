@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import job_sources
 from app.events import OFFICIAL
+from app.learning_links import COURSES, EXTRA
 from app.models import SourceRun
 from app.roadmaps import ROADS, TOPICS, all_links
 from app.skills import NAMES
@@ -45,6 +46,22 @@ def test_every_skill_has_a_roadmap_with_links():
         used |= {*item.own, *(topic for _, topic in item.first)}
     assert used == set(TOPICS)
     assert all(link.startswith("https://") for link in all_links())
+    assert set(EXTRA) == set(TOPICS) and set(COURSES) == set(NAMES)
+    # Its terms allow only a link to its homepage, which is on the website.
+    assert not any("roadmap.sh" in link for link in all_links())
+    for topic in TOPICS.values():
+        links = [link.url for link in (*topic.links, *EXTRA[topic.id])]
+        assert len(links) == len(set(links)), topic.id
+
+
+def test_a_roadmap_comes_with_lessons_practice_and_a_course(client, student):
+    open_road(client, student, "Docker")
+    docker = road(client, student, "Docker")
+    step = next(item for item in docker["steps"] if item["id"] == "docker-images")
+    assert [link["source"] for link in step["more"]] == ["Docker Curriculum", "Play with Docker"]
+    assert {link["kind"] for link in step["more"]} == {"practise"}
+    assert [link["kind"] for link in docker["courses"]] == ["watch"]
+    assert docker["steps"][-1]["more"] == []
 
 
 def test_a_roadmap_skips_what_is_proven_and_shortens_what_is_started(client, student):
@@ -125,6 +142,8 @@ def test_the_weekly_check_reports_pages_that_are_gone(client, person, monkeypatc
     rows = client.get("/admin/sources", headers=person("admin").headers).json()
     links = next(row for row in rows if row["source"] == "links")
     assert "docs.docker.com" in links["problem"]
+    # A video is looked up, because its page opens even after it was removed.
+    assert any("youtube.com/oembed" in address for address in asked)
     assert "mozilla" not in links["problem"]
 
 

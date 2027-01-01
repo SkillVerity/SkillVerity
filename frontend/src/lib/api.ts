@@ -274,6 +274,9 @@ export type CompanyJob = {
   counts: Partial<Record<Stage, number>>;
 };
 
+/** A free page or video that teaches something. */
+export type LearningLink = { title: string; source: string; url: string; kind: "read" | "practise" | "watch" };
+
 export type RoadmapStep = {
   id: string;
   /** Needed before the skill, part of the skill, or proof of it. */
@@ -283,7 +286,10 @@ export type RoadmapStep = {
   why: string;
   hours: number;
   done: boolean;
-  links: { title: string; source: string; url: string; practise: boolean }[];
+  /** The official guides. */
+  links: LearningLink[];
+  /** Easier lessons and practice. */
+  more: LearningLink[];
 };
 
 export type Roadmap = {
@@ -293,6 +299,8 @@ export type Roadmap = {
   hours_a_week: 3 | 6 | 10;
   known: string[];
   steps: RoadmapStep[];
+  /** Whole courses for the skill. */
+  courses: LearningLink[];
 };
 
 export type Roadmaps = {

@@ -18,11 +18,19 @@ test("a student follows a roadmap for a skill that a job asks for", async ({ bro
   await expect(page.getByRole("status")).toContainText("0 of 5 steps done, 14 hours left. About 2 weeks at 10 hours a week.");
   await expect(page.getByText("You have 20 of the 50 points for Linux")).toBeVisible();
   await expect(page.getByRole("link", { name: /Files and folders/ })).toHaveAttribute("href", /ubuntu\.com/);
+  await expect(page.getByRole("heading", { name: "Easier lessons and practice" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /A game that teaches commands/ })).toHaveAttribute("href", /overthewire\.org/);
+  await expect(page.getByRole("heading", { name: "More places to learn Docker" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Docker for beginners, full course.*Watch/ })).toHaveAttribute("href", /youtube\.com/);
+  // Only its homepage, because its terms do not allow more.
+  await expect(page.getByRole("link", { name: /roadmap\.sh/ })).toHaveAttribute("href", "https://roadmap.sh");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road.png`, fullPage: true });
   await page.getByRole("button", { name: "Mark step 1 as done" }).click();
   await expect(page.getByRole("status")).toContainText("1 of 5 steps done");
   await expect(page.getByRole("heading", { name: "Images and containers" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road-phone.png`, fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Still there after a new visit, and it can be taken back.

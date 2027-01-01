@@ -1,4 +1,5 @@
 """What to learn for every skill we know: a few topics in order, with links to official guides.
+Easier lessons, practice and videos are in learning_links.py.
 
 Topics are shared. Linux is one topic, used by Docker, Kubernetes and Airflow, so a student who
 finished it for one roadmap does not learn it again for another.
@@ -6,13 +7,9 @@ finished it for one roadmap does not learn it again for another.
 
 from dataclasses import dataclass
 
-
-@dataclass(frozen=True)
-class Link:
-    title: str
-    source: str
-    url: str
-    practise: bool
+from app.learning_links import COURSES, EXTRA, Link
+from app.learning_links import practise as _try
+from app.learning_links import read as _read
 
 
 @dataclass(frozen=True)
@@ -31,14 +28,6 @@ class Road:
     # What to learn first: the skill it belongs to, and the topic.
     first: tuple[tuple[str, str], ...]
     own: tuple[str, ...]
-
-
-def _read(title: str, source: str, url: str) -> Link:
-    return Link(title, source, url, practise=False)
-
-
-def _try(title: str, source: str, url: str) -> Link:
-    return Link(title, source, url, practise=True)
 
 
 _MDN = "https://developer.mozilla.org/en-US/docs/"
@@ -913,5 +902,7 @@ README_GUIDE = _read(
 
 
 def all_links() -> list[str]:
-    urls = [link.url for topic in _ALL for link in topic.links]
+    """Every page we send students to, each one once."""
+    groups = [topic.links for topic in _ALL] + [*EXTRA.values(), *COURSES.values()]
+    urls = [link.url for links in groups for link in links]
     return list(dict.fromkeys([*urls, README_GUIDE.url]))
