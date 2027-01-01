@@ -3,7 +3,7 @@
 - EXTRA has easier lessons and practice for one step of a roadmap.
 - COURSES has a whole course for a skill.
 
-We only link to these pages and never copy them. Each one was opened and checked by hand on
+We only link to these pages and never copy them. Each address and its title were checked on
 1 January 2027, and job_sources.check_links looks once a week if they are still there.
 
 roadmap.sh is not in these lists. Its terms allow a link to its homepage only, and no copying
