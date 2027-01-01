@@ -36,6 +36,7 @@ from app.schemas import (
     OpportunityOut,
 )
 from app.scoring import RULES
+from app.similar_jobs import similar_jobs
 
 router = APIRouter(tags=["jobs"])
 
@@ -147,6 +148,19 @@ def read_job(job_id: uuid.UUID, student: Student, db: DbSession) -> JobDetail:
         can_apply=bool(job.company_id and scores and not closed and stage in (None, "withdrawn")),
         stage=stage,
     )
+
+
+@router.get("/me/jobs/{job_id}/similar")
+def read_similar_jobs(job_id: uuid.UUID, student: Student, db: DbSession) -> list[JobOut]:
+    """Jobs about the same kind of work, each with the student's own match."""
+    job = db.get(Job, job_id)
+    if job is None:
+        raise not_found("job")
+    scores = latest_scores(db, student)
+    return [
+        JobOut(**job_summary(other, match(other, student, scores)))
+        for other in similar_jobs(db, job)
+    ]
 
 
 @router.post("/me/job-ad")

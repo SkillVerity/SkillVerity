@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     adzuna_live: bool = False
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
+    # Where the small model for "Similar jobs" is kept. Git ignores this folder.
+    models_folder: Path = ROOT / ".cache" / "models"
     # How long the lists of open jobs and opportunities stay in memory. 0 in tests.
     keep_lists_seconds: int = 60
     # Off in tests, so they never call other websites.

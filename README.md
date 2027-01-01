@@ -15,6 +15,7 @@ Fixed, configurable formulas produce every score and ranking. AI only extracts s
 - **Jobs:** companies we have checked post jobs, and more come from Himalayas, Jobicy, RemoteJobs.org and employers in Pakistan. Each job shows how well the student fits and why. Students can also check any job ad they paste
 - **Roadmaps:** what to learn for each of the 32 skills we know, in order, with links to free official guides. A roadmap skips what the student has proven, remembers finished steps, and every link is checked once a week. Each step has official guides, easier lessons and practice, and each skill has a free course. We link to these pages and never copy them
 - **Trends:** how many developers in Pakistan use each technology and how fast it grows, beside the student's scores and job matches. The figures are GitHub's open data
+- **Similar jobs:** each job page lists jobs about the same kind of work, found with embeddings (pgvector). The model is small and runs on our own server. It never changes a score or a match
 - **Practice interviews:** three questions for every skill, by text or voice. With an AI service, students see which points they covered and get a follow-up question. Without one, they compare the answer with the points themselves. Practice never changes a score
 - **Updates:** what companies decided about an application, invitations to apply, and changed scores, with a count of what is new
 - **Shared profile:** a student can share one page with scores by a private link that ends when they choose, or save it as a PDF. The CV, email and phone number are never on it
@@ -86,6 +87,7 @@ You need Python 3.11 or newer and Node.js 22 or newer.
    python -m venv .venv
    .venv\Scripts\pip install -r requirements-dev.txt
    .venv\Scripts\alembic upgrade head
+   .venv\Scripts\python -m app.similar_jobs
    ```
 
 3. Install the website:

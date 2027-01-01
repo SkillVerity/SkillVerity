@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeProfile, createAdmin, getScores, newEmail, signIn, signUp } from "./helpers";
+import { checkedCompany, completeProfile, createAdmin, getScores, newEmail, postJob, signIn, signUp, studentWith } from "./helpers";
 
 test("a checked company posts a job and a student sees how it fits", async ({ page, browser }) => {
   test.setTimeout(90_000);
@@ -84,4 +84,22 @@ test("job pages are closed to people who should not see them", async ({ page }) 
   await expect(page).toHaveURL("/home");
   await page.goto("/jobs/not-a-job");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
+
+test("a job page shows jobs about the same kind of work", async ({ browser }) => {
+  const company = await checkedCompany(browser, `Chenab Data ${Date.now()}`);
+  await postJob(company.page, "Junior data analyst", "You need Python and PostgreSQL.");
+  await postJob(company.page, "Business intelligence intern", "You need Python and Docker.");
+  const page = await studentWith(browser, "Hina Raza", { Python: 60 });
+  await page.goto("/jobs");
+  await page.getByRole("link", { name: /Junior data analyst/ }).first().click();
+  await expect(page.getByRole("heading", { name: "About the job" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Similar jobs" })).toHaveCount(0);
+
+  await page.request.post("http://127.0.0.1:54329/test/embeddings");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Similar jobs" })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/similar.png`, fullPage: true });
+  await page.getByRole("link", { name: /Business intelligence intern/ }).click();
+  await expect(page.getByRole("heading", { name: "Business intelligence intern", level: 1 })).toBeVisible();
 });

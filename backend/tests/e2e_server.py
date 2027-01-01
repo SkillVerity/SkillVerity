@@ -288,6 +288,14 @@ def end_quizzes():
         db.execute(text("update app.quizzes set ends_at = now() where status = 'open'"))
 
 
+@fake.post("/test/embeddings")
+def add_embeddings():
+    """The same numbers for every job, so all of them are similar."""
+    with database.begin() as db:
+        numbers = str([1.0] * 256)
+        db.execute(text("update app.jobs set embedding = :numbers"), {"numbers": numbers})
+
+
 @fake.post("/test/stop")
 def stop():
     """Windows would keep Postgres running after the tests end, so they ask it to stop."""

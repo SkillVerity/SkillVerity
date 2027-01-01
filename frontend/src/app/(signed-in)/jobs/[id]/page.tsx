@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ApplyForm } from "@/components/app/application-forms";
 import { MatchSkills, MatchSum } from "@/components/app/match";
 import { AppPage } from "@/components/app/app-page";
 import { Panel, PanelTitle, primaryButton, secondaryButton } from "@/components/app/ui";
-import { api, ApiError, requireMeWith, type JobDetail } from "@/lib/api";
+import { api, ApiError, requireMeWith, type Job, type JobDetail } from "@/lib/api";
 import { longDate, sourceName } from "@/lib/sources";
 
 export const metadata: Metadata = { title: "Job" };
@@ -21,6 +22,8 @@ async function loadJob(id: string): Promise<JobDetail> {
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
+  // Asked now, but the page does not wait for it. Without an answer the list is simply not there.
+  const similar = api<Job[]>(`/me/jobs/${encodeURIComponent(id)}/similar`).catch(() => []);
   const [me, job] = await requireMeWith("student", loadJob(id));
   const details = [`${job.company_name}, ${job.place}`, job.employment_type, `Posted ${longDate.format(new Date(job.posted_at))}`];
 
@@ -85,7 +88,38 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             </div>
           </div>
         </Panel>
+        <Suspense>
+          <SimilarJobs data={similar} />
+        </Suspense>
       </div>
     </AppPage>
+  );
+}
+
+async function SimilarJobs({ data }: { data: Promise<Job[]> }) {
+  const jobs = await data;
+  if (!jobs.length) return null;
+  return (
+    <Panel className="overflow-hidden">
+      <div className="px-5 py-6 sm:px-8">
+        <PanelTitle>Similar jobs</PanelTitle>
+        <p className="mt-1 text-mute">About the same kind of work, also when the ad uses other words.</p>
+      </div>
+      <ul>
+        {jobs.map((job) => (
+          <li key={job.id} className="border-t border-line">
+            <Link href={`/jobs/${job.id}`} className="flex items-center gap-4 px-5 py-4 -outline-offset-4 hover:bg-[#fafafb] sm:px-8">
+              <b className="w-19 flex-none text-2xl leading-tight font-semibold tracking-[-0.03em]">{job.match.percent}%</b>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="block text-xl leading-snug font-semibold tracking-[-0.01em]">{job.title}</span>
+                <span className="block text-base text-mute">
+                  {job.company_name}, {job.place}. From {sourceName(job.source)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }

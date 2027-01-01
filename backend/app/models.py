@@ -2,9 +2,20 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, MetaData, String, func, text
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Identity,
+    MetaData,
+    String,
+    cast,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
+from sqlalchemy.types import UserDefinedType
 
 # Supabase's public data API only serves the "public" schema, so these tables
 # can be reached through this backend and nowhere else.
@@ -18,6 +29,24 @@ class Base(DeclarativeBase):
         dict[str, Any]: JSONB,
         list[str]: ARRAY(String),
     }
+
+
+class Vector(UserDefinedType):
+    """The list of numbers that pgvector saves, such as [0.1,-0.2]."""
+
+    cache_ok = True
+
+    def __init__(self, size: int) -> None:
+        self.size = size
+
+    def get_col_spec(self, **_: Any) -> str:
+        return f"extensions.vector({self.size})"
+
+    def bind_processor(self, dialect: Any):
+        return lambda numbers: None if numbers is None else str(numbers)
+
+    def bind_expression(self, value: Any):
+        return cast(value, self)
 
 
 class Profile(Base):
@@ -248,6 +277,8 @@ class Job(Base):
     employment_type: Mapped[str | None]
     # Long, and only one page shows it, so lists do not load it.
     description: Mapped[str] = mapped_column(deferred=True)
+    # The meaning of the job as numbers, for "Similar jobs". See similar_jobs.py.
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(256), deferred=True)
     source_url: Mapped[str | None]
     # Empty for jobs posted here: students apply inside SkillVerity.
     apply_url: Mapped[str | None]

@@ -22,6 +22,7 @@ from app.routers import (
     quizzes,
     sharing,
 )
+from app.similar_jobs import fill_missing
 from app.trends import collect_trends
 
 
@@ -33,7 +34,9 @@ async def lifespan(_: FastAPI):
     threading.Thread(target=open_connections, daemon=True).start()
     stop = threading.Event()
     if get_settings().collect_jobs:
-        threading.Thread(target=keep_collecting, args=(stop, [collect_trends]), daemon=True).start()
+        threading.Thread(
+            target=keep_collecting, args=(stop, [collect_trends, fill_missing]), daemon=True
+        ).start()
     yield
     stop.set()
 
