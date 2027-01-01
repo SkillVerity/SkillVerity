@@ -193,3 +193,34 @@ test("a used link sends people to sign in", async ({ page }) => {
   await page.goto("/auth/callback?code=used");
   await expect(page.getByText("If you just confirmed your email, sign in to continue.")).toBeVisible();
 });
+
+test("the shortcut after signing in never opens another area", async ({ page, context }) => {
+  const student = newEmail("shortcut");
+  await signUp(page, student);
+  await expect(page).toHaveURL("/home");
+  const signOut = async () => {
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("/sign-in");
+  };
+  await page.goto("/settings");
+  await signOut();
+
+  // Another person on the same computer gets their own area.
+  const admin = newEmail("admin");
+  await createAdmin(page, admin);
+  await signIn(page, admin);
+  await expect(page).toHaveURL("/admin");
+  await signOut();
+  await signIn(page, student);
+  await expect(page).toHaveURL("/home");
+
+  // A student who changes the cookie by hand still gets no admin page.
+  const cookie = (await context.cookies()).find((item) => item.name === "sv_area")!;
+  expect(cookie.httpOnly).toBe(true);
+  await context.addCookies([{ ...cookie, value: cookie.value.replace("student", "admin") }]);
+  await page.goto("/settings");
+  await signOut();
+  await signIn(page, student);
+  await expect(page).toHaveURL("/home");
+  await expect(page.getByRole("heading", { name: /Hello, Ayesha/ })).toBeVisible();
+});

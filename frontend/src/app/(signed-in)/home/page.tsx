@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { FirstDay } from "@/components/app/first-day";
 import { BAR, ChangedBar } from "@/components/app/changed-bar";
 import { AppPage } from "@/components/app/app-page";
@@ -32,15 +33,12 @@ function firstDayHeading(student: Student, firstName: string) {
 }
 
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
-  const [me, [{ pending, scored }, { jobs }, opportunities, { applications, invites }]] = await requireMeWith(
-    "student",
-    Promise.all([
-      api<Evaluations>("/me/evaluation"),
-      api<{ jobs: Job[] }>("/me/jobs"),
-      api<Opportunity[]>("/me/opportunities"),
-      api<Applications>("/me/applications"),
-    ]),
-  );
+  // Ask for everything at once. The page waits only for the scores, and each other part shows as
+  // soon as its own answer is there.
+  const jobs = later(api<{ jobs: Job[] }>("/me/jobs"));
+  const opportunities = later(api<Opportunity[]>("/me/opportunities"));
+  const applications = later(api<Applications>("/me/applications"));
+  const [me, { pending, scored }] = await requireMeWith("student", api<Evaluations>("/me/evaluation"));
   const student = me.student!;
   const firstName = me.full_name.split(" ")[0]!;
   const notice = NOTICES.get(String((await searchParams).notice));
@@ -61,8 +59,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     );
   }
 
-  const meeting = applications.find((item) => item.stage === "invited" && item.interview?.status === "waiting");
-  const invite = invites[0];
   const { intro, skills, next } = standing(scored, student.goal);
   return (
     <AppPage name={me.full_name} title={`Hello, ${firstName}`} intro={intro} area="student">
@@ -74,27 +70,61 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             <Skills skills={skills} />
             <NextSkill next={next} goal={student.goal} />
           </div>
-          {(meeting || invite) && (
-            <div className={BAR}>
-              <p className="flex-[1_1_300px] [overflow-wrap:anywhere]">
-                <b className="font-semibold">
-                  {meeting ? `${meeting.job.company_name} invites you to an interview.` : `${invite!.job.company_name} found you.`}
-                </b>{" "}
-                {meeting ? `For ${meeting.job.title}. Answer when you can.` : `They ask you to apply for ${invite!.job.title}.`}
-              </p>
-              <Link href="/jobs/applications" className={smallButton}>
-                {meeting ? "Answer" : "See the job"}
-              </Link>
-            </div>
-          )}
+          <Suspense>
+            <InvitationBar data={applications} />
+          </Suspense>
           {open || (scored.changed && <ChangedBar changed={scored.changed} canCheck={student.ready_for_evaluation} />)}
         </Panel>
         <Panel className="grid overflow-hidden lg:grid-cols-2">
-          <BestJobs jobs={jobs.slice(0, 3)} />
-          <Soon items={opportunities.filter((item) => item.kind !== "event").slice(0, 3)} />
+          <Suspense fallback={<Waiting />}>
+            <BestJobs data={jobs} />
+          </Suspense>
+          <Suspense fallback={<Waiting />}>
+            <Soon data={opportunities} />
+          </Suspense>
         </Panel>
       </div>
     </AppPage>
+  );
+}
+
+/** Starts a question now that is awaited further down the page. */
+function later<T>(answer: Promise<T>) {
+  answer.catch(() => {}); // The part that awaits it shows the problem.
+  return answer;
+}
+
+/** Holds the place of a list that is on its way. */
+function Waiting() {
+  return (
+    <div className="p-[clamp(20px,2.1vw,32px)]">
+      <p role="status" className="sr-only">
+        Loading
+      </p>
+      <div className="h-7 w-48 rounded bg-track motion-safe:animate-pulse" />
+      <div className="mt-5 h-52 rounded bg-track motion-safe:animate-pulse" />
+    </div>
+  );
+}
+
+/** A company asks for an interview, or asks the student to apply. */
+async function InvitationBar({ data }: { data: Promise<Applications> }) {
+  const { applications, invites } = await data;
+  const meeting = applications.find((item) => item.stage === "invited" && item.interview?.status === "waiting");
+  const invite = invites[0];
+  if (!meeting && !invite) return null;
+  return (
+    <div className={BAR}>
+      <p className="flex-[1_1_300px] [overflow-wrap:anywhere]">
+        <b className="font-semibold">
+          {meeting ? `${meeting.job.company_name} invites you to an interview.` : `${invite!.job.company_name} found you.`}
+        </b>{" "}
+        {meeting ? `For ${meeting.job.title}. Answer when you can.` : `They ask you to apply for ${invite!.job.title}.`}
+      </p>
+      <Link href="/jobs/applications" className={smallButton}>
+        {meeting ? "Answer" : "See the job"}
+      </Link>
+    </div>
   );
 }
 
@@ -213,7 +243,8 @@ const ROW = "flex min-h-[74px] items-center gap-4 border-t border-line px-[clamp
 const HEAD = "flex items-baseline justify-between gap-4 px-[clamp(20px,2.1vw,32px)] pt-5 pb-3.5";
 const MORE = "text-base font-semibold whitespace-nowrap underline underline-offset-4";
 
-function BestJobs({ jobs }: { jobs: Job[] }) {
+async function BestJobs({ data }: { data: Promise<{ jobs: Job[] }> }) {
+  const jobs = (await data).jobs.slice(0, 3);
   return (
     <div>
       <div className={HEAD}>
@@ -251,7 +282,8 @@ function daysLeft(date: string) {
   return days <= 1 ? "Last day" : `${days} days left`;
 }
 
-function Soon({ items }: { items: Opportunity[] }) {
+async function Soon({ data }: { data: Promise<Opportunity[]> }) {
+  const items = (await data).filter((item) => item.kind !== "event").slice(0, 3);
   return (
     <div className="border-line max-lg:border-t lg:border-l">
       <div className={HEAD}>

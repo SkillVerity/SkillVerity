@@ -1,12 +1,18 @@
 import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { api, ApiError, HOME, type Me } from "./api";
+import { readArea, writeArea } from "./area-cookie";
 import { clearNote, readNote } from "./sign-up-cookie";
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 120) : "");
 
 /** Creates the profile on the first sign-in, and returns the page to open. */
 export async function finishSignIn(user: User): Promise<string> {
+  const known = await readArea(user.id);
+  if (known) {
+    await clearNote();
+    return HOME[known];
+  }
   const note = await readNote();
   let me = await api<Me>("/me");
   if (!me.role) {
@@ -22,5 +28,6 @@ export async function finishSignIn(user: User): Promise<string> {
     }
   }
   await clearNote();
+  if (me.role) await writeArea(user.id, me.role);
   return me.role ? HOME[me.role] : "/welcome";
 }
