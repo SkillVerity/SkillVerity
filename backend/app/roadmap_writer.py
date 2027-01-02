@@ -227,11 +227,8 @@ def _write(asked: str, others: list[str]) -> tuple[str, _Outline | None]:
 
 def _links(skill: str, outline: _Outline) -> list[list[Link]]:
     topics = [topic for name in LEVELS for topic in getattr(outline, name).topics]
-    try:
-        return find_links([Want(skill, topic.title, topic.subtopics) for topic in topics])
-    except ai.AiUnavailable:
-        # A roadmap without links is still useful: each topic has a search on YouTube.
-        return []
+    # A topic without links is still useful: it has a search on YouTube. link_care.py looks again.
+    return find_links([Want(skill, topic.title, topic.subtopics) for topic in topics])
 
 
 def _open_for_asker(db: Session, row: AiRoadmap, skill: str) -> None:

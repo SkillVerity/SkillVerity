@@ -2,6 +2,7 @@
 
 - check_links: once a week, opens every page. One that is gone is hidden from students.
 - repair_links: looks for a page that can replace one that is gone.
+- add_missing_links: for a roadmap of AI, when the first search did not find enough.
 - add_paid_courses: paid courses on Udemy and Coursera for each skill.
 - refresh_videos and add_videos: views, likes and new videos. Only with a key for YouTube.
 """
@@ -23,6 +24,7 @@ from app.db import get_engine
 from app.events import OFFICIAL
 from app.job_sources import LINKS, claim, finish
 from app.link_finder import (
+    CHOOSE_AT_ONCE,
     ENOUGH_VIEWS,
     Want,
     best_videos,
@@ -160,6 +162,29 @@ def _replacement(skill: str, topic: Topic, old: Link) -> Link | None:
     return next((link for link in new if link.kind == old.kind), new[0] if new else None)
 
 
+def add_missing_links() -> None:
+    _work("missing links", timedelta(minutes=30), _can_search(), _links_for_some)
+
+
+def _links_for_some(db: Session, extras: Extras) -> None:
+    """Links for a few topics of AI that have only the search on YouTube."""
+    for row in extras.made:
+        if row["status"] != "ready":
+            continue
+        road = extras.roads()[row["skill"]]
+        left = [
+            topic
+            for topic in topics_of({row["skill"]: road}).values()
+            if not topic.is_project and len(extras.links_of(topic, made_by_ai=True)) < 2
+        ][:CHOOSE_AT_ONCE]
+        if left:
+            wants = [Want(row["skill"], topic.title, topic.subtopics) for topic in left]
+            for topic, links in zip(left, find_links(wants), strict=True):
+                for link in links:
+                    _save_link(db, topic.id, link)
+            return
+
+
 def add_paid_courses() -> None:
     _work("paid courses", timedelta(hours=1), _can_search(), _paid_for_some)
 
@@ -233,4 +258,4 @@ def _find_new_videos(db: Session, extras: Extras) -> None:
             db.commit()
 
 
-TASKS = (repair_links, add_paid_courses, refresh_videos, add_videos)
+TASKS = (repair_links, add_missing_links, add_paid_courses, refresh_videos, add_videos)

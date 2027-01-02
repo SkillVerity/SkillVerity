@@ -87,6 +87,12 @@ def _send(body: dict, patient: bool) -> dict:
                 headers={"Authorization": f"Bearer {settings.ai_api_key}"},
                 json=body,
             )
+            if response.status_code == 400 or response.status_code >= 500:
+                # The model sometimes gives an answer in a wrong form. A second try mostly works.
+                log.warning("The AI service answered with error %s", response.status_code)
+                if attempt:
+                    break
+                continue
             if response.status_code != 429:
                 break
             wait = response.headers.get("retry-after", "20")
@@ -133,7 +139,8 @@ def ask(
 
 
 SEARCH = """You are a search tool. Search the web once for each line of the user message, with
-exactly that text. Never open a page. When every line was searched, answer only: done."""
+exactly that text, and ask for 5 results. Never open a page. When every line was searched, answer
+only: done."""
 
 
 def search_web(lines: list[str]) -> list[list[tuple[str, str]]]:

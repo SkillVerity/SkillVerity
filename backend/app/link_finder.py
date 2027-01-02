@@ -4,6 +4,7 @@ AI never writes an address. It searches, we make a numbered list of what was fou
 chooses numbers from that list. Views and likes come from YouTube itself.
 """
 
+import logging
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlsplit
 
@@ -13,6 +14,8 @@ from pydantic import BaseModel
 from app import ai
 from app.config import get_settings
 from app.roadmaps import Kind, Link, address_to_check, source_of
+
+log = logging.getLogger(__name__)
 
 # One request to the AI service holds this many searches, or the choice for this many topics.
 SEARCHES_AT_ONCE = 6
@@ -177,6 +180,15 @@ def best_videos(client: httpx.Client, wants: list[Want]) -> list[Found | None]:
 # --- Search, choose and check ---
 
 
+def _try_search(lines: list[str]) -> list[list[tuple[str, str]]]:
+    """One search that fails must not cost the topics that were found already."""
+    try:
+        return ai.search_web(lines)
+    except ai.AiUnavailable as error:
+        log.warning("A search for links was skipped: %s", error)
+        return []
+
+
 def _search(client: httpx.Client, wants: list[Want]) -> list[list[Found]]:
     """What the web has for each topic."""
     with_youtube = bool(get_settings().youtube_api_key)
@@ -190,7 +202,7 @@ def _search(client: httpx.Client, wants: list[Want]) -> list[list[Found]]:
             lines += [f"{about} official documentation", f"{about} free tutorial article"]
             if not with_youtube:
                 lines.append(f"youtube {about} video")
-        results = ai.search_web(lines)
+        results = _try_search(lines)
         each = len(lines) // len(group)
         for number, want in enumerate(group):
             pages = [page for some in results[number * each : (number + 1) * each] for page in some]
@@ -207,7 +219,7 @@ def _videos_for(client: httpx.Client, want: Want) -> list[Found]:
         return find_videos(client, f"{about} tutorial")
     except httpx.HTTPError:
         # The searches of today are used up. The web search finds videos too, without figures.
-        pages = [page for some in ai.search_web([f"youtube {about} video"]) for page in some]
+        pages = [page for some in _try_search([f"youtube {about} video"]) for page in some]
         return [Found(title, url) for title, url in pages if video_id(url)]
 
 
@@ -238,7 +250,7 @@ def find_links(wants: list[Want]) -> list[list[Link]]:
     links: list[list[Link]] = []
     with open_browser() as client:
         found = _search(client, wants)
-        results = ai.search_web([f"{wants[0].skill} free online exercises to practise"])
+        results = _try_search([f"{wants[0].skill} free online exercises to practise"])
         practice = [Found(*page) for page in (results[0] if results else []) if _usable(page[1])]
         for start in range(0, len(wants), CHOOSE_AT_ONCE):
             group = range(start, min(start + CHOOSE_AT_ONCE, len(wants)))
@@ -257,8 +269,12 @@ def find_links(wants: list[Want]) -> list[list[Link]]:
                 lines.append(_describe(len(pages), item))
                 pages.append(item)
             parts.append("\n".join(lines))
-            answer = ai.ask(CHOOSE, "\n\n".join(parts), _Choices, patient=True)
-            chosen = {choice.topic: choice for choice in answer.topics}
+            try:
+                answer = ai.ask(CHOOSE, "\n\n".join(parts), _Choices, patient=True)
+                chosen = {choice.topic: choice for choice in answer.topics}
+            except ai.AiUnavailable as error:
+                log.warning("No links were chosen for some topics: %s", error)
+                chosen = {}
             for number in group:
                 links.append(_open_chosen(client, chosen.get(number), pages))
     return links

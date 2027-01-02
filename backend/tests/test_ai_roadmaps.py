@@ -308,6 +308,21 @@ def test_a_broken_link_is_hidden_and_replaced(client, student, person, service, 
     assert client.get("/admin/roadmaps", headers=admin).json()["gone"] == [old]
 
 
+def test_links_that_were_not_found_are_looked_for_again(client, student, service, monkeypatch):
+    def refuse(_):
+        raise ai.AiUnavailable("busy")
+
+    search = ai.search_web
+    monkeypatch.setattr(ai, "search_web", refuse)
+    ask_for(client, student, "Rust")
+    first = topics(road(client, student, "Rust"), "basic")[0]
+    assert len(first["links"]) == 1 and not road(client, student, "Rust")["links_coming"]
+    monkeypatch.setattr(ai, "search_web", search)
+    link_care.add_missing_links()
+    first = topics(road(client, student, "Rust"), "basic")[0]
+    assert len(first["links"]) == 4 and "/results?" in first["links"][-1]["url"]
+
+
 def test_paid_courses_are_kept_apart(client, student, service, engine):
     open_road(client, student, "Python")
     assert road(client, student, "Python")["paid"] == []
@@ -376,6 +391,7 @@ def test_the_search_reads_results_and_waits_when_it_is_busy(monkeypatch):
         "search_results": {"results": [{"title": "The Book", "url": DOCS}]},
     }
     answers = [
+        httpx.Response(400),
         httpx.Response(429, headers={"retry-after": "3"}),
         httpx.Response(
             200,
