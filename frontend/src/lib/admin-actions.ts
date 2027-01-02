@@ -84,6 +84,19 @@ export async function writeQuestions(_: ActionState, form: FormData): Promise<Ac
   return { done: `${found.added} new, ${found.thrown_away} thrown away` };
 }
 
+export async function saveRoadmap(_: ActionState, form: FormData): Promise<ActionState> {
+  const path = `/admin/roadmaps/${id(form, "roadmap_id")}`;
+  return change(() => api(path, { method: "PUT", json: { content: text(form, "content") } }), "Saved. Students see that a person checked it.");
+}
+
+export async function removeAiRoadmap(form: FormData) {
+  await change(() => api(`/admin/roadmaps/${id(form, "roadmap_id")}`, { method: "DELETE" }));
+}
+
+export async function removeFoundLink(form: FormData) {
+  await change(() => api(`/admin/roadmaps/links/${id(form, "link_id")}`, { method: "DELETE" }));
+}
+
 export async function decideQuestion(form: FormData) {
   const path = `/admin/questions/${id(form, "question_id")}`;
   const accept = text(form, "accept") === "yes";

@@ -275,7 +275,22 @@ export type CompanyJob = {
 };
 
 /** A free page or video that teaches something. */
-export type LearningLink = { kind: "doc" | "read" | "do" | "watch"; title: string; source: string; url: string };
+export type LearningLink = { kind: "doc" | "read" | "do" | "watch"; title: string; source: string; url: string; views: number | null; likes: number | null; by_ai: boolean };
+
+type NotePart = { title: string; text: string; example: string };
+/** What AI explained about a topic. */
+export type TopicNote = { purpose: string; parts: NotePart[]; more: NotePart[]; mistake: string };
+
+/** What AI wrote for this student. With a problem, the rest is empty. */
+export type RoadAdvice = {
+  making: boolean;
+  problem: string;
+  summary: string;
+  focus: { step: string; title: string; why: string }[];
+  project_title: string;
+  project: string;
+  made_at: string;
+};
 
 export type RoadLevel = "basic" | "medium" | "advanced";
 
@@ -292,13 +307,22 @@ export type RoadTopic = {
   /** For a project: what it must be able to do. */
   subtopics: string[];
   links: LearningLink[];
+  note: TopicNote | null;
 };
 
 export type Roadmap = {
   skill: string;
   score: number;
   for_myself: boolean;
-  hours_a_week: 3 | 6 | 10;
+  hours_a_day: number;
+  /** AI made this roadmap, and an admin checked it or not. */
+  by_ai: boolean;
+  checked: boolean;
+  links_coming: boolean;
+  /** We have a quiz and a score for this skill. */
+  measured: boolean;
+  advice: RoadAdvice | null;
+  paid: LearningLink[];
   start: RoadLevel;
   /** The level that the score suggests. */
   suggested: RoadLevel;
@@ -313,6 +337,10 @@ export type Roadmaps = {
   others: string[];
   roadmaps: Roadmap[];
   links_checked_at: string | null;
+  /** What this student asked AI to make in the last hour. */
+  asked: { asked: string; skill: string | null; problem: string | null }[];
+  /** Who gets the text when AI is used. Empty: there is no AI. */
+  ai: string;
 };
 
 export type Trend = {
@@ -464,6 +492,24 @@ export type AdminQuestions = {
   /** With the right answer, so only for an admin. */
   waiting: { id: number; skill: string; text: string; code: string; right: string; wrong: string[] }[];
   ai: boolean;
+};
+
+export type AdminRoadmaps = {
+  ai: boolean;
+  youtube: boolean;
+  roadmaps: {
+    id: number;
+    name: string;
+    status: "writing" | "linking" | "ready" | "failed";
+    problem: string | null;
+    accepted: boolean;
+    content: string;
+    created_at: string;
+  }[];
+  replaced: { id: number; topic: string; old: string; title: string; url: string }[];
+  gone: string[];
+  explained: number;
+  topics: number;
 };
 
 export type AdminHome = {

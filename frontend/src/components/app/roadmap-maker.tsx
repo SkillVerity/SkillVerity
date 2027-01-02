@@ -5,7 +5,7 @@ import { choiceClass, ErrorText, inputClass, Panel, primaryButton } from "@/comp
 import type { RoadLevel } from "@/lib/api";
 import { openRoadmap } from "@/lib/learning-actions";
 
-type Props = { wanted: string[]; fromJobs: boolean; others: string[]; picked?: string; hours: number; level?: RoadLevel };
+type Props = { wanted: string[]; fromJobs: boolean; others: string[]; picked?: string; level?: RoadLevel; /** Who gets the text when AI is used. */ ai: string };
 
 const HEADING = "mb-2.5 text-xl leading-[1.3] font-semibold tracking-[-0.01em]";
 
@@ -16,17 +16,18 @@ const STARTS: { value: RoadLevel | ""; name: string }[] = [
   { value: "advanced", name: "Advanced" },
 ];
 
-/** Choose a skill and the hours a week, then open its roadmap. */
-export function RoadmapMaker({ wanted, fromJobs, others, picked, hours, level }: Props) {
+/** Choose a skill and where to start. For a skill without a roadmap, AI makes one. */
+export function RoadmapMaker({ wanted, fromJobs, others, picked, level, ai }: Props) {
   const id = useId();
   const skills = [...wanted, ...others].sort((a, b) => a.localeCompare(b));
   const [state, action, pending] = useActionState(openRoadmap, {});
   const [mine, setMine] = useState(picked ? !wanted.includes(picked) : !wanted.length);
   const [skill, setSkill] = useState(picked ?? wanted[0] ?? "");
-  const [pace, setPace] = useState(hours);
   const [start, setStart] = useState<RoadLevel | "">(level ?? "");
   // Accept "docker" for "Docker".
-  const name = skills.find((item) => item.toLowerCase() === skill.trim().toLowerCase()) ?? skill;
+  const known = skills.find((item) => item.toLowerCase() === skill.trim().toLowerCase());
+  const name = known ?? skill.trim();
+  const isNew = Boolean(ai && name && !known);
 
   function choose(forMyself: boolean) {
     setMine(forMyself);
@@ -37,11 +38,11 @@ export function RoadmapMaker({ wanted, fromJobs, others, picked, hours, level }:
     <Panel className="px-[clamp(20px,2.8vw,40px)] py-6">
       <form
         action={action}
-        className="grid gap-x-7 gap-y-5 min-[1100px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[1100px]:items-start"
+        className="grid gap-x-7 gap-y-5 min-[1100px]:grid-cols-[auto_minmax(0,1fr)] min-[1100px]:items-start"
       >
         <input type="hidden" name="skill" value={name} />
         <input type="hidden" name="for" value={mine ? "myself" : "job"} />
-        <input type="hidden" name="hours" value={pace} />
+        <input type="hidden" name="new" value={isNew ? "yes" : ""} />
         <input type="hidden" name="level" value={start} />
         <fieldset>
           <legend className={HEADING}>Make a roadmap</legend>
@@ -90,17 +91,8 @@ export function RoadmapMaker({ wanted, fromJobs, others, picked, hours, level }:
             )}
           </fieldset>
         )}
+        <div className="flex flex-wrap items-end justify-between gap-5 min-[1100px]:col-span-full">
         <fieldset>
-          <legend className={HEADING}>Hours a week</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {[3, 6, 10].map((value) => (
-              <button key={value} type="button" aria-pressed={pace === value} onClick={() => setPace(value)} className={`${choiceClass} min-w-17`}>
-                {value}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="min-[1100px]:col-span-2">
           <legend className={HEADING}>Start at</legend>
           <div className="flex flex-wrap gap-2">
             {STARTS.map(({ value, name: label }) => (
@@ -110,9 +102,16 @@ export function RoadmapMaker({ wanted, fromJobs, others, picked, hours, level }:
             ))}
           </div>
         </fieldset>
-        <button disabled={pending} className={`${primaryButton} min-[1100px]:mt-9`}>
-          {pending ? "Opening" : "Open roadmap"}
+        <button disabled={pending} className={primaryButton}>
+          {pending ? "Opening" : isNew ? "Create roadmap with AI" : "Open roadmap"}
         </button>
+        </div>
+        {ai && (
+          <p className="text-base text-pretty text-mute min-[1100px]:col-span-full">
+            {isNew && `We have no roadmap for “${name}” yet. AI writes one in a few seconds, and then looks for the links. `}
+            AI also writes advice for you. For that, {ai} gets your scores, skills, goal and the titles of your matched jobs, but not your name, CV or code.
+          </p>
+        )}
         {state.error && (
           <div className="min-[1100px]:col-span-full">
             <ErrorText>{state.error}</ErrorText>

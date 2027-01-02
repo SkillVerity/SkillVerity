@@ -30,6 +30,7 @@ os.environ.update(
     CLIST_API_KEY="",
     GITHUB_TOKEN="",
     GITHUB_APP_ID="",
+    YOUTUBE_API_KEY="",
     KEEP_LISTS_SECONDS="0",
     JOOBLE_API_KEY="",
     SUPABASE_URL=URL,
@@ -42,6 +43,7 @@ from app.config import get_settings  # noqa: E402
 from app.db import get_engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Evaluation, EvidenceItem, SkillScoreRow  # noqa: E402
+from app.roadmap_extras import forget_notes  # noqa: E402
 
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 
@@ -66,11 +68,13 @@ def engine(tmp_path_factory):
 @pytest.fixture(autouse=True)
 def clean_tables(engine):
     yield
+    forget_notes()
     with engine.begin() as db:
         db.execute(
             text(
                 "truncate auth.users, app.audit_log, app.jobs, app.opportunities, app.source_runs,"
                 " app.trends, app.rule_versions, app.skill_aliases, app.quiz_questions,"
+                " app.ai_roadmaps, app.link_facts, app.found_links, app.topic_notes,"
                 " storage.objects cascade"
             )
         )

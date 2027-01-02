@@ -708,9 +708,29 @@ RoadLevel = Literal["basic", "medium", "advanced"]
 class RoadmapIn(BaseModel):
     skill: str
     for_myself: bool = False
-    hours_a_week: Literal[3, 6, 10] = 6
     # Where to start. Empty: let the score decide.
     level: RoadLevel | None = None
+
+
+class AskRoadmapIn(BaseModel):
+    """A skill that we have no roadmap for."""
+
+    skill: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    for_myself: bool = True
+    level: RoadLevel | None = None
+
+
+class PaceIn(BaseModel):
+    skill: str
+    hours_a_day: int = Field(ge=1, le=8)
+
+
+class SkillIn(BaseModel):
+    skill: str
+
+
+class TopicIn(BaseModel):
+    step: str = Field(max_length=120)
 
 
 class StepIn(BaseModel):
@@ -723,6 +743,46 @@ class LinkOut(BaseModel):
     title: str
     source: str
     url: str
+    # Only for videos, and only when they come from YouTube itself.
+    views: int | None = None
+    likes: int | None = None
+    # AI found it in a web search.
+    by_ai: bool = False
+
+
+class NotePart(BaseModel):
+    title: str
+    text: str
+    example: str
+
+
+class NoteOut(BaseModel):
+    """What AI explained about a topic."""
+
+    purpose: str
+    # One for each subtopic, and some more subtopics.
+    parts: list[NotePart]
+    more: list[NotePart]
+    mistake: str
+
+
+class FocusOut(BaseModel):
+    step: str
+    title: str
+    why: str
+
+
+class AdviceOut(BaseModel):
+    """What AI wrote for this student. With a problem, the rest is empty."""
+
+    # AI is still writing.
+    making: bool = False
+    problem: str = ""
+    summary: str = ""
+    focus: list[FocusOut] = []
+    project_title: str = ""
+    project: str = ""
+    made_at: datetime
 
 
 class TopicOut(BaseModel):
@@ -737,6 +797,7 @@ class TopicOut(BaseModel):
     # For a project: what it must be able to do.
     subtopics: list[str]
     links: list[LinkOut]
+    note: NoteOut | None
 
 
 class RoadLevelOut(BaseModel):
@@ -759,7 +820,16 @@ class RoadmapOut(BaseModel):
     skill: str
     score: int
     for_myself: bool
-    hours_a_week: int
+    hours_a_day: int
+    # AI made this roadmap, and an admin checked it or not.
+    by_ai: bool
+    checked: bool
+    # AI is still looking for the links.
+    links_coming: bool
+    # We have a quiz and a score for this skill.
+    measured: bool
+    advice: AdviceOut | None
+    paid: list[LinkOut]
     start: RoadLevel
     suggested: RoadLevel
     # Why it starts there, and why the skill is worth learning.
@@ -774,11 +844,23 @@ class WantedSkill(BaseModel):
     job: str
 
 
+class AskedRoadmap(BaseModel):
+    """A roadmap that AI is making for this student, or could not make."""
+
+    asked: str
+    # The name of the skill, once the roadmap can be read.
+    skill: str | None
+    problem: str | None
+
+
 class RoadmapsOut(BaseModel):
     wanted: list[WantedSkill]
     # Every other skill that is still to prove.
     others: list[str]
     roadmaps: list[RoadmapOut]
+    asked: list[AskedRoadmap]
+    # Who gets the text when AI is used. Empty: there is no AI.
+    ai: str
     links_checked_at: datetime | None
 
 
@@ -1059,3 +1141,39 @@ class AdminHome(BaseModel):
     shortlisted: int
     sources: list[SourceOut]
     activity: list[ActivityRow]
+
+
+# --- Roadmaps that AI made, for admins ---
+
+
+class AiRoadmapRow(BaseModel):
+    id: int
+    name: str
+    status: Literal["writing", "linking", "ready", "failed"]
+    problem: str | None
+    accepted: bool
+    content: str
+    created_at: datetime
+
+
+class ReplacedLink(BaseModel):
+    id: int
+    topic: str
+    old: str
+    title: str
+    url: str
+
+
+class AiRoadmapsPage(BaseModel):
+    ai: bool
+    youtube: bool
+    roadmaps: list[AiRoadmapRow]
+    replaced: list[ReplacedLink]
+    # Pages that are gone and have no replacement yet.
+    gone: list[str]
+    explained: int
+    topics: int
+
+
+class RoadmapText(BaseModel):
+    content: str = Field(max_length=40_000)

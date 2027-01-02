@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     ai_base_url: str = "https://api.groq.com/openai/v1"
     ai_model: str = "openai/gpt-oss-120b"
     ai_api_key: str = ""
+    # The model that searches the web for learning pages. Groq only. Empty: no searches.
+    ai_search_model: str = "openai/gpt-oss-20b"
+    # Optional, free from Google. Finds videos for the roadmaps and shows their views and likes.
+    youtube_api_key: str = ""
     # Optional. Contests are only collected when both are filled in.
     clist_username: str = ""
     clist_api_key: str = ""

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
-import { ErrorText, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
-import type { LearningLink, Roadmap, RoadLevel, RoadTopic } from "@/lib/api";
-import { markStep, openRoadmap, removeRoadmap } from "@/lib/learning-actions";
+import { AiMark, ErrorText, Panel, PanelTitle, primaryButton, secondaryButton, smallButton } from "@/components/app/ui";
+import type { LearningLink, Roadmap, RoadLevel, RoadTopic, TopicNote } from "@/lib/api";
+import { explainTopic, markStep, openRoadmap, removeRoadmap } from "@/lib/learning-actions";
 import { PROVEN_FROM } from "@/lib/scoring";
 
 const PAD = "px-[clamp(20px,2.8vw,40px)]";
@@ -21,7 +21,7 @@ const LOOKS = {
 };
 
 /** The levels of one roadmap from top to bottom, with the chosen topic explained beside them. */
-export function RoadmapMap({ roadmap, checked }: { roadmap: Roadmap; checked: string | null }) {
+export function RoadmapMap({ roadmap, checked, ai }: { roadmap: Roadmap; checked: string | null; ai: boolean }) {
   const { skill, levels } = roadmap;
   const todo = levels.filter((level) => !level.before_start).flatMap((level) => level.topics);
   const now = todo.find((topic) => !topic.done);
@@ -50,19 +50,21 @@ export function RoadmapMap({ roadmap, checked }: { roadmap: Roadmap; checked: st
           onClick={() => show(END)}
           className="mt-8 flex min-h-13 w-full items-center justify-between gap-3 rounded-[10px] border border-transparent bg-forest px-4 py-2.5 text-left text-white outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-ink sm:max-w-[340px]"
         >
-          <span className="leading-tight font-semibold">Prove {skill}</span>
-          <span className="flex-none text-base">
-            {roadmap.score} of {PROVEN_FROM}
-          </span>
+          <span className="leading-tight font-semibold">{roadmap.measured ? `Prove ${skill}` : `Show your ${skill}`}</span>
+          {roadmap.measured && (
+            <span className="flex-none text-base">
+              {roadmap.score} of {PROVEN_FROM}
+            </span>
+          )}
         </button>
       </div>
       <div ref={details} className={`scroll-mt-4 border-line bg-stone ${PAD} py-7 max-lg:border-t lg:border-l`}>
         {/* A new topic starts without the message of the last one. */}
         <div className="lg:sticky lg:top-6">
           {topic ? (
-            <TopicDetails key={topic.id} topic={topic} checked={checked} onDone={() => setChosen(null)} />
+            <TopicDetails key={topic.id} topic={topic} roadmap={roadmap} checked={checked} ai={ai} onDone={() => setChosen(null)} />
           ) : (
-            <End skill={skill} score={roadmap.score} />
+            <End roadmap={roadmap} />
           )}
         </div>
       </div>
@@ -126,7 +128,6 @@ function StartHere({ roadmap, level }: { roadmap: Roadmap; level: RoadLevel }) {
     <form action={action} className="mt-4">
       <input type="hidden" name="skill" value={roadmap.skill} />
       <input type="hidden" name="for" value={roadmap.for_myself ? "myself" : "job"} />
-      <input type="hidden" name="hours" value={roadmap.hours_a_week} />
       <input type="hidden" name="level" value={level} />
       <button disabled={pending} className={smallButton}>
         Learn the {level} level again
@@ -170,6 +171,11 @@ function Node({ topic, first, last, isNow, pressed, onClick }: NodeProps) {
                 {part}
               </li>
             ))}
+            {topic.note?.more.map((part) => (
+              <li key={part.title} className="flex items-center gap-2 py-0.5">
+                {part.title} <AiMark />
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -188,7 +194,24 @@ function Explain({ over, title, text, children }: { over: string; title: string;
   );
 }
 
-function End({ skill, score }: { skill: string; score: number }) {
+function End({ roadmap: { skill, score, measured } }: { roadmap: Roadmap }) {
+  const remove = (
+    <form action={removeRoadmap}>
+      <input type="hidden" name="skill" value={skill} />
+      <button className={secondaryButton}>Remove this roadmap</button>
+    </form>
+  );
+  if (!measured) {
+    return (
+      <Explain
+        over="Where this roadmap ends"
+        title={`Show your ${skill}`}
+        text={`We have no quiz and no score for ${skill} yet. Put the projects of this roadmap on GitHub and name ${skill} in your CV, so that companies can see it.`}
+      >
+        <div className="mt-5">{remove}</div>
+      </Explain>
+    );
+  }
   return (
     <Explain
       over="Where this roadmap ends"
@@ -205,10 +228,7 @@ function End({ skill, score }: { skill: string; score: number }) {
         <Link href="/profile" className={secondaryButton}>
           Check my work again
         </Link>
-        <form action={removeRoadmap}>
-          <input type="hidden" name="skill" value={skill} />
-          <button className={secondaryButton}>Remove this roadmap</button>
-        </form>
+        {remove}
       </div>
     </Explain>
   );
@@ -221,7 +241,10 @@ const KINDS: { kind: LearningLink["kind"]; name: string }[] = [
   { kind: "do", name: "Practice" },
 ];
 
-function TopicDetails({ topic, checked, onDone }: { topic: RoadTopic; checked: string | null; onDone: () => void }) {
+type DetailsProps = { topic: RoadTopic; roadmap: Roadmap; checked: string | null; ai: boolean; onDone: () => void };
+
+function TopicDetails({ topic, roadmap, checked, ai, onDone }: DetailsProps) {
+  const { note } = topic;
   const [state, action, pending] = useActionState(async (previous: { error?: string }, form: FormData) => {
     const result = await markStep(previous, form);
     if (!result.error) onDone();
@@ -234,6 +257,11 @@ function TopicDetails({ topic, checked, onDone }: { topic: RoadTopic; checked: s
           <b className="font-semibold">For you:</b> {topic.why}
         </p>
       )}
+      {note && (
+        <Added title="Why learn this">
+          <p className="text-pretty">{note.purpose}</p>
+        </Added>
+      )}
       <h4 className="mt-5 font-semibold">{topic.is_project ? "It is finished when" : "What to learn, in this order"}</h4>
       <ol className="mt-2 flex flex-col gap-1.5">
         {topic.subtopics.map((part, index) => (
@@ -243,9 +271,16 @@ function TopicDetails({ topic, checked, onDone }: { topic: RoadTopic; checked: s
           </li>
         ))}
       </ol>
+      {note && <Explanation note={note} />}
+      {!note && !topic.is_project && ai && <AskExplanation step={topic.id} />}
       {topic.is_project && (
         <p className="mt-4 text-base text-pretty text-mute">
           Put it on GitHub with a readme that says how to start it. Then check your work again on your profile, because this is what adds points.
+        </p>
+      )}
+      {roadmap.links_coming && !topic.is_project && (
+        <p className="mt-5 text-pretty" role="status">
+          AI is looking for good pages and videos now. They appear here in a few minutes, and you can start to read already.
         </p>
       )}
       {KINDS.map(({ kind, name }) => {
@@ -270,6 +305,7 @@ function TopicDetails({ topic, checked, onDone }: { topic: RoadTopic; checked: s
       {topic.links.length > 0 && (
         <p className="mt-4 text-base text-pretty text-mute">
           All of these are free to learn from. A video can show an older version, so trust the documentation when they differ.
+          {topic.links.some((link) => link.views !== null) && " Views and likes come from YouTube."}
           {checked && ` We check every link once a week. Last check: ${checked}.`}
         </p>
       )}
@@ -277,14 +313,93 @@ function TopicDetails({ topic, checked, onDone }: { topic: RoadTopic; checked: s
   );
 }
 
-function LinkList({ links }: { links: LearningLink[] }) {
+/** A part that AI added, with its sign in the corner. */
+function Added({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-5 rounded-[10px] border border-line bg-white px-4 py-3.5">
+      <div className="mb-1.5 flex items-start justify-between gap-3">
+        <h4 className="font-semibold">{title}</h4>
+        <AiMark />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Each subtopic in a few words, with an example. They open one by one, so the list stays short. */
+function Explanation({ note }: { note: TopicNote }) {
+  return (
+    <Added title="Explained, with examples">
+      {[...note.parts, ...note.more].map((part, index) => (
+        <details key={part.title} className="group border-t border-line py-2.5 first-of-type:border-t-0">
+          <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
+            {part.title}
+            <span className="flex-none text-base font-normal text-mute">
+              {index >= note.parts.length && "Extra. "}
+              <span className="underline underline-offset-4 group-open:hidden">Show</span>
+              <span className="hidden underline underline-offset-4 group-open:inline">Hide</span>
+            </span>
+          </summary>
+          <p className="mt-1.5 text-pretty">{part.text}</p>
+          {part.example && <pre className="mt-2 rounded-lg bg-stone px-3 py-2 font-mono text-base leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{part.example}</pre>}
+        </details>
+      ))}
+      {note.mistake && (
+        <p className="border-t border-line pt-2.5 text-pretty">
+          <b className="font-semibold">A common mistake:</b> {note.mistake}
+        </p>
+      )}
+    </Added>
+  );
+}
+
+function AskExplanation({ step }: { step: string }) {
+  const [state, action, pending] = useActionState(explainTopic, {});
+  return (
+    <form action={action} className="mt-4 flex flex-wrap items-center gap-3">
+      <input type="hidden" name="step" value={step} />
+      <button disabled={pending} className={`${smallButton} gap-2`}>
+        {pending ? "AI is writing" : "Explain with examples"} <AiMark />
+      </button>
+      <ErrorText>{state.error}</ErrorText>
+    </form>
+  );
+}
+
+const short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Paid courses for the whole skill. We show no price or rating, because they change all the time. */
+export function PaidCourses({ skill, links }: { skill: string; links: LearningLink[] }) {
+  return (
+    <Panel className={`mt-6 ${PAD} py-6`}>
+      <div className="flex items-start justify-between gap-4">
+        <PanelTitle>Paid courses for {skill}</PanelTitle>
+        <AiMark />
+      </div>
+      <p className="mt-2 mb-4 text-pretty text-mute">
+        You do not need these: everything above is free. Look at the price, the reviews and the date on the course page before you buy.
+      </p>
+      <LinkList links={links} paid />
+    </Panel>
+  );
+}
+
+function LinkList({ links, paid = false }: { links: LearningLink[]; paid?: boolean }) {
   return (
     <ul className="overflow-hidden rounded-[10px] border border-line bg-white">
       {links.map((link) => (
         <li key={link.url} className="not-first:border-t not-first:border-line">
           <a href={link.url} target="_blank" rel="noopener" className="block px-4 py-2.5 -outline-offset-4 [overflow-wrap:anywhere] hover:bg-[#fafafb]">
-            <span className="block leading-snug font-semibold">{link.title}</span>
-            <span className="block text-base text-mute">{link.source}</span>
+            <span className="flex items-start justify-between gap-3">
+              <span className="leading-snug font-semibold">{link.title}</span>
+              {link.by_ai && !paid && <AiMark />}
+            </span>
+            <span className="block text-base text-mute">
+              {paid && "Paid, on "}
+              {link.source}
+              {link.views !== null && `, ${short.format(link.views)} views`}
+              {link.likes !== null && `, ${short.format(link.likes)} likes`}
+            </span>
           </a>
         </li>
       ))}

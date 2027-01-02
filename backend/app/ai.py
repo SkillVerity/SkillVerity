@@ -7,6 +7,7 @@ decision, and a person checks what it wrote.
 
 import json
 import logging
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TypeVar
@@ -22,6 +23,8 @@ from app.models import AuditLog, log_action
 log = logging.getLogger(__name__)
 Answer = TypeVar("Answer", bound=BaseModel)
 DAY = timedelta(days=1)
+# Work in the background waits for its turn when the service is busy, but never for hours.
+LONGEST_WAIT = 65
 
 
 class AiUnavailable(Exception):
@@ -72,11 +75,34 @@ def _client() -> httpx.Client:
     return httpx.Client(timeout=60)
 
 
-def ask(instructions: str, text: str, answer: type[Answer]) -> Answer:
-    """Ask for an answer in a fixed form. `text` comes from people, so it is sent as data."""
+def _send(body: dict, patient: bool) -> dict:
+    """Sends one question and returns the message that comes back."""
     settings = get_settings()
     if not settings.ai_api_key:
         raise AiUnavailable("The AI service is not set up yet.")
+    with _client() as client:
+        for attempt in range(4):
+            response = client.post(
+                f"{settings.ai_base_url.rstrip('/')}/chat/completions",
+                headers={"Authorization": f"Bearer {settings.ai_api_key}"},
+                json=body,
+            )
+            if response.status_code != 429:
+                break
+            wait = response.headers.get("retry-after", "20")
+            seconds = float(wait) if wait.replace(".", "", 1).isdigit() else 20
+            if not patient or seconds > LONGEST_WAIT or attempt == 3:
+                raise AiUnavailable("The AI service is busy. Try again in a few minutes.")
+            time.sleep(seconds + 1)
+    response.raise_for_status()
+    return response.json()["choices"][0]["message"]
+
+
+def ask(
+    instructions: str, text: str, answer: type[Answer], longest: int = 4000, patient: bool = False
+) -> Answer:
+    """Ask for an answer in a fixed form. `text` comes from people, so it is sent as data."""
+    settings = get_settings()
     body = {
         "model": settings.ai_model,
         "messages": [
@@ -87,7 +113,7 @@ def ask(instructions: str, text: str, answer: type[Answer]) -> Answer:
             },
             {"role": "user", "content": text},
         ],
-        "max_completion_tokens": 4000,
+        "max_completion_tokens": longest,
         "response_format": {
             "type": "json_schema",
             "json_schema": {
@@ -98,19 +124,46 @@ def ask(instructions: str, text: str, answer: type[Answer]) -> Answer:
         },
     }
     try:
-        with _client() as client:
-            response = client.post(
-                f"{settings.ai_base_url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {settings.ai_api_key}"},
-                json=body,
-            )
-        if response.status_code == 429:
-            raise AiUnavailable("The AI service is busy. Try again in a few minutes.")
-        response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
-        return answer.model_validate(json.loads(content))
+        return answer.model_validate(json.loads(_send(body, patient)["content"]))
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
         # Never log the text itself: it can hold personal details.
         reason = "invalid answer" if isinstance(error, ValidationError) else type(error).__name__
         log.warning("The AI service failed: %s", reason)
         raise AiUnavailable("The AI service did not answer. Try again in a moment.") from None
+
+
+SEARCH = """You are a search tool. Search the web once for each line of the user message, with
+exactly that text. Never open a page. When every line was searched, answer only: done."""
+
+
+def search_web(lines: list[str]) -> list[list[tuple[str, str]]]:
+    """Searches the web for each line. Returns the title and address of each result.
+
+    We read the results of the search itself, not what the AI says about them. So an address in
+    here is never made up.
+    """
+    model = get_settings().ai_search_model
+    if not model:
+        return []
+    body = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": SEARCH},
+            {"role": "user", "content": "\n".join(lines)},
+        ],
+        "tools": [{"type": "browser_search"}],
+        "tool_choice": "required",
+        "reasoning_effort": "low",
+        "max_completion_tokens": 1500,
+    }
+    try:
+        tools = _send(body, patient=True).get("executed_tools") or []
+        found = []
+        for tool in tools:
+            if tool.get("type") == "browser_search":
+                results = (tool.get("search_results") or {}).get("results", [])
+                found.append([(result["title"], result["url"]) for result in results])
+        return found
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, AttributeError) as error:
+        log.warning("The web search failed: %s", type(error).__name__)
+        raise AiUnavailable("The web search did not answer. Try again in a moment.") from None

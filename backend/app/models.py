@@ -416,10 +416,72 @@ class Roadmap(Base):
     skill: Mapped[str] = mapped_column(primary_key=True)
     # The student chose it, instead of a job that asks for it.
     for_myself: Mapped[bool] = mapped_column(server_default=text("false"))
-    hours_a_week: Mapped[int]
+    # Only for the estimate of how long it takes.
+    hours_a_day: Mapped[int] = mapped_column(server_default=text("2"))
     # Where the student chose to start. Empty: follow the score.
     level: Mapped[str | None]
+    # What AI wrote for this student, after they asked for it.
+    advice: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AiRoadmap(Base):
+    """A roadmap for a skill that our own files do not have. Everyone can use it once it is made."""
+
+    __tablename__ = "ai_roadmaps"
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    # What the student typed, in small letters.
+    asked: Mapped[str]
+    asked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(Profile.id, ondelete="SET NULL"))
+    for_myself: Mapped[bool]
+    level: Mapped[str | None]
+    # writing, linking (it can be used, the links are still coming), ready or failed
+    status: Mapped[str] = mapped_column(server_default=text("'writing'"))
+    problem: Mapped[str | None]
+    skill: Mapped[str | None] = mapped_column(unique=True)
+    # In the form of the files in roadmap_files.
+    content: Mapped[str] = mapped_column(server_default=text("''"))
+    # An admin checked it.
+    accepted: Mapped[bool] = mapped_column(server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class LinkFact(Base):
+    """What we know about a link in a roadmap. The figures come from YouTube."""
+
+    __tablename__ = "link_facts"
+
+    url: Mapped[str] = mapped_column(primary_key=True)
+    gone: Mapped[bool] = mapped_column(server_default=text("false"))
+    views: Mapped[int | None] = mapped_column(BigInteger)
+    likes: Mapped[int | None] = mapped_column(BigInteger)
+    checked_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class FoundLink(Base):
+    """A link that was found later: a new video, or a page that replaces a broken one."""
+
+    __tablename__ = "found_links"
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    step: Mapped[str]
+    kind: Mapped[str]
+    title: Mapped[str]
+    source: Mapped[str]
+    url: Mapped[str]
+    instead_of: Mapped[str | None]
+    found_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class TopicNote(Base):
+    """AI explains the subtopics of one topic. It is written once, for everyone."""
+
+    __tablename__ = "topic_notes"
+
+    step: Mapped[str] = mapped_column(primary_key=True)
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    made_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class FinishedStep(Base):

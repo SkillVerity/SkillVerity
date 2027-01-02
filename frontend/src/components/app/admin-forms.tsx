@@ -9,8 +9,10 @@ import {
   addSkillName,
   pauseAccount,
   readSourceNow,
+  removeAiRoadmap,
   removeOpportunity,
   saveOpportunity,
+  saveRoadmap,
   saveRules,
   switchSource,
   writeQuestions,
@@ -125,6 +127,40 @@ export function WriteQuestions({ skill }: { skill: string }) {
       </button>
       <Answer state={state} />
     </form>
+  );
+}
+
+/** The text of a roadmap that AI made. It has the same form as our own files. */
+export function RoadmapEditor({ id, name, content }: { id: number; name: string; content: string }) {
+  const field = useId();
+  const [state, action, pending] = useActionState(saveRoadmap, {});
+  return (
+    <div className="mt-4 flex flex-col gap-4">
+      {content && (
+        <form action={action} className="flex flex-col gap-3">
+          <input type="hidden" name="roadmap_id" value={id} />
+          <label htmlFor={field} className={label}>
+            The {name} roadmap
+          </label>
+          <p className="text-base text-mute">
+            “## basic” starts a level, “# Title | hours” a topic, “- ” a subtopic and “! Title | hours” a project. “doc”, “read”, “do” and “watch” are links.
+          </p>
+          <textarea id={field} name="content" defaultValue={content} rows={18} maxLength={40000} spellCheck={false} className={`${inputClass} py-3 font-mono text-base leading-relaxed`} />
+          <div>
+            <button disabled={pending} className={primaryButton}>
+              {pending ? "Saving" : "Save as checked"}
+            </button>
+          </div>
+          <Answer state={state} />
+        </form>
+      )}
+      <form action={removeAiRoadmap}>
+        <input type="hidden" name="roadmap_id" value={id} />
+        <button className={smallButton} aria-label={`Remove the ${name} roadmap`}>
+          Remove for everyone
+        </button>
+      </form>
+    </div>
   );
 }
 

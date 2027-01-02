@@ -8,8 +8,11 @@ from app.admin import load_admin_settings
 from app.config import get_settings
 from app.db import get_engine, open_connections
 from app.job_sources import keep_collecting, remove_jobs_we_may_not_show
+from app.link_care import TASKS, check_links
+from app.roadmap_helper import explain_more
 from app.routers import (
     admin,
+    ai_roadmaps,
     applications,
     companies,
     evaluations,
@@ -35,7 +38,9 @@ async def lifespan(_: FastAPI):
     stop = threading.Event()
     if get_settings().collect_jobs:
         threading.Thread(
-            target=keep_collecting, args=(stop, [collect_trends, fill_missing]), daemon=True
+            target=keep_collecting,
+            args=(stop, [collect_trends, fill_missing, *TASKS, explain_more, check_links]),
+            daemon=True,
         ).start()
     yield
     stop.set()
@@ -54,6 +59,7 @@ app.include_router(learning.trends_router)
 app.include_router(practice.router)
 app.include_router(quizzes.router)
 app.include_router(questions.router)
+app.include_router(ai_roadmaps.router)
 app.include_router(sharing.router)
 
 

@@ -4,7 +4,7 @@ import httpx
 import pytest
 from sqlalchemy.orm import Session
 
-from app import job_sources, library_use
+from app import job_sources, library_use, link_care
 from app.events import OFFICIAL
 from app.models import SavedRepository, SourceRun
 from app.roadmaps import LEVELS, ROADS, TOPICS, all_links, read_road
@@ -119,7 +119,7 @@ def test_the_score_decides_where_to_start_and_the_reason_is_told(client, student
 
 
 def test_a_student_can_start_anywhere(client, student):
-    open_road(client, student, "Python", level="basic", hours_a_week=3)
+    open_road(client, student, "Python", level="basic")
     python = road(client, student, "Python")
     assert (python["start"], python["suggested"]) == ("basic", "advanced")
     assert "You chose to start at the basic level again" in python["why"][0]
@@ -178,7 +178,7 @@ def test_finished_topics_are_kept(client, student, person):
 
 def test_wrong_requests_are_refused(client, student, person):
     assert open_road(client, student, "Knitting").status_code == 422
-    assert open_road(client, student, "Docker", hours_a_week=99).status_code == 422
+    assert open_road(client, student, "Docker", level="expert").status_code == 422
     assert mark(client, student, "nothing").status_code == 404
     assert mark(client, student, "docker/basic/other").status_code == 404
     assert client.get("/me/roadmaps", headers=person("employer").headers).status_code == 403
@@ -202,10 +202,10 @@ def test_the_weekly_check_reports_pages_that_are_gone(client, person, monkeypatc
         return httpx.Response(404 if gone else 403 if "mozilla" in request.url.host else 200)
 
     transport = httpx.MockTransport(handle)
-    monkeypatch.setattr(job_sources, "open_client", lambda: httpx.Client(transport=transport))
-    monkeypatch.setattr(job_sources.time, "sleep", lambda _: None)
-    job_sources.check_links()
-    job_sources.check_links()
+    monkeypatch.setattr(link_care, "open_client", lambda: httpx.Client(transport=transport))
+    monkeypatch.setattr(link_care.time, "sleep", lambda _: None)
+    link_care.check_links()
+    link_care.check_links()
     assert len(asked) == len(all_links()) + len(OFFICIAL["opportunities"])
     rows = client.get("/admin/sources", headers=person("admin").headers).json()
     links = next(row for row in rows if row["source"] == "links")

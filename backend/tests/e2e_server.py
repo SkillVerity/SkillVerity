@@ -16,6 +16,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
+import httpx
 import jwt
 import pixeltable_pgserver
 import uvicorn
@@ -326,7 +327,33 @@ async def fake_ai(request: Request):
         },
         "AiFeedback": {"covered": [1], "follow_up": "How would you check the port mapping?"},
     }
+    text = body["messages"][1]["content"]
+    if "tools" in body:
+        return sample_search(text.splitlines())
     name = body["response_format"]["json_schema"]["name"]
+    if name == "_Outline":
+        answers[name] = sample_roadmap(text)
+    if name == "_Choices":
+        # For each topic: its first page is documentation, its second an article, its third a video.
+        topics, first = [], 0
+        for part in text.split("TOPIC ")[1:]:
+            picks = {"documentation": [first], "articles": [first + 1], "videos": [first + 2]}
+            topics.append({"topic": int(part.split(":")[0]), **picks, "practice": []})
+            first += 3
+        answers[name] = {"topics": topics}
+    if name == "_Notes":
+        names = [line[2:] for line in text.splitlines() if line.startswith("- ")]
+        parts = [{"title": n, "text": f"About {n}.", "example": "docker run hello"} for n in names]
+        more = [{"title": "Image tags", "text": "Names for versions.", "example": "app:1.0"}]
+        note = {"number": 0, "purpose": "Every team ships its software this way.", "parts": parts}
+        answers[name] = {"topics": [note | {"more": more, "mistake": "Forgetting the port."}]}
+    if name == "_Advice":
+        answers[name] = {
+            "summary": "You know Python, and your jobs ask for Docker.",
+            "focus": [{"topic": 1, "why": "Your jobs put each app in a container."}],
+            "project_title": "A Python API in a container",
+            "project": "Pack one of your own APIs.",
+        }
     if name == "_Written":
         question = {"text": "Which command shows the running containers?", "code": ""}
         question |= {"right": "docker ps", "wrong": ["docker run", "docker show", "docker up"]}
@@ -503,6 +530,45 @@ def sample_github_evidence(username: str, *_, private_allowed: bool = False):
     return GitHubWork(evidence, [note], activity)
 
 
+def open_sample_web():
+    """Every page opens, and YouTube knows every video."""
+    video = {"title": "Rust for beginners", "author_name": "Sample channel"}
+    return httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=video)))
+
+
+def sample_roadmap(typed: str) -> dict:
+    """What AI writes when a student asks for a skill that we do not know."""
+
+    def level(name: str) -> dict:
+        topics = [
+            {"title": title, "goal": f"Use {title.lower()} in a program", "hours": 4}
+            | {"subtopics": ["The idea", "A first example", "What goes wrong"]}
+            for title in (f"{name} syntax", f"{name} ownership", f"{name} errors")
+        ]
+        project = {"title": f"{name} search tool", "goal": "Search in files", "hours": 9}
+        return {"topics": topics, "project": project | {"must": ["Reads files", "Shows lines"]}}
+
+    levels = {"basic": "First", "medium": "More", "advanced": "Expert"}
+    answer = {"is_skill": typed != "knitting", "name": typed.capitalize(), "needs": []}
+    return answer | {key: level(name) for key, name in levels.items()}
+
+
+def sample_search(lines: list[str]) -> dict:
+    """The answer of the web search, in the form of the AI service."""
+    tools = []
+    for line in lines:
+        name = line.replace(" ", "-")
+        video = line.startswith("youtube")
+        url = (
+            f"https://www.youtube.com/watch?v={len(name)}"
+            if video
+            else f"https://example.com/{name}"
+        )
+        results = {"results": [{"title": line.capitalize(), "url": url}]}
+        tools.append({"type": "browser_search", "search_results": results})
+    return {"choices": [{"message": {"content": "done", "executed_tools": tools}}]}
+
+
 def main() -> None:
     global database, stop_postgres
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
@@ -513,6 +579,7 @@ def main() -> None:
             KEEP_LISTS_SECONDS="0",
             AI_BASE_URL=f"{URL}/ai",
             AI_API_KEY="test",
+            YOUTUBE_API_KEY="",
             SUPABASE_URL=URL,
             SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
             DATABASE_URL=server.get_uri(),
@@ -520,10 +587,11 @@ def main() -> None:
         from alembic import command
         from alembic.config import Config
 
-        from app import evaluation, github_app
+        from app import evaluation, github_app, link_finder
         from app.config import get_settings
         from app.main import app
 
+        link_finder.open_browser = open_sample_web
         evaluation.github_evidence = sample_github_evidence
         github_app.is_ready = lambda: True
         github_app.install_link = lambda: f"http://127.0.0.1:{SUPABASE_PORT}/test/pick-projects"

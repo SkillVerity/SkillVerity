@@ -28,6 +28,15 @@ export function ErrorText({ children }: { children?: React.ReactNode }) {
   );
 }
 
+/** The small sign on everything that AI added. Put it in the corner of that part. */
+export function AiMark() {
+  return (
+    <span title="Added by AI" className="inline-flex h-6 flex-none items-center rounded-md bg-forest px-1.5 text-sm leading-none font-semibold text-white">
+      AI<span className="sr-only"> added this</span>
+    </span>
+  );
+}
+
 /** Short facts about a check, such as what was left out of it. */
 export function Notes({ notes }: { notes: string[] }) {
   return notes.map((note) => (

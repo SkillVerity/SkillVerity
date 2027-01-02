@@ -24,7 +24,7 @@ test("every admin page opens and fits a phone", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await student(browser, "Bilal Ahmed");
   await openAdmin(page);
-  const pages = ["", "/companies", "/people", "/sources", "/skills", "/questions", "/scoring", "/opportunities", "/opportunities/new", "/activity"];
+  const pages = ["", "/companies", "/people", "/sources", "/skills", "/questions", "/roadmaps", "/scoring", "/opportunities", "/opportunities/new", "/activity"];
   for (const path of pages) {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });

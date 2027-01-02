@@ -35,7 +35,7 @@ Every other button works the same way: component, action, `api(...)`, router, da
 | Jobs and matching | `app/(signed-in)/jobs/` | `matching.py`, `routers/jobs.py` |
 | Collecting jobs and events | | `job_sources.py`, `job_boards.py`, `events.py` |
 | Similar jobs | `app/(signed-in)/jobs/[id]/page.tsx` | `similar_jobs.py` |
-| Roadmaps and trends | `app/(signed-in)/roadmaps/`, `trends/` | `roadmap_files/` (the text), `roadmaps.py` (reads it), `roadmap_plan.py` (makes it personal), `trends.py`, `routers/learning.py` |
+| Roadmaps and trends | `app/(signed-in)/roadmaps/`, `trends/` | `roadmap_files/` (the text), `roadmaps.py` (reads it), `roadmap_plan.py` (makes it personal), `roadmap_writer.py` (AI makes a new one), `roadmap_helper.py` (AI explains and advises), `link_finder.py` (finds pages and videos), `link_care.py` (checks and repairs links), `roadmap_extras.py`, `routers/ai_roadmaps.py` (admin), `trends.py`, `routers/learning.py` |
 | Quizzes | `app/(signed-in)/quizzes/`, `components/app/quiz-form.tsx` | `quizzes.py`, `routers/quizzes.py`, `code_runner.py`, `sandbox.py`, `question_writer.py` |
 | Practice interviews | `app/(signed-in)/interviews/` | `questions.py`, `practice.py`, `routers/practice.py` |
 | Admin pages | `app/(signed-in)/admin/`, `lib/admin-actions.ts` | `admin.py`, `routers/admin.py` |
@@ -71,6 +71,7 @@ All the numbers start in `scoring_rules.json`. An admin can change the match and
 - GitHub is connected by signing in to GitHub, so nobody can claim another person's work.
 - Files from GitHub and CVs are read as text. They are never run.
 - CV text goes to the AI service only when the student presses the button that says so.
+- For advice about a roadmap, the AI service gets scores, skills, the goal and titles of matched jobs. It never gets a name, a CV or code.
 - Keys are only in `.env`, which Git ignores.
 
 ## Words you will meet in the code

@@ -19,11 +19,14 @@ its file. Every student sees the change at the next visit. A file looks like thi
     A small program                          what to build
     - Add and delete an expense              what it must be able to do
 
+A roadmap that AI wrote has the same form, but it is kept in the database (roadmap_writer.py).
+
 We only link to other pages and never copy them. roadmap.sh is not used here: its terms allow a
 link to its homepage only, which the website has.
 """
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -104,6 +107,11 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+def source_of(url: str) -> str:
+    host = urlsplit(url).netloc
+    return _SITES.get(host, host.removeprefix("www."))
+
+
 def _link(kind: Kind, text: str, short: dict[str, str]) -> Link:
     parts = [part.strip() for part in text.split(" | ")]
     if kind == "watch":
@@ -114,8 +122,7 @@ def _link(kind: Kind, text: str, short: dict[str, str]) -> Link:
     name, slash, rest = url.partition("/")
     if name in short:
         url = short[name] + rest
-    host = urlsplit(url).netloc
-    return Link(kind, title, _SITES.get(host, host.removeprefix("www.")), url)
+    return Link(kind, title, source_of(url), url)
 
 
 def _more_videos(skill: str, topic: Topic) -> Link:
@@ -155,7 +162,7 @@ def read_road(skill: str, text: str) -> Road:
         elif mark in ("doc", "read", "do", "watch"):
             topic.links.append(_link(mark, rest, short))
         else:
-            topic.goal = line
+            topic.goal = line.removeprefix("goal ")
     for topics in road.levels.values():
         for topic in topics:
             if not topic.is_project:
@@ -167,17 +174,23 @@ ROADS = {
     skill: read_road(skill, (FOLDER / file_name(skill)).read_text(encoding="utf-8"))
     for skill in NAMES
 }
-TOPICS = {
-    topic.id: topic
-    for road in ROADS.values()
-    for topics in road.levels.values()
-    for topic in topics
-}
 
 
-def all_links() -> list[str]:
+def topics_of(roads: dict[str, Road]) -> dict[str, Topic]:
+    return {
+        topic.id: topic
+        for road in roads.values()
+        for topics in road.levels.values()
+        for topic in topics
+    }
+
+
+TOPICS = topics_of(ROADS)
+
+
+def all_links(topics: Iterable[Topic] = TOPICS.values()) -> list[str]:
     """Every page we send students to, each one once. The searches on YouTube always work."""
-    links = [link.url for topic in TOPICS.values() for link in topic.links]
+    links = [link.url for topic in topics for link in topic.links]
     return [url for url in dict.fromkeys(links) if "/results?" not in url]
 
 

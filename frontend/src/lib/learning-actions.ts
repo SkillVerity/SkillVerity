@@ -10,10 +10,26 @@ export async function openRoadmap(_: ActionState, form: FormData): Promise<Actio
   const for_myself = text(form, "for") === "myself";
   if (!skill) return { error: for_myself ? "Type a skill first." : "Choose a skill first." };
   // Without a level, the score decides where the roadmap starts.
-  const json = { skill, for_myself, hours_a_week: Number(text(form, "hours")), level: text(form, "level") || null };
-  const result = await change(() => api("/me/roadmaps", { method: "POST", json }));
+  const json = { skill, for_myself, level: text(form, "level") || null };
+  // A skill without a roadmap: AI makes one.
+  const isNew = text(form, "new") === "yes";
+  const result = await change(() => api(isNew ? "/me/roadmaps/ask" : "/me/roadmaps", { method: "POST", json }));
   if (result.error) return result;
-  redirect(`/roadmaps?skill=${encodeURIComponent(skill)}#roadmap`);
+  redirect(`/roadmaps?${isNew ? "asked" : "skill"}=${encodeURIComponent(skill)}#roadmap`);
+}
+
+export async function askAdvice(_: ActionState, form: FormData): Promise<ActionState> {
+  return change(() => api("/me/roadmaps/advice", { method: "POST", json: { skill: text(form, "skill") } }));
+}
+
+/** AI explains the subtopics of a topic. This takes a few seconds the first time. */
+export async function explainTopic(_: ActionState, form: FormData): Promise<ActionState> {
+  return change(() => api("/me/roadmaps/explain", { method: "POST", json: { step: text(form, "step") } }));
+}
+
+/** Changes only the estimate of how long it takes. */
+export async function setPace(skill: string, hours_a_day: number): Promise<ActionState> {
+  return change(() => api("/me/roadmaps/pace", { method: "PUT", json: { skill, hours_a_day } }));
 }
 
 export async function markStep(_: ActionState, form: FormData): Promise<ActionState> {

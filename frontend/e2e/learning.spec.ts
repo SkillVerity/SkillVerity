@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkedCompany, postJob, studentWith } from "./helpers";
+import { checkedCompany, createAdmin, newEmail, postJob, signIn, studentWith } from "./helpers";
 
 test("a student follows a roadmap for a skill that a job asks for", async ({ browser }) => {
   const company = await checkedCompany(browser, `Indus Cloud ${Date.now()}`);
@@ -11,7 +11,6 @@ test("a student follows a roadmap for a skill that a job asks for", async ({ bro
   await page.getByRole("link", { name: "Roadmap for Docker" }).click();
   await expect(page.getByRole("heading", { name: "Roadmaps", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Docker" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "10", exact: true }).click();
   await page.getByRole("button", { name: "Open roadmap" }).click();
 
   await expect(page.getByRole("heading", { name: "Docker roadmap" })).toBeVisible();
@@ -19,6 +18,15 @@ test("a student follows a roadmap for a skill that a job asks for", async ({ bro
   await expect(page.getByText("We found no Docker in your work yet")).toBeVisible();
   await expect(page.getByText("Linux, basic level. Your score is 20. Learn Linux first")).toBeVisible();
   for (const level of ["Basic", "Medium", "Advanced"]) await expect(page.getByRole("heading", { name: `${level} level` })).toBeVisible();
+  // AI writes advice, and the time is only an estimate.
+  await expect(page.getByText("You know Python, and your jobs ask for Docker.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/With 2 hours every day, you finish in about 5 weeks/)).toBeVisible();
+  await page.getByRole("button", { name: "4", exact: true }).click();
+  await expect(page.getByText(/With 4 hours every day, you finish in about 3 weeks/)).toBeVisible();
+  await page.getByRole("button", { name: /Explain with examples/ }).click();
+  await expect(page.getByText("Every team ships its software this way.")).toBeVisible();
+  await page.locator("summary", { hasText: "Ports" }).click();
+  await expect(page.getByText("About Ports.")).toBeVisible();
   // The first topic is open, with its parts in order and each kind of resource.
   await expect(page.getByRole("heading", { name: "What a container is" })).toBeVisible();
   for (const kind of ["Documentation", "Videos", "Practice"]) await expect(page.getByRole("heading", { name: kind, exact: true })).toBeVisible();
@@ -48,8 +56,8 @@ test("a student skips what the score shows, or learns it again", async ({ browse
   await expect(page.getByRole("heading", { name: "No roadmap yet" })).toBeVisible();
   await page.getByRole("button", { name: "For myself" }).click();
   await page.getByLabel("Any skill you want to learn").fill("Knitting");
-  await page.getByRole("button", { name: "Open roadmap" }).click();
-  await expect(page.getByText("We have no roadmap for this skill yet")).toBeVisible();
+  await page.getByRole("button", { name: "Create roadmap with AI" }).click();
+  await expect(page.getByText("is not a skill for work in software")).toBeVisible({ timeout: 15_000 });
   await page.getByLabel("Any skill you want to learn").fill("python");
   await page.getByRole("button", { name: "Open roadmap" }).click();
 
@@ -70,6 +78,37 @@ test("a student skips what the score shows, or learns it again", async ({ browse
   await expect(page.getByText("Finishing topics does not change your score.")).toBeVisible();
   await page.getByRole("button", { name: "Remove this roadmap" }).click();
   await expect(page.getByRole("heading", { name: "No roadmap yet" })).toBeVisible();
+});
+
+test("AI makes a roadmap on the spot, and an admin corrects it later", async ({ browser, page: admin }) => {
+  const page = await studentWith(browser, "Sana Tariq", { Python: 78 });
+  await page.goto("/roadmaps");
+  await page.getByRole("button", { name: "For myself" }).click();
+  await page.getByLabel("Any skill you want to learn").fill("rust");
+  await expect(page.getByText("We have no roadmap for “rust” yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Create roadmap with AI" }).click();
+  await expect(page.getByRole("heading", { name: "Rust roadmap" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("No person has checked it yet")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Rust first syntax official documentation/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("link", { name: /Rust for beginners/ })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road-ai.png`, fullPage: true });
+
+  const email = newEmail("admin");
+  await createAdmin(admin, email);
+  await signIn(admin, email);
+  await expect(admin).toHaveURL("/admin");
+  await admin.goto("/admin/roadmaps");
+  await admin.getByText("Rust", { exact: true }).click();
+  const box = admin.getByRole("textbox", { name: "The Rust roadmap" });
+  await box.fill((await box.inputValue()).replace("# First syntax", "# Values and types"));
+  await admin.getByRole("button", { name: "Save as checked" }).click();
+  await expect(admin.getByText("Students see that a person checked it.")).toBeVisible();
+  if (process.env.SHOTS) await admin.screenshot({ path: `${process.env.SHOTS}/road-admin.png`, fullPage: true });
+  await page.reload();
+  await expect(page.getByText("AI made this roadmap, and a person checked it.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Values and types" })).toBeVisible();
+  await admin.getByRole("button", { name: "Remove the Rust roadmap" }).click();
+  await expect(admin.getByText("Rust", { exact: true })).toHaveCount(0);
 });
 
 test("a student sees which technologies are growing", async ({ browser }) => {

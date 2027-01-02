@@ -24,10 +24,9 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
-from app.events import OFFICIAL, codeforces, official, online_events, pakistan_hackathons
+from app.events import codeforces, official, online_events, pakistan_hackathons
 from app.job_boards import employers, jooble, remote_jobs_org
 from app.models import Job, Opportunity, SourceRun
-from app.roadmaps import address_to_check, all_links
 from app.source_tools import (
     TOO_SENIOR,
     SourceProblem,
@@ -344,30 +343,6 @@ def finish(name: str, found: int, problem: str | None, keep_found: bool = False)
         db.commit()
 
 
-def check_links() -> None:
-    """Once a week, see if the pages in our roadmaps and official programmes are still there."""
-    with Session(get_engine()) as db:
-        if not claim(db, LINKS, timedelta(days=7)):
-            return
-    links = [*all_links(), *(item["url"] for item in OFFICIAL["opportunities"])]
-    gone = []
-    with open_client() as client:
-        for number, link in enumerate(links):
-            if number:
-                time.sleep(1)
-            try:
-                if client.get(address_to_check(link)).status_code in (404, 410):
-                    gone.append(link)
-            except httpx.HTTPError:
-                log.info("A learning page did not answer: %s", link)
-    finish(
-        LINKS,
-        len(links) - len(gone),
-        f"These pages are gone: {', '.join(gone)}." if gone else None,
-        keep_found=True,
-    )
-
-
 def remove_jobs_we_may_not_show(db: Session) -> None:
     """Runs when the API starts. Jooble's jobs stay only where we may show them."""
     if not get_settings().jooble_ready:
@@ -409,7 +384,7 @@ def keep_collecting(stop: threading.Event, more: list[Callable[[], None]]) -> No
                 collect(name)
             except Exception:
                 log.exception("Collecting could not start for %s", name)
-        for task in (tidy_up, *more, check_links):
+        for task in (tidy_up, *more):
             try:
                 task()
             except Exception:
